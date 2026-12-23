@@ -1,119 +1,100 @@
-// Command packsmith is a desktop app: a sidebar of items beside the one selected, an application menu with shortcuts, and a command that opens an item in a window of its own.
+//go:generate go run ./cmd/genicon
+
+// Command packsmith installs World of Warcraft: Forever addon packs straight from their authors' releases, and undoes it.
 package main
 
 import (
+	"context"
+	"log"
+	"path/filepath"
+	"strconv"
+
 	"github.com/nsgo-dev/nsgo"
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/desktop"
-	"github.com/nsgo-dev/nsgo/icons/lucide"
-	"github.com/nsgo-dev/nsgo/ui"
+
+	"github.com/houko/packsmith/internal/catalog"
+	"github.com/houko/packsmith/internal/client"
+	"github.com/houko/packsmith/internal/network"
+	"github.com/houko/packsmith/internal/setup"
+	"github.com/houko/packsmith/internal/source"
+	"github.com/houko/packsmith/locales"
 )
 
 func main() {
-	nsgo.Run(App, nsgo.WindowSize(960, 640), nsgo.WindowMaterial(core.WindowMaterialSidebar))
-}
-
-// The shortcuts of the menu's commands: Command on a Mac, Control elsewhere.
-const (
-	openKey    = "mod+o"
-	sidebarKey = "mod+b"
-)
-
-// App runs once as the app starts, in the app's own scope: it keeps what every window shares, sets the application menu and shows the main window.
-func App(app *core.Scope) {
-	// The storage keeps the sidebar as the user leaves it for the next launch; the signals hold it while the app runs.
-	openStored := core.NewPersisted(app, "sidebar.open", true, core.PersistOptions{})
-	widthStored := core.NewPersisted(app, "sidebar.width", core.Points(0), core.PersistOptions{})
-	s := &state{
-		app:         app,
-		selected:    core.NewSignal(app, items[0].ID),
-		open:        core.NewSignal(app, openStored.GetUntracked()),
-		width:       core.NewSignal(app, widthStored.GetUntracked()),
-		openStored:  openStored,
-		widthStored: widthStored,
+	cat, err := catalog.Builtin()
+	if err != nil {
+		log.Fatal(err)
 	}
-	// The menu follows the sidebar, whose item it checks.
-	app.Effect(func() { desktop.SetApplicationMenu(app, s.menu()) })
-	nsgo.SetMainView(app, s.root)
+	index, err := setup.Index()
+	if err != nil {
+		log.Fatal(err)
+	}
+	nsgo.Run(App(deps{catalog: cat, index: index, connect: connect, test: test, discover: client.Discover}), nsgo.WindowSize(1180, 760),
+		nsgo.WindowConstraints(core.WindowConstraints{MinWidth: 860, MinHeight: 560}))
 }
 
-// state is what the app's windows share.
-type state struct {
-	app         *core.Scope
-	selected    *core.Signal[string]
-	open        *core.Signal[bool]
-	width       *core.Signal[core.Points]
-	openStored  *core.Persisted[bool]
-	widthStored *core.Persisted[core.Points]
+// connect reaches GitHub over the player's proxy, with a prefix for downloads.
+func connect(cfg network.Config, prefix string) setup.Source {
+	return source.Any{GitHub: source.GitHub{HTTP: network.New(cfg), Prefix: prefix}}
 }
 
-// setOpen and setWidth change the sidebar, then save it for the next launch. A save that fails, as where the web's storage is blocked, loses the value only at the next launch, so they leave it be.
-func (s *state) setOpen(open bool) {
-	s.open.Set(open)
-	_ = s.openStored.Set(open)
+// test tries the addresses the app needs.
+func test(ctx context.Context, cfg network.Config) []network.Result {
+	return network.Test(ctx, network.New(cfg), []string{"https://api.github.com", "https://github.com"})
 }
 
-func (s *state) setWidth(width core.Points) {
-	s.width.Set(width)
-	_ = s.widthStored.Set(width)
+// App is the app over d: its menu and main window.
+func App(d deps) func(*core.Scope) {
+	return func(app *core.Scope) {
+		if d.cache == "" {
+			d.cache = filepath.Join(app.CacheDir(), "downloads")
+		}
+		if d.packs == "" {
+			d.packs = filepath.Join(app.DataDir(), "packs")
+		}
+		if d.every == 0 {
+			d.every = freshFor
+		}
+		m := newModel(app, d)
+		app.Effect(func() { desktop.SetApplicationMenu(app, m.menu(app)) })
+		nsgo.SetMainView(app, m.view)
+	}
 }
 
-func (s *state) toggleSidebar() { s.setOpen(!s.open.GetUntracked()) }
-
-// openSelected opens the selected item in a window of its own, which belongs to the app rather than to what pressed it; opening it again brings that window forward. Where the platform opens no windows of the app's, it does nothing.
-func (s *state) openSelected() {
-	it := itemByID(s.selected.GetUntracked())
-	desktop.OpenWindow(s.app, desktop.WindowOptions{Title: it.Title, Width: 520, Height: 420, Key: "item-" + it.ID}, func(cx *core.Scope) core.Node {
-		colors := ui.ColorsOf(cx)
-		return core.View{TestID: "item-window", Style: core.Style{FlexGrow: 1}, StyleFunc: func() core.Style {
-			return core.Style{Background: colors.Background(), Color: colors.Text()}
-		}, Children: []core.Node{Detail{Item: it}}}
-	})
-}
-
-// menu is the application menu: on a Mac the menu bar's, with the app's menu first, and on Windows and Linux the window's.
-func (s *state) menu() []desktop.MenuItem {
+func (m *model) menu(cx *core.Scope) []desktop.MenuItem {
+	view := []desktop.MenuItem{}
+	page := func(label, id string) {
+		view = append(view, desktop.MenuItem{Label: label, Shortcut: "mod+" + strconv.Itoa(len(view)+1), Checkable: true, Checked: m.page.Get() == id, OnSelect: func() { m.show(id) }})
+	}
+	page(locales.Home(cx), pageHome)
+	page(locales.Library(cx), pageBrowse)
+	page(locales.InstalledAddons(cx), pageInstalled)
+	page(locales.Checkup(cx), pageCheckup)
+	page(locales.SettingsBackups(cx), pageBackups)
+	page(locales.History(cx), pageHistory)
+	view = append(view, desktop.MenuItem{Separator: true},
+		desktop.MenuItem{Label: locales.Back(cx), Shortcut: "mod+[", Disabled: !m.canGoBack(), OnSelect: m.back})
 	return []desktop.MenuItem{
-		{Label: "packsmith", Items: []desktop.MenuItem{
+		{Label: "Packsmith", Items: []desktop.MenuItem{
 			{Role: desktop.MenuAbout}, {Separator: true},
+			{Label: locales.SettingsMenu(cx), Shortcut: "mod+,", OnSelect: func() { m.show(pageSettings) }}, {Separator: true},
 			{Role: desktop.MenuHide}, {Role: desktop.MenuHideOthers}, {Role: desktop.MenuShowAll}, {Separator: true},
 			{Role: desktop.MenuQuit},
 		}},
-		{Label: "File", Items: []desktop.MenuItem{
-			{Label: "Open in New Window", Shortcut: openKey, OnSelect: s.openSelected},
-			{Separator: true},
-			{Role: desktop.MenuClose},
+		{Label: locales.File(cx), Items: []desktop.MenuItem{
+			{Label: locales.AddAddon(cx), Shortcut: "mod+n", OnSelect: m.addSheet},
+			{Label: locales.ImportPack(cx), OnSelect: m.importSheet}, {Separator: true},
+			{Label: locales.CheckUpdates(cx), Shortcut: "mod+r", OnSelect: m.checkNow},
+			{Label: locales.ChooseFolder(cx), Shortcut: "mod+o", OnSelect: m.choose},
+			{Separator: true}, {Role: desktop.MenuClose},
 		}},
-		{Label: "Edit", Items: []desktop.MenuItem{
+		{Label: locales.Edit(cx), Items: []desktop.MenuItem{
 			{Role: desktop.MenuUndo}, {Role: desktop.MenuRedo}, {Separator: true},
-			{Role: desktop.MenuCut}, {Role: desktop.MenuCopy}, {Role: desktop.MenuPaste}, {Role: desktop.MenuSelectAll},
+			{Role: desktop.MenuCut}, {Role: desktop.MenuCopy}, {Role: desktop.MenuPaste}, {Role: desktop.MenuSelectAll}, {Separator: true},
+			{Label: locales.Search(cx), Shortcut: "mod+f", OnSelect: func() { m.field.Focus() }},
 		}},
-		{Label: "View", Items: []desktop.MenuItem{
-			{Label: "Show Sidebar", Shortcut: sidebarKey, Checkable: true, Checked: s.open.Get(), OnSelect: s.toggleSidebar},
-		}},
-		{Label: "Window", Items: []desktop.MenuItem{
-			{Role: desktop.MenuMinimize}, {Role: desktop.MenuZoom}, {Role: desktop.MenuToggleFullScreen},
-		}},
-	}
-}
-
-// root is the main window: the sidebar of items beside the one selected.
-func (s *state) root(cx *core.Scope) core.Node {
-	// Touch screens get controls sized for a finger, and small windows menus and dialogs as sheets.
-	ui.SetAdapt(cx, ui.Adapt{Touch: ui.TouchAuto, Compact: ui.CompactAuto})
-	// The menu takes these keys where it shows; the bindings serve the web, which has none.
-	cx.OnKeyWith(sidebarKey, core.KeyOptions{YieldsToMenu: true}, s.toggleSidebar)
-	var actions []core.Node
-	if desktop.IsAvailable(cx) {
-		cx.OnKeyWith(openKey, core.KeyOptions{YieldsToMenu: true}, s.openSelected)
-		actions = []core.Node{ui.IconButton{Icon: lucide.AppWindow, Label: "Open in New Window", Size: 32, IconSize: 16.25,
-			OnPress: s.openSelected, TestID: "open-window"}}
-	}
-	return ui.SidebarShell{TestID: "shell", Variant: ui.SidebarShellInset,
-		Open: s.open.Get, OnOpenChange: s.setOpen, ToggleLabel: "Toggle Sidebar",
-		Width: s.width.Get, OnWidthChange: s.setWidth, ResizeLabel: "Resize Sidebar",
-		Sidebar: []core.Node{Sidebar(s.selected)},
-		Actions: actions,
-		Content: []core.Node{core.Dynamic(func(cx *core.Scope) core.Node { return Detail{Item: itemByID(s.selected.Get())} })},
+		{Label: locales.View(cx), Items: view},
+		{Label: locales.Window(cx), Items: []desktop.MenuItem{{Role: desktop.MenuMinimize}, {Role: desktop.MenuZoom}}},
 	}
 }

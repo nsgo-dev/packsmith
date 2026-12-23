@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#42444D"/><stop offset="1" stop-color="#1D1E22"/></linearGradient>
+    <linearGradient id="left" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#CDCFD8"/></linearGradient>
+    <linearGradient id="right" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#BFC1CC"/><stop offset="1" stop-color="#8B8E9B"/></linearGradient>
+    <linearGradient id="inside" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3A2413"/><stop offset="1" stop-color="#B4581A"/></linearGradient>
+    <linearGradient id="emberleft" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFB45C"/><stop offset="1" stop-color="#FF942B"/></linearGradient>
+    <linearGradient id="emberright" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F0801F"/><stop offset="1" stop-color="#D9620F"/></linearGradient>
+  </defs>
+  <rect x="100" y="100" width="824" height="824" rx="186" fill="url(#tile)"/>
+  <path d="M232 450L512 310L792 450L512 590Z" fill="url(#inside)"/>
+  <path d="M512 184L666 261L512 338L358 261Z" fill="#FFDDAE"/>
+  <path d="M358 261L512 338V526L358 449Z" fill="url(#emberleft)"/>
+  <path d="M666 261L512 338V526L666 449Z" fill="url(#emberright)"/>
+  <path d="M232 450L512 590V850L232 710Z" fill="url(#left)"/>
+  <path d="M792 450L512 590V850L792 710Z" fill="url(#right)"/>
+</svg>

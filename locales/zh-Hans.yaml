@@ -1,0 +1,249 @@
+file: 文件
+edit: 编辑
+window: 窗口
+packs: 整合包
+manage: 管理
+installedAddons: 已安装
+history: 安装记录
+game: 魔兽世界：无限
+gameMissing: 没有找到《魔兽世界：无限》
+chooseFolder: 选择文件夹…
+checkUpdates: 检查更新
+packInfo: "{count, plural, other {# 个插件}} · {size}"
+columnInstalled: 已装版本
+columnLatest: 最新版本
+columnSize: 大小
+openPage: 在 GitHub 上打开 {name}
+install: 安装
+update: 更新
+switchPack: 换成这套
+addPack: 加到现有插件
+addTitle: 加入“{name}”？
+downloading: 正在下载 {percent}%
+installing: 正在安装…
+cancel: 取消
+others: 其他插件
+noAddons: 还没有安装插件
+noHistory: 还没有记录
+installTime: "{at, date, medium} {at, time, short}"
+undone: 已撤销
+undo: 撤销…
+undoTitle: 撤销上一次改动？
+undoBody: 插件会恢复到安装之前的样子。界面设置也可以一起恢复，但之后在游戏里改过的设置会丢失。
+undoAddons: 只恢复插件
+undoAll: 插件和设置
+recovered: 上次安装中断了，已恢复原样。
+errGameRunning: "请先退出游戏，否则游戏退出时会覆盖设置。"
+errNotForever: 这个文件夹里没有《魔兽世界：无限》。
+errRateLimited: GitHub 限制了请求次数，请一小时后再试。
+errNoRelease: 没有适用于《魔兽世界：无限》的版本。
+errChecksum: 下载的文件已损坏，请重试。
+errOther: 出错了：{detail}
+view: 显示
+openBattleNet: 打开战网
+noBattleNet: 没有找到战网客户端
+undoneToast: 已恢复到安装之前
+checkedAt: "{at, time, short} 检查过"
+allCurrent: 全部都是最新版本
+updates: "{count, plural, other {# 个插件有更新}}"
+reloadHint: 在游戏里输入 /reload 生效
+switchTitle: 换成“{name}”？
+switchBody: "会关闭 {names}，不会删除。"
+details: 查看详情
+releaseNotes: 更新说明
+showFolder: 在文件夹中显示
+author: 作者
+released: 发布日期
+day: "{at, date, medium}"
+search: 搜索
+noMatches: 没有匹配的插件
+loading: 正在加载
+dismiss: 关闭
+listSeparator: 、
+settings: 设置
+settingsMenu: 设置…
+general: 通用
+language: 语言
+appearance: 外观
+followSystem: 跟随系统
+light: 浅色
+dark: 深色
+gameSection: 游戏
+gameFolder: 游戏位置
+change: 更改…
+storage: 存储空间
+downloads: 下载缓存
+clear: 清除
+backups: 备份和原始文件
+library: 插件库
+checkup: 体检
+settingsBackups: 设置备份
+searchLibrary: "搜索 {count} 个插件"
+useInstead: 可以换用：
+addAddon: 添加插件…
+installed: 已安装
+updateAll: 全部更新
+filterAll: 全部
+filterUpdates: 有更新
+filterOff: 已关闭
+filterProblems: 有问题
+nothingHere: 这里没有插件
+openLibrary: 打开插件库
+showUpdates: 查看
+filesChanged: 文件有改动
+repair: 修复
+reinstall: 重新安装
+uninstall: 卸载…
+turnOff: 关闭
+more: 更多
+inUse: 使用中
+installPack: 安装整套
+countAddons: "{count, plural, other {# 个插件}}"
+versions: 历史版本
+needs: 依赖
+lock: 锁定当前版本
+unlock: "解除锁定 {version}"
+conflictTitle: "{name} 和已有插件功能重复"
+conflictBody: "{name} 和 {others} 做的是同一件事，同时开启可能互相干扰。"
+keepBoth: 两个都要
+turnOffOther: "关闭 {name}"
+neededTitle: "关闭 {name}？"
+neededBody: "{others} 离不开 {name}，会一起关闭。"
+turnOffAll: 一起关闭
+uninstallTitle: "卸载 {name}？"
+uninstallBody: 之后可以在“安装记录”里撤销。
+uninstallAll: 连同设置一起删除
+uninstallAddon: 卸载
+purgeTitle: "永久删除 {folder}？"
+purgeBody: 会删除所有副本，包括备份里的，无法撤销。
+deleteForever: 永久删除…
+hintRestart: 退出并重新打开游戏后生效
+hintNew: 在游戏里输入 /reload 生效；如果没有出现，请重启游戏
+didInstall: "已安装 {name}"
+didUpdate: "已更新 {name}"
+didRemove: "已卸载 {name}"
+didEnable: "已开启 {name}"
+didDisable: "已关闭 {name}"
+didGoBack: "已换回 {name}"
+didPack: "已安装整合包“{name}”"
+didAdopt: "已接管 {name}"
+didRepair: "已修复 {name}"
+adoptable: "{count, plural, other {# 个已有插件可以交给 Packsmith 更新}}"
+adoptMore: 选择…
+adoptTitle: 接管已有插件
+adoptBody: 现在不会改动游戏里的文件。更新时才会替换，并保留你原来的那份。
+adopt: 接管
+backedUp: 设置已备份
+restored: 设置已恢复
+saved: 已保存
+imported: 已导入，可以在列表里恢复
+copied: 设置已复制
+deleteBackupTitle: 删除这份备份？
+deleteBackupBody: "{at, date, medium} {at, time, short} 的设置备份会被删除，无法恢复。"
+delete: 删除
+deleteMore: 删除…
+noBackups: 还没有设置备份
+backUpNow: 立即备份
+restore: 恢复
+restoreMore: 恢复…
+restoreTitle: "恢复 {at, date, medium} 的设置"
+whatToRestore: 恢复哪些内容
+partAll: 全部设置
+partBindings: 按键绑定
+partMacros: 宏
+partLayouts: 界面布局
+partAddon: 单个插件
+partCharacter: 单个角色
+restoreHint: 会先备份当前设置。按键、宏和布局，游戏登录时可能会用服务器上的那份覆盖。
+copySettings: 把设置复制到另一个角色…
+copyFrom: 从
+copyTo: 复制到
+copyKeys: 同时复制按键绑定和宏
+copyHint: 会替换目标角色的插件设置，并先做备份。使用配置文件的插件，可能还要在游戏里选一次配置。
+copy: 复制
+copyNeedsTwo: 需要至少两个登录过游戏的角色。
+importSettings: 导入设置…
+reasonChange: 插件变动前自动备份
+reasonRestore: 恢复设置前自动备份
+reasonCopy: 复制到角色前自动备份
+reasonImport: 导入
+reasonQuit: 退出游戏后自动备份
+reasonManual: 手动备份
+checkAgain: 重新检查
+noProblems: 没有发现问题
+fix: 修正
+installNamed: "安装 {name}"
+bannedOfficial: "国服官方公告（{date}）点名的违规插件"
+bannedReported: "据媒体报道（{date}），国服禁止使用"
+problemFiles: 文件缺失或被改动过
+problemPlace: 文件夹位置或名字不对，游戏读不到
+problemNeeds: "缺少依赖 {name}"
+problemOld: 没有声明支持《魔兽世界：无限》
+problemFile: "残留或过大的设置文件，{size}"
+problemRivals: 两个插件功能重复，可能互相干扰
+repoAddress: GitHub 地址
+find: 查找
+pickAsset: 哪个文件适用于《魔兽世界：无限》？
+pickZip: 选择 zip 文件…
+chooseFile: 选择文件…
+reviewTitle: 安装这些插件？
+fromZip: 来自 zip 文件，以后需要手动更新
+notReviewed: 不在 Packsmith 插件库里，请只安装你信任的来源。
+skippedFiles: "已跳过插件不需要的程序文件：{files}"
+newPack: 保存为整合包…
+packName: 名称
+zipLeftOut: "{count, plural, other {# 个来自 zip 的插件无法放进整合包。}}"
+save: 保存
+importPack: 导入整合包…
+packCode: 整合包分享码
+continue: 继续
+outsideLibrary: "{repo}（不在插件库）"
+unknownAddons: "{count, plural, other {# 个插件是当前版本不认识的，已略过。}}"
+renamePack: 重命名…
+deletePack: 删除整合包…
+deletePackTitle: "删除整合包“{name}”？"
+deletePackBody: 里面的插件会留在游戏里。
+copyCode: 复制分享码
+codeCopied: 分享码已复制
+saveToFile: 保存为文件…
+network: 网络
+proxy: 代理
+proxyManual: 手动设置
+proxyNone: 不使用
+proxyAddress: 代理地址
+prefix: 下载加速前缀
+prefixHint: 可选。文件仍会按 GitHub 的校验值检查。
+testConnection: 测试连接
+reachable: 可以连接 GitHub
+errNoAddon: 文件里没有插件。
+errFolderTaken: "和另一个插件的文件夹重名。{detail}"
+errBusy: 另一个 Packsmith 窗口正在改动游戏，请稍后再试。
+errBanned: 国服禁止使用这个插件。
+errNoChecksum: GitHub 没有提供这个文件的校验值，无法确认是否完整。
+errNoRepo: 没有找到这个地址。
+errNotRepo: 请输入 github.com/作者/插件 这样的地址。
+errAddress: 地址格式不正确。
+errProxy: 代理没有响应。
+errNetwork: 连接不上 GitHub，请检查网络设置。
+errNewerPack: 这个整合包来自更新版本的 Packsmith。
+errPack: 整合包分享码或文件已损坏。
+someFailed: "{count, plural, other {# 个插件没有装上}}"
+home: 首页
+back: 返回
+updateTo: "更新到 {version}"
+willTurnOff: 换成这套会关闭
+problems: "{count, plural, other {# 个问题}}"
+backupCount: "{count, plural, other {# 份备份}}"
+gameRunning: 游戏运行中
+checkBanned: 禁用名单
+checkFiles: 文件完整
+checkNeeds: 依赖
+checkPlace: 文件夹位置
+checkGame: 游戏版本
+checkRivals: 功能重复
+checkSettings: 设置文件
+allAddons: 全部
+clearSearch: 清除搜索
+updateNamed: "更新 {name}"
+repairNamed: "修复 {name}"
+openPack: 查看

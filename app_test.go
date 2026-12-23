@@ -1,79 +1,264 @@
 package main
 
 import (
+	"archive/zip"
+	"context"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/nsgotest"
+
+	"github.com/houko/packsmith/internal/catalog"
+	"github.com/houko/packsmith/internal/client"
+	"github.com/houko/packsmith/internal/network"
+	"github.com/houko/packsmith/internal/setup"
+	"github.com/houko/packsmith/internal/source"
 )
+
+const wait = 15 * time.Second
 
 // TestMain gives the platform the main thread under nsgo test -target.
 func TestMain(m *testing.M) { nsgotest.Main(m) }
 
-// start runs the app as on a desktop, headless as on a Mac, where it opens windows; under nsgo test -target it runs on that desktop. opts add to its options, such as the storage it starts with.
-func start(t *testing.T, opts ...nsgotest.Option) *nsgotest.App {
+// fakeSource publishes every addon at version, with the folders the catalog says. With hold set, downloads wait for it or for a cancel.
+type fakeSource struct {
+	cat     catalog.Catalog
+	version atomic.Value
+	fail    atomic.Value // The repository that does not answer, or "*" for all.
+	hold    chan struct{}
+	looks   atomic.Int32
+	loose   string // The repository whose release does not say that it is for Forever.
+	links   []connection
+}
+
+func (s *fakeSource) down(repo string) bool {
+	f, _ := s.fail.Load().(string)
+	return f == "*" || f == repo
+}
+
+func (s *fakeSource) release(repo, version string, day int) source.Release {
+	return source.Release{Repo: repo, Version: version, Asset: "Addon-" + version + ".zip", URL: "https://github.com/" + repo + "/" + version, Size: int64(len(repo)) * 1_400_000, SHA256: strings.Repeat("0", 60) + fmt.Sprintf("%04d", len(repo)),
+		Published: time.Date(2026, 12, day, 9, 0, 0, 0, time.UTC), Page: "https://github.com/" + repo + "/releases", Notes: "## What's new\n\n- Fixed **quest markers** in Durotar\n- Faster start"}
+}
+
+// day dates a version, so that v2 is newer than v1.
+func day(version string) int { return 10 + int(version[1]-'0') }
+
+func (s *fakeSource) Latest(_ context.Context, q source.Query) (source.Release, error) {
+	s.looks.Add(1)
+	if s.down(q.Repo) {
+		return source.Release{}, source.ErrRateLimited
+	}
+	if s.loose != "" && q.Repo == s.loose && q.Asset == "" {
+		return source.Release{}, source.ErrNoRelease
+	}
+	v := s.version.Load().(string)
+	return s.release(q.Repo, v, day(v)), nil
+}
+
+func (s *fakeSource) Releases(ctx context.Context, q source.Query) ([]source.Release, error) {
+	latest, err := s.Latest(ctx, q)
+	if err != nil {
+		return nil, err
+	}
+	return []source.Release{latest, s.release(q.Repo, "v0.9", 1)}, nil
+}
+
+func (s *fakeSource) Assets(_ context.Context, repo string) ([]source.Release, error) {
+	if repo == s.loose {
+		return []source.Release{s.release(repo, "v1", day("v1"))}, nil
+	}
+	return nil, source.ErrNoRelease
+}
+
+func (s *fakeSource) Tag(_ context.Context, q source.Query) (string, error) {
+	if s.down(q.Repo) {
+		return "", source.ErrRateLimited
+	}
+	return s.version.Load().(string), nil
+}
+
+func (s *fakeSource) Download(ctx context.Context, r source.Release, dir string, progress func(int64)) (string, error) {
+	progress(r.Size / 2)
+	if s.hold != nil {
+		select {
+		case <-s.hold:
+		case <-ctx.Done():
+			return "", ctx.Err()
+		}
+	}
+	progress(r.Size)
+	_, folder, _ := strings.Cut(r.Repo, "/")
+	for _, a := range s.cat.Addons {
+		if a.GitHub == r.Repo {
+			folder = a.Folders[0]
+		}
+	}
+	path := filepath.Join(dir, strings.ReplaceAll(r.Repo, "/", "-")+r.Version+".zip")
+	return path, writeZip(path, folder, r.Version)
+}
+
+func writeZip(path, folder, version string) error {
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		return err
+	}
+	f, err := os.Create(path)
+	if err != nil {
+		return err
+	}
+	z := zip.NewWriter(f)
+	w, err := z.Create(folder + "/" + folder + ".toc")
+	if err == nil {
+		_, err = w.Write([]byte("## Interface: 16001\n## Title: " + folder + "\n## Version: " + version + "\n"))
+	}
+	return errors.Join(err, z.Close(), f.Close())
+}
+
+// putAddon puts an addon into the game by hand.
+func putAddon(t *testing.T, game, folder, toc string) {
 	t.Helper()
-	if target := nsgotest.Target(); target != "" && target != "macos" && target != "windows" && target != "linux" {
-		t.Skipf("opens desktop windows, which %s has not", target)
-	}
-	opts = append([]nsgotest.Option{nsgotest.Size(960, 640),
-		nsgotest.Environment(core.Environment{OS: core.OSMacOS, Idiom: core.IdiomDesktop, Locale: "en-US"})}, opts...)
-	return nsgotest.StartApp(t, App, opts...)
+	write(t, filepath.Join(game, "Interface", "AddOns", folder, folder+".toc"), toc)
 }
 
-// TestSidebar selects an item, then hides the sidebar from the View menu and shows it again with its toggle.
-func TestSidebar(t *testing.T) {
-	app := start(t)
-	app.Press("id:item-shortcuts")
-	if got := app.Find("id:detail-title").Text; got != "Shortcuts" {
-		t.Fatalf("the detail pane shows %q, want %q", got, "Shortcuts")
-	}
-	app.Screenshot("main")
-
-	app.ChooseMenu("View", "Show Sidebar")
-	app.Advance(time.Second)
-	if app.Exists("id:item-shortcuts") {
-		t.Fatal("the sidebar shows once hidden")
-	}
-	if got, _ := app.Storage().GetItem("sidebar.open"); got != hiddenSidebar {
-		t.Fatalf("the storage keeps %q for the sidebar, want %q", got, hiddenSidebar)
-	}
-	app.Press("role:button Toggle Sidebar")
-	app.Advance(time.Second)
-	app.WaitFor("id:item-shortcuts", time.Second)
-	if got := app.Find("id:detail-title").Text; got != "Shortcuts" {
-		t.Fatalf("the detail pane shows %q after the sidebar came back, want %q", got, "Shortcuts")
+func write(t *testing.T, path, text string) {
+	t.Helper()
+	if err := errors.Join(os.MkdirAll(filepath.Dir(path), 0o755), os.WriteFile(path, []byte(text), 0o644)); err != nil {
+		t.Fatal(err)
 	}
 }
 
-// hiddenSidebar is what the storage keeps for a sidebar the user hid.
-const hiddenSidebar = `{"version":0,"value":false}`
-
-// TestSidebarKept starts as the user left the app, with the sidebar hidden.
-func TestSidebarKept(t *testing.T) {
-	app := start(t, nsgotest.Storage(map[string]string{"sidebar.open": hiddenSidebar}))
-	if app.Exists("id:item-shortcuts") {
-		t.Fatal("the sidebar shows, though the user hid it before")
+func newGame(t *testing.T) string {
+	t.Helper()
+	root, err := os.MkdirTemp("", "packsmith-test-")
+	if err != nil {
+		t.Fatal(err)
 	}
-	app.Press("role:button Toggle Sidebar")
-	app.Advance(time.Second)
-	app.WaitFor("id:item-shortcuts", time.Second)
+	// The app still reads and writes for a moment after a test has seen enough.
+	t.Cleanup(func() {
+		for range 50 {
+			if err = os.RemoveAll(root); err == nil {
+				return
+			}
+			time.Sleep(100 * time.Millisecond)
+		}
+		t.Error(err)
+	})
+	dir := filepath.Join(root, "_forever_")
+	if err := errors.Join(os.MkdirAll(dir, 0o755), os.WriteFile(filepath.Join(dir, ".flavor.info"), []byte("Product Flavor!STRING:0\nwowf\n"), 0o644)); err != nil {
+		t.Fatal(err)
+	}
+	return dir
 }
 
-// TestOpenInNewWindow opens the selected item in a window of its own, which opening it again brings forward rather than opening another.
-func TestOpenInNewWindow(t *testing.T) {
-	app := start(t)
-	app.Press("id:item-windows")
-	app.Press("id:open-window")
-	window := app.Surface("title:Windows")
-	if got := window.Find("id:detail-title").Text; got != "Windows" {
-		t.Fatalf("the window shows %q, want %q", got, "Windows")
+func newSource(version string) *fakeSource {
+	cat, err := catalog.Builtin()
+	if err != nil {
+		panic(err)
 	}
-	window.Screenshot("window")
+	s := &fakeSource{cat: cat}
+	s.version.Store(version)
+	return s
+}
 
-	app.ChooseMenu("File", "Open in New Window")
-	if n := len(app.Surfaces()); n != 2 {
-		t.Fatalf("%d windows are open, want the main window and the item's", n)
+func start(t *testing.T, src *fakeSource, game, locale string, opts ...nsgotest.Option) *nsgotest.App {
+	t.Helper()
+	return startWith(t, deps{}, src, game, locale, opts...)
+}
+
+// startWith starts the app with d, filling in what a test leaves out.
+func startWith(t *testing.T, d deps, src *fakeSource, game, locale string, opts ...nsgotest.Option) *nsgotest.App {
+	t.Helper()
+	d.catalog, d.cache = src.cat, t.TempDir()
+	if d.packs == "" {
+		d.packs = t.TempDir()
+	}
+	d.connect = func(cfg network.Config, prefix string) setup.Source {
+		src.links = append(src.links, connection{cfg, prefix})
+		return src
+	}
+	d.discover = func() (*client.Client, error) { return client.Open(game) }
+	return nsgotest.StartApp(t, App(d), append([]nsgotest.Option{nsgotest.Size(1180, 760),
+		nsgotest.Environment(core.Environment{OS: core.OSMacOS, Idiom: core.IdiomDesktop, Locale: locale})}, opts...)...)
+}
+
+// settle ends animations before a screenshot or a press on what moves.
+func settle(app *nsgotest.App) { app.Advance(time.Second) }
+
+// fill replaces a field's text.
+func fill(app *nsgotest.App, field, text string) {
+	app.Clear(field)
+	app.Type(field, text)
+}
+
+// visit goes to a page or a pack as a user does: a pack stands on the home page and the sections of the manage page beside each other.
+func visit(app *nsgotest.App, page string) {
+	switch page {
+	case "checkup", "backups", "history", "settings":
+		app.Press("id:nav-manage")
+	case "home", "browse", "installed":
+	default:
+		app.Press("id:nav-home")
+	}
+	app.WaitFor("id:nav-"+page, wait)
+	app.Press("id:nav-" + page)
+}
+
+// installPack installs a pack from its page.
+func installPack(t *testing.T, app *nsgotest.App, id string) {
+	t.Helper()
+	visit(app, id)
+	app.WaitFor("id:pack-"+id, wait)
+	app.WaitUntil(wait, func() bool { return app.Enabled("id:pack-" + id) })
+	app.Press("id:pack-" + id)
+	app.WaitFor("id:current-"+id, wait)
+}
+
+func installed(t *testing.T, game string) string {
+	t.Helper()
+	entries, err := os.ReadDir(filepath.Join(game, "Interface", "AddOns"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var names []string
+	for _, e := range entries {
+		names = append(names, e.Name())
+	}
+	return strings.Join(names, " ")
+}
+
+// on lists the addons that are turned on.
+func on(t *testing.T, game string) string {
+	t.Helper()
+	c, err := client.Open(game)
+	if err != nil {
+		t.Fatal(err)
+	}
+	state, err := c.State()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var ids []string
+	for id, a := range state.Addons {
+		if !a.Disabled {
+			ids = append(ids, id)
+		}
+	}
+	slices.Sort(ids)
+	return strings.Join(ids, " ")
+}
+
+func TestShortVersion(t *testing.T) {
+	for tag, want := range map[string]string{"bundle/v12.22.0+v1.1.16": "12.22.0", "Plater-v664": "664", "4.19.3": "4.19.3", "v431.2": "431.2", "": ""} {
+		if got := shortVersion(tag); got != want {
+			t.Errorf("%q: got %q, want %q", tag, got, want)
+		}
 	}
 }

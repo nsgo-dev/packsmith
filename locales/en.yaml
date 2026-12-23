@@ -1,0 +1,249 @@
+file: File
+edit: Edit
+window: Window
+packs: Packs
+manage: Manage
+installedAddons: Installed
+history: History
+game: "WoW: Forever"
+gameMissing: World of Warcraft Forever was not found
+chooseFolder: Choose Folder…
+checkUpdates: Check for Updates
+packInfo: "{count, plural, one {# addon} other {# addons}} · {size}"
+columnInstalled: Installed
+columnLatest: Latest
+columnSize: Size
+openPage: Open {name} on GitHub
+install: Install
+update: Update
+switchPack: Switch to This Pack
+addPack: Add to Current
+addTitle: Add “{name}”?
+downloading: Downloading {percent}%
+installing: Installing…
+cancel: Cancel
+others: Other Addons
+noAddons: No addons installed
+noHistory: Nothing changed yet
+installTime: "{at, date, medium} {at, time, short}"
+undone: Undone
+undo: Undo…
+undoTitle: Undo the last change?
+undoBody: Your addons go back to how they were before it. Settings can go back too, losing changes made in the game since then.
+undoAddons: Addons Only
+undoAll: Addons and Settings
+recovered: An interrupted install was undone.
+errGameRunning: "Quit the game first: it writes over the settings when it closes."
+errNotForever: That folder has no WoW Forever client.
+errRateLimited: GitHub is limiting requests. Try again in an hour.
+errNoRelease: It has no release for WoW Forever.
+errChecksum: A download was damaged. Try again.
+errOther: "Something went wrong: {detail}"
+view: View
+openBattleNet: Open Battle.net
+noBattleNet: Battle.net is not installed
+undoneToast: Your earlier addons are back
+checkedAt: "Checked at {at, time, short}"
+allCurrent: Everything is up to date
+updates: "{count, plural, one {# addon has an update} other {# addons have updates}}"
+reloadHint: Type /reload in the game to load the change
+switchTitle: Switch to “{name}”?
+switchBody: "Turns off {names}. Nothing is deleted."
+details: Details
+releaseNotes: Release Notes
+showFolder: Show in Folder
+author: Author
+released: Released
+day: "{at, date, medium}"
+search: Search
+noMatches: No matching addons
+loading: Loading
+dismiss: Dismiss
+listSeparator: ", "
+settings: Settings
+settingsMenu: Settings…
+general: General
+language: Language
+appearance: Appearance
+followSystem: Follow System
+light: Light
+dark: Dark
+gameSection: Game
+gameFolder: Game folder
+change: Change…
+storage: Storage
+downloads: Download cache
+clear: Clear
+backups: Backups and originals
+library: Library
+checkup: Checkup
+settingsBackups: Settings Backups
+searchLibrary: "Search {count} addons"
+useInstead: "Use instead:"
+addAddon: Add Addon…
+installed: Installed
+updateAll: Update All
+filterAll: All
+filterUpdates: Updates
+filterOff: Off
+filterProblems: Problems
+nothingHere: Nothing here
+openLibrary: Open Library
+showUpdates: Show
+filesChanged: Files changed
+repair: Repair
+reinstall: Reinstall
+uninstall: Uninstall…
+turnOff: Turn Off
+more: More
+inUse: In Use
+installPack: Install Pack
+countAddons: "{count, plural, one {# addon} other {# addons}}"
+versions: Versions
+needs: Needs
+lock: Lock This Version
+unlock: "Unlock {version}"
+conflictTitle: "Install {name} beside another?"
+conflictBody: "{name} does the same job as {others}. Both at once can get in each other’s way."
+keepBoth: Keep Both
+turnOffOther: "Turn Off {name}"
+neededTitle: "Turn off {name}?"
+neededBody: "{others} cannot work without {name} and will be turned off too."
+turnOffAll: Turn Off All
+uninstallTitle: "Uninstall {name}?"
+uninstallBody: You can undo this in History.
+uninstallAll: Addon and Its Settings
+uninstallAddon: Uninstall
+purgeTitle: "Delete {folder} for good?"
+purgeBody: Every copy is deleted, backups included. This cannot be undone.
+deleteForever: Delete for Good…
+hintRestart: Quit and reopen the game to load the change
+hintNew: Type /reload in the game. If the addon does not appear, restart the game.
+didInstall: "Installed {name}"
+didUpdate: "Updated {name}"
+didRemove: "Uninstalled {name}"
+didEnable: "Turned on {name}"
+didDisable: "Turned off {name}"
+didGoBack: "Went back to {name}"
+didPack: "Installed pack “{name}”"
+didAdopt: "Now managing {name}"
+didRepair: "Repaired {name}"
+adoptable: "{count, plural, one {# addon here can be updated by Packsmith} other {# addons here can be updated by Packsmith}}"
+adoptMore: Choose…
+adoptTitle: Manage existing addons
+adoptBody: Nothing in the game changes now. An update replaces the files and keeps your copy.
+adopt: Manage
+backedUp: Settings backed up
+restored: Settings restored
+saved: Saved
+imported: Settings imported. Restore them from the list.
+copied: Settings copied
+deleteBackupTitle: Delete this backup?
+deleteBackupBody: "The settings from {at, date, medium} {at, time, short} will be gone."
+delete: Delete
+deleteMore: Delete…
+noBackups: No settings backups yet
+backUpNow: Back Up Now
+restore: Restore
+restoreMore: Restore…
+restoreTitle: "Restore settings from {at, date, medium}"
+whatToRestore: What to restore
+partAll: Everything
+partBindings: Key bindings
+partMacros: Macros
+partLayouts: Interface layouts
+partAddon: One addon
+partCharacter: One character
+restoreHint: The settings of now are backed up first. The game may load its own copy of key bindings, macros and layouts from the server.
+copySettings: Copy Settings to a Character…
+copyFrom: From
+copyTo: To
+copyKeys: Key bindings and macros too
+copyHint: Addon settings of the second character are replaced, after a backup. Addons that keep named profiles may still need the profile picked in the game.
+copy: Copy
+copyNeedsTwo: This needs two characters that have logged in.
+importSettings: Import Settings…
+reasonChange: Before addons changed
+reasonRestore: Before a restore
+reasonCopy: Before copying to a character
+reasonImport: Imported
+reasonQuit: After playing
+reasonManual: Made by you
+checkAgain: Check Again
+noProblems: No problems found
+fix: Fix
+installNamed: "Install {name}"
+bannedOfficial: "Named as not allowed in the official notice of {date} for Chinese servers"
+bannedReported: "Reported by the media on {date} as not allowed on Chinese servers"
+problemFiles: Files are missing or were changed
+problemPlace: The folder is in the wrong place or has the wrong name, so the game does not see it
+problemNeeds: "Needs {name}, which is not installed"
+problemOld: Declares no support for WoW Forever
+problemFile: "A leftover or oversized settings file, {size}"
+problemRivals: Both do the same job and can get in each other’s way
+repoAddress: GitHub address
+find: Find
+pickAsset: Which file is for WoW Forever?
+pickZip: Choose Zip…
+chooseFile: Choose File…
+reviewTitle: Install these addons?
+fromZip: From a zip file. Later versions must be added by hand.
+notReviewed: Not from the Packsmith library. Install only what you trust.
+skippedFiles: "Left out programs an addon does not need: {files}"
+newPack: Save as a Pack…
+packName: Name
+zipLeftOut: "{count, plural, one {# addon from a zip file cannot be in a pack.} other {# addons from zip files cannot be in a pack.}}"
+save: Save
+importPack: Import a Pack…
+packCode: Pack code
+continue: Continue
+outsideLibrary: "{repo} (not in the library)"
+unknownAddons: "{count, plural, one {# addon is unknown to this version of Packsmith.} other {# addons are unknown to this version of Packsmith.}}"
+renamePack: Rename…
+deletePack: Delete Pack…
+deletePackTitle: "Delete the pack “{name}”?"
+deletePackBody: Its addons stay in the game.
+copyCode: Copy Share Code
+codeCopied: Share code copied
+saveToFile: Save to File…
+network: Network
+proxy: Proxy
+proxyManual: Manual
+proxyNone: None
+proxyAddress: Proxy address
+prefix: Download address prefix
+prefixHint: Optional. Files are still checked against GitHub.
+testConnection: Test Connection
+reachable: GitHub can be reached
+errNoAddon: The file holds no addon.
+errFolderTaken: "Another addon already uses the same folder. {detail}"
+errBusy: Another Packsmith window is changing the game. Try again when it is done.
+errBanned: This addon is not allowed on Chinese servers.
+errNoChecksum: GitHub lists no checksum for the file, so it cannot be checked.
+errNoRepo: Nothing was found at that address.
+errNotRepo: Enter an address such as github.com/owner/addon.
+errAddress: That address is not valid.
+errProxy: The proxy does not answer.
+errNetwork: GitHub cannot be reached. Check the network settings.
+errNewerPack: This pack was made by a newer Packsmith.
+errPack: The pack code or file is damaged.
+someFailed: "{count, plural, one {# addon could not be installed} other {# addons could not be installed}}"
+home: Home
+back: Back
+updateTo: "Update to {version}"
+willTurnOff: Switching turns off
+problems: "{count, plural, one {# problem} other {# problems}}"
+backupCount: "{count, plural, one {# backup} other {# backups}}"
+gameRunning: Game running
+checkBanned: Banned
+checkFiles: Files
+checkNeeds: Dependencies
+checkPlace: Folders
+checkGame: Game version
+checkRivals: Overlaps
+checkSettings: Settings files
+allAddons: All
+clearSearch: Clear search
+updateNamed: "Update {name}"
+repairNamed: "Repair {name}"
+openPack: View Pack
