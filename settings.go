@@ -149,7 +149,7 @@ func setting(cells ...core.Node) core.Node {
 // lookChoice shows each appearance as a small window.
 func (m *model) lookChoice(cx *core.Scope) core.Node {
 	colors := ui.ColorsOf(cx)
-	light, dark := core.RGB(0xF3F3F4), core.RGB(0x131314)
+	light, dark := core.RGB(0xF6F6F8), core.RGB(0x222327)
 	option := func(id, value, title string, left, right core.Color) core.Node {
 		on := func() bool { return m.appearance.Get() == value }
 		block := func(x core.Points, c uint32) core.Node {
@@ -158,7 +158,7 @@ func (m *model) lookChoice(cx *core.Scope) core.Node {
 			return core.View{Style: s}
 		}
 		scene := at(0, 0, 112, 32)
-		scene.Background = core.RGB(0x333337)
+		scene.Background = core.RGBA(0x808089, .35)
 		return ringed(cx, 2, core.View{TestID: "appearance-" + id, Role: core.RoleRadio, Label: title, Checked: on, OnPress: func(core.PressEvent) { m.setLook(value) }, Style: core.Style{Gap: 4, AlignItems: core.AlignCenter, Cursor: core.CursorPointer}, Children: []core.Node{
 			core.View{Style: core.Style{Padding: core.All(2), BorderWidth: 2, CornerRadius: 12}, StyleFunc: func() core.Style {
 				if on() {

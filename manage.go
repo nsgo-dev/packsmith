@@ -254,8 +254,8 @@ func (m *model) historyPicture(cx *core.Scope, e client.Entry) core.Node {
 	box := core.Style{Width: core.Pt(size), Height: core.Pt(size), CornerRadius: 10, BorderCurve: core.BorderCurveContinuous}
 	if e.Kind == client.KindPack {
 		for _, p := range m.allPacks() {
-			if data := look.Cover(p.id); p.name == e.Label && data != nil {
-				return core.View{Style: box.Merge(core.Style{CornerRadius: 0, CornerRadii: core.Corners{TopLeft: 3, TopRight: 8, BottomRight: 8, BottomLeft: 3}, Overflow: core.Hidden}), Children: []core.Node{drawing(data)}}
+			if p.name == e.Label && !p.mine {
+				return core.View{Style: box.Merge(core.Style{CornerRadius: 0, CornerRadii: core.Corners{TopLeft: 3, TopRight: 8, BottomRight: 8, BottomLeft: 3}, Overflow: core.Hidden}), Children: []core.Node{drawing(p.id, look.Cover)}}
 			}
 		}
 	}

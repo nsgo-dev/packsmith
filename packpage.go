@@ -79,9 +79,9 @@ func (m *model) packCopy(p pack) core.Node {
 				// The menu opens over the scene but looks as everywhere.
 				themed(calm, func(cx *core.Scope) core.Node {
 					b := round(ui.Button{Icon: lucide.Ellipsis, Label: locales.More(cx)})
-					b.Tint = func() core.Color { return core.RGB(0xF4F4F5) }
+					b.Tint = ui.ColorsOf(cx).Text
 					b.Variant = ui.ButtonGhost
-					return core.View{Style: core.Style{CornerRadius: 10, Background: ui.White(.1)}, Children: []core.Node{ui.Menu{TestID: "pack-menu", Trigger: b, Children: menu}}}
+					return core.View{Style: core.Style{CornerRadius: 10}, StyleFunc: ui.Filled(ui.ColorsOf(cx).Hover), Children: []core.Node{ui.Menu{TestID: "pack-menu", Trigger: b, Children: menu}}}
 				})}},
 			core.Text{TestID: "pack-info", ContentFunc: func() string {
 				var size int64

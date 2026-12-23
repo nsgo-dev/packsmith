@@ -63,7 +63,6 @@ type plinth struct {
 	style  core.Style  // Its size and corners.
 	height core.Points // What the picture is sized by.
 	off    func() bool // The addon is turned off.
-	scene  bool        // It lies on a scene, where the appearance does not matter.
 	size   core.Points // The picture's size, where the usual one does not fit.
 }
 
@@ -71,9 +70,9 @@ func (m *model) plinth(p plinth) core.Node {
 	info, _ := catalog.InfoOf(p.addon.ID)
 	return core.Func(func(cx *core.Scope) core.Node {
 		return core.View{AccessibilityElementsHidden: func() bool { return true }, Style: center.Merge(core.Style{Overflow: core.Hidden, FlexShrink: core.NoShrink}).Merge(p.style), StyleFunc: func() core.Style {
-			s := core.Style{Background: core.RGB(0xE7E7EA)}
-			if p.scene || cx.Dark() || info.Pale {
-				s.Background = core.RGB(0x2B2B2E)
+			s := core.Style{Background: either(cx, core.RGB(0xEAEAEE), core.RGB(0x3D3E45))}
+			if info.Pale {
+				s.Background = core.RGB(0x3D3E45)
 			}
 			if p.off != nil && p.off() {
 				s.Filters, s.Opacity = []core.Filter{core.Grayscale(1)}, core.Alpha(.6)
@@ -91,7 +90,7 @@ func picture(a catalog.Addon, height, size core.Points) core.Node {
 		if size == 0 {
 			size = height * .6
 		}
-		return core.View{Style: center.Merge(core.Style{Width: core.Pt(size), Height: core.Pt(size), CornerRadius: size * .22, BorderCurve: core.BorderCurveContinuous, Background: core.RGB(0x5C5C64)}), Children: []core.Node{
+		return core.View{Style: center.Merge(core.Style{Width: core.Pt(size), Height: core.Pt(size), CornerRadius: size * .22, BorderCurve: core.BorderCurveContinuous, Background: core.RGB(0x6C6D77)}), Children: []core.Node{
 			core.Text{Content: initial(a.Name), Style: core.Style{FontSize: size * .46, LineHeight: size * .6, FontWeight: ui.Bold, Color: core.RGB(0xFFFFFF)}},
 		}}
 	}
@@ -158,7 +157,7 @@ func book(cx *core.Scope, art core.Node, title string, width core.Points, marks 
 	}
 	spine := func(at core.Points, c core.Color) core.ColorStop { return stop(c, core.Pt(at)) }
 	inner := []core.Node{art,
-		core.Text{Content: title, MaxLines: 2, Style: core.Style{Position: core.Absolute, Left: core.Pt(18 * scale), Top: core.Pt(13 * scale), Right: core.Pt(36), FontSize: size, LineHeight: size * 1.25, FontWeight: ui.Bold, Color: core.RGB(0xFFFFFF)}},
+		core.Text{Content: title, MaxLines: 2, Style: core.Style{Position: core.Absolute, Left: core.Pt(18 * scale), Top: core.Pt(13 * scale), Right: core.Pt(36), FontSize: size, LineHeight: size * 1.25, FontWeight: ui.Bold}, StyleFunc: func() core.Style { return core.Style{Color: either(cx, core.RGB(0x18181B), core.RGB(0xFFFFFF))} }},
 	}
 	inner = append(inner, marks...)
 	inner = append(inner, core.View{Style: core.Style{Position: core.Absolute, Left: core.Pt(0), Top: core.Pt(0), Bottom: core.Pt(0), Width: core.Pt(24), PointerEvents: core.PointerEventsNone, Gradients: []core.Gradient{{Kind: core.GradientLinear, Angle: 90, Stops: []core.ColorStop{
@@ -193,23 +192,31 @@ func hint(name string, fits core.Points) core.Node {
 	return core.Text{Content: name, Style: typeSmall}
 }
 
-func drawing(data []byte) core.Node {
+// drawing is the artwork for the appearance shown.
+func drawing(id string, of func(id string, dark bool) []byte) core.Node {
+	return core.Dynamic(func(cx *core.Scope) core.Node { return pictured(of(id, cx.Dark())) })
+}
+
+func pictured(data []byte) core.Node {
 	return core.Image{Source: core.ImageSource{Data: data}, ElementsHidden: true, ResizeMode: core.Cover, Style: covering.Merge(core.Style{Width: core.Pct(100), Height: core.Pct(100)})}
 }
+
+// ownGround is that of the cover and the scene of a pack of the player's own.
+func ownGround(cx *core.Scope) core.Color { return either(cx, core.RGB(0xDFE0E6), core.RGB(0x33343A)) }
 
 // cover is a pack as a book. The player's own packs show their members' pictures.
 func (m *model) cover(cx *core.Scope, p pack, width core.Points) core.Node {
 	scale := width / 180
-	art := drawing(look.Cover(p.id))
+	art := drawing(p.id, look.Cover)
 	if p.mine {
-		art = core.View{Style: covering.Merge(core.Style{Background: core.RGB(0x202023), Overflow: core.Hidden}), Children: []core.Node{
+		art = core.View{Style: covering.Merge(core.Style{Overflow: core.Hidden}), StyleFunc: func() core.Style { return core.Style{Background: ownGround(cx)} }, Children: []core.Node{
 			m.sheetOf(p.members, 5, 5, 52*scale, 7*scale, -34*scale, 74*scale),
-			core.View{Style: covering.Merge(center).Merge(core.Style{Top: core.Pt(40 * scale), Background: core.RGBA(0x202023, .45)}), Children: []core.Node{m.stand(p, 100*scale)}},
+			core.View{Style: covering.Merge(center).Merge(core.Style{Top: core.Pt(40 * scale)}), Children: []core.Node{m.stand(p, 100*scale)}},
 		}}
 	}
 	mark := core.Show{When: func() bool { return m.state.Get().ActivePack == p.id }, Then: func(cx *core.Scope) core.Node {
-		return core.View{Style: center.Merge(core.Style{Position: core.Absolute, Right: core.Pt(11), Top: core.Pt(17 * scale), Width: core.Pt(22), Height: core.Pt(22), CornerRadius: 11, Background: core.RGB(0xFFFFFF), Shadows: []core.BoxShadow{ui.Shadow(0, 1, 3, 0, ui.Black(.3))}}), Children: []core.Node{
-			core.Icon{SVG: lucide.Check(), Label: locales.InUse(cx), Style: core.Style{Width: core.Pt(14), Height: core.Pt(14), Color: core.RGB(0x18181B)}}}}
+		return core.View{Style: center.Merge(core.Style{Position: core.Absolute, Right: core.Pt(11), Top: core.Pt(17 * scale), Width: core.Pt(22), Height: core.Pt(22), CornerRadius: 11, Shadows: []core.BoxShadow{ui.Shadow(0, 1, 3, 0, ui.Black(.3))}}), StyleFunc: func() core.Style { return core.Style{Background: either(cx, core.RGB(0x18181B), core.RGB(0xFFFFFF))} }, Children: []core.Node{
+			core.Icon{SVG: lucide.Check(), Label: locales.InUse(cx), Style: core.Style{Width: core.Pt(14), Height: core.Pt(14)}, StyleFunc: func() core.Style { return core.Style{Color: either(cx, core.RGB(0xFFFFFF), core.RGB(0x18181B))} }}}}
 	}}
 	return book(cx, art, p.name, width, mark)
 }
@@ -224,7 +231,7 @@ func (m *model) sheetOf(ids []string, columns, rows int, size, gap, left, top co
 			if r%2 == 1 {
 				x -= (size + gap) / 2
 			}
-			tiles = append(tiles, core.View{Style: at(x, core.Points(r)*(size+gap), size, size).Merge(center).Merge(core.Style{CornerRadius: size * .22, BorderCurve: core.BorderCurveContinuous, Background: core.RGB(0x2F2F33)}), Children: []core.Node{
+			tiles = append(tiles, core.View{Style: at(x, core.Points(r)*(size+gap), size, size).Merge(center).Merge(core.Style{CornerRadius: size * .22, BorderCurve: core.BorderCurveContinuous, Background: core.RGBA(0x808089, .3)}), Children: []core.Node{
 				picture(a, size, size*.78)}})
 		}
 	}
@@ -233,24 +240,31 @@ func (m *model) sheetOf(ids []string, columns, rows int, size, gap, left, top co
 
 // stand is the tile with the picture that a pack of the player's own is known by.
 func (m *model) stand(p pack, size core.Points) core.Node {
-	return m.plinth(plinth{addon: m.about(lead(p)), height: size, scene: true, size: size * .62, style: core.Style{Width: core.Pt(size), Height: core.Pt(size), CornerRadius: size * .2, BorderCurve: core.BorderCurveContinuous, Shadows: []core.BoxShadow{{Spread: 1, Color: ui.White(.12), Inset: true}, ui.Shadow(0, 12, 28, 0, ui.Black(.5))}}})
+	return m.plinth(plinth{addon: m.about(lead(p)), height: size, size: size * .62, style: core.Style{Width: core.Pt(size), Height: core.Pt(size), CornerRadius: size * .2, BorderCurve: core.BorderCurveContinuous, Shadows: []core.BoxShadow{{Spread: 1, Color: ui.White(.12), Inset: true}, ui.Shadow(0, 12, 28, 0, ui.Black(.5))}}})
 }
 
 // scene is a pack's wide picture, filling its parent and darker behind the text.
 func (m *model) scene(p pack) core.Node {
-	shade := core.RGB(0x161617)
-	fade := func(angle float32, stops ...core.ColorStop) core.Node {
-		return core.View{Style: covering.Merge(core.Style{Gradients: []core.Gradient{{Kind: core.GradientLinear, Angle: angle, Stops: stops}}})}
-	}
-	layers := []core.Node{drawing(look.Scene(p.id))}
-	if p.mine {
-		layers = []core.Node{
-			core.View{Style: core.Style{Position: core.Absolute, Right: core.Pt(0), Top: core.Pt(0), Width: core.Pt(850), Height: core.Pct(100)}, Children: []core.Node{m.sheetOf(p.members, 9, 7, 96, 14, 0, 40)}},
-			core.View{Style: covering.Merge(center).Merge(core.Style{Top: core.Pt(navHeight)}), Children: []core.Node{m.stand(p, 170)}},
+	return core.Func(func(cx *core.Scope) core.Node {
+		fade := func(angle float32, stops func(shade core.Color) []core.ColorStop) core.Node {
+			return core.View{Style: covering, StyleFunc: func() core.Style {
+				return core.Style{Gradients: []core.Gradient{{Kind: core.GradientLinear, Angle: angle, Stops: stops(either(cx, core.RGB(0xF6F6F8), core.RGB(0x26272B)))}}}
+			}}
 		}
-	}
-	layers = append(layers, fade(90, stop(shade.Faded(.92), core.Pct(0)), stop(shade.Faded(.5), core.Pct(29)), stop(shade.Faded(0), core.Pct(46))), fade(180, stop(shade.Faded(.7), core.Pt(0)), stop(shade.Faded(0), core.Pt(90))))
-	return core.View{Style: covering.Merge(core.Style{Background: shade, Overflow: core.Hidden}), Children: layers}
+		layers := []core.Node{drawing(p.id, look.Scene)}
+		if p.mine {
+			layers = []core.Node{
+				core.View{Style: core.Style{Position: core.Absolute, Right: core.Pt(0), Top: core.Pt(0), Width: core.Pt(850), Height: core.Pct(100)}, Children: []core.Node{m.sheetOf(p.members, 9, 7, 96, 14, 0, 40)}},
+				core.View{Style: covering.Merge(center).Merge(core.Style{Top: core.Pt(navHeight)}), Children: []core.Node{m.stand(p, 170)}},
+			}
+		}
+		layers = append(layers, fade(90, func(shade core.Color) []core.ColorStop {
+			return []core.ColorStop{stop(shade.Faded(.8), core.Pct(0)), stop(shade.Faded(.45), core.Pct(29)), stop(shade.Faded(0), core.Pct(46))}
+		}), fade(180, func(shade core.Color) []core.ColorStop {
+			return []core.ColorStop{stop(shade.Faded(.5), core.Pt(0)), stop(shade.Faded(0), core.Pt(90))}
+		}))
+		return core.View{Style: covering.Merge(core.Style{Overflow: core.Hidden}), StyleFunc: func() core.Style { return core.Style{Background: ownGround(cx)} }, Children: layers}
+	})
 }
 
 // The app's buttons are the toolkit's at this design's sizes. The toolkit pads and fills their faces itself.

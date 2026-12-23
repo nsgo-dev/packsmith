@@ -34,10 +34,10 @@ var (
 // calm is the theme of every page. It is gray, so that the ember is left for the one thing to do next, and the only other colors are the addons' pictures and what a pack's drawing is about.
 func calm() *core.Theme {
 	t := core.DefaultTheme()
-	t.Dark = palette(core.RGB(0x131314), core.RGB(0x1D1D1F), inks{
-		text: core.RGB(0xF4F4F5), soft: core.RGB(0xB0B0B6), faint: core.RGB(0x9B9BA2), hair: ui.White(.085), fill: ui.White(.075), fill2: ui.White(.14),
-		danger: core.RGB(0xFF8272), good: core.RGB(0x4FD3AE), track: core.RGB(0x414147), on: core.RGB(0x8E8E96), pop: core.RGB(0x29292C)})
-	t.Light = palette(core.RGB(0xF3F3F4), core.RGB(0xFFFFFF), inks{
+	t.Dark = palette(core.RGB(0x222327), core.RGB(0x2E2F34), inks{
+		text: core.RGB(0xF4F4F5), soft: core.RGB(0xC2C2C9), faint: core.RGB(0xACACB4), hair: ui.White(.085), fill: ui.White(.075), fill2: ui.White(.14),
+		danger: core.RGB(0xFF8272), good: core.RGB(0x4FD3AE), track: core.RGB(0x52535A), on: core.RGB(0x9A9BA4), pop: core.RGB(0x393A40)})
+	t.Light = palette(core.RGB(0xF6F6F8), core.RGB(0xFFFFFF), inks{
 		text: core.RGB(0x18181B), soft: core.RGB(0x515157), faint: core.RGB(0x616168), hair: ui.Black(.09), fill: ui.Black(.055), fill2: ui.Black(.1),
 		danger: core.RGB(0xA52014), good: core.RGB(0x0B7A5E), track: core.RGB(0xBDBDC3), on: core.RGB(0x45454C), pop: core.RGB(0xFFFFFF)})
 	return t
@@ -61,16 +61,20 @@ func palette(ground, card core.Color, k inks) core.Palette {
 	}
 }
 
-// sceneTheme is that of what is written on a scene, which is dark in both appearances.
+// sceneTheme is that of what is written on a scene, whose ground is not as even as a page's.
 func sceneTheme() *core.Theme {
 	t := calm()
-	t.Dark.TextMuted = core.RGB(0xC9C9CE)
-	t.Light = t.Dark
+	t.Dark.TextMuted, t.Light.TextMuted = core.RGB(0xDADAE0), core.RGB(0x3A3A40)
 	return t
 }
 
-// sceneShade is the ground of a panel over a scene.
-var sceneShade = core.RGBA(0x18181A, .86)
+// either is a color for each appearance.
+func either(cx *core.Scope, light, dark core.Color) core.Color {
+	if cx.Dark() {
+		return dark
+	}
+	return light
+}
 
 // themed builds children in the theme t gives, following it in place.
 func themed(t func() *core.Theme, build func(cx *core.Scope) core.Node) core.Node {

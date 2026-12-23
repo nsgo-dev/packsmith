@@ -114,9 +114,9 @@ func (m *model) updatesPanel(p pack) core.Node {
 				}
 				return list
 			}, slices.Equal[[]string])
-			return core.View{Style: core.Style{Position: core.Absolute, CornerRadius: 14, BorderCurve: core.BorderCurveContinuous, BorderWidth: 1, BorderColor: ui.White(.1), Padding: core.Edges{Top: 14, Left: 8, Right: 8, Bottom: 8}, Background: sceneShade, BackdropFilters: []core.Filter{core.Blur(24)}, Shadows: []core.BoxShadow{ui.Shadow(0, 16, 40, 0, ui.Black(.35))}},
+			return core.View{Style: core.Style{Position: core.Absolute, CornerRadius: 14, BorderCurve: core.BorderCurveContinuous, BorderWidth: 1, Padding: core.Edges{Top: 14, Left: 8, Right: 8, Bottom: 8}, BackdropFilters: []core.Filter{core.Blur(24)}, Shadows: []core.BoxShadow{ui.Shadow(0, 12, 32, 0, ui.Black(.16))}},
 				StyleFunc: func() core.Style {
-					s := core.Style{Right: core.Pt(margin(cx)), Bottom: core.Pt(36), Width: core.Pt(324), Color: colors.Text()}
+					s := core.Style{Right: core.Pt(margin(cx)), Bottom: core.Pt(36), Width: core.Pt(324), Color: colors.Text(), BorderColor: colors.Line(), Background: either(cx, core.RGBA(0xFFFFFF, .9), core.RGBA(0x2E2F34, .9))}
 					if narrow(cx) {
 						s.Bottom, s.Width = core.Pt(22), core.Pt(304)
 					}
@@ -146,7 +146,7 @@ func (m *model) updatesPanel(p pack) core.Node {
 							a := m.about(id)
 							rows = append(rows, ringed(cx, -2, core.View{Role: core.RoleButton, Label: a.Name, OnPress: func(core.PressEvent) { m.showAddon(id) },
 								Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 12, Height: core.Pt(52), Padding: core.Edges{Left: 8, Right: 6}, CornerRadius: 9, Cursor: core.CursorPointer}, StyleFunc: func() core.Style { return core.Style{Hover: &core.Style{Background: colors.Hover()}} }, Children: []core.Node{
-									m.plinth(plinth{addon: a, height: 40, scene: true, style: core.Style{Width: core.Pt(40), Height: core.Pt(40), CornerRadius: 10}}),
+									m.plinth(plinth{addon: a, height: 40, style: core.Style{Width: core.Pt(40), Height: core.Pt(40), CornerRadius: 10}}),
 									vstack(grow, text(a.Name, typeName.Merge(core.Style{FontSize: 14}), colors.Text), m.line(cx, id, func(cx *core.Scope) core.Node { return m.versionLine(cx, id) })),
 									core.Show{When: func() bool { return m.next(id) != actionInstalled }, Then: func(cx *core.Scope) core.Node { return m.action(cx, id) }},
 								}}))
@@ -251,8 +251,10 @@ func (m *model) startPage(cx *core.Scope) core.Node {
 		piece := func(top, bottom uint32) core.Node {
 			return core.View{Style: core.Style{Width: core.Pt(51), Height: core.Pt(51), CornerRadius: 13, BorderCurve: core.BorderCurveContinuous, Gradients: []core.Gradient{{Kind: core.GradientLinear, Angle: 180, Stops: []core.ColorStop{stop(core.RGB(top), core.Pct(0)), stop(core.RGB(bottom), core.Pct(100))}}}}}
 		}
-		return core.View{Style: ui.FillRest.Merge(center).Merge(core.Style{Gradients: []core.Gradient{radial(50, 34, core.RGB(0x2E2E32), core.RGB(0x141415))}}), StyleFunc: func() core.Style { return core.Style{Padding: core.Edges{Top: navHeight + m.room()}} }, Children: []core.Node{
-			core.View{Style: core.Style{Direction: core.Row, Wrap: core.Wrap, Gap: 9, Width: core.Pt(112)}, Children: []core.Node{piece(0xFFC27A, 0xE8872B), piece(0x4A4A50, 0x4A4A50), piece(0x4A4A50, 0x4A4A50), piece(0x7A7A82, 0x5C5C64)}},
+		return core.View{Style: ui.FillRest.Merge(center).Merge(core.Style{}), StyleFunc: func() core.Style {
+			return core.Style{Background: ownGround(cx), Padding: core.Edges{Top: navHeight + m.room()}}
+		}, Children: []core.Node{
+			core.View{Style: core.Style{Direction: core.Row, Wrap: core.Wrap, Gap: 9, Width: core.Pt(112)}, Children: []core.Node{piece(0xFFC27A, 0xE8872B), piece(0xA9AAB3, 0xA9AAB3), piece(0xA9AAB3, 0xA9AAB3), piece(0x8A8B95, 0x7A7B85)}},
 			core.Text{TestID: "missing", Content: locales.GameMissing(cx), Style: core.Style{FontSize: 28, LineHeight: 38, FontWeight: ui.Bold, Margin: core.Edges{Top: 26, Bottom: 20}}, StyleFunc: ui.Colored(ui.ColorsOf(cx).Text)},
 			hero(ui.Button{TestID: "choose", Text: locales.ChooseFolder(cx), Icon: lucide.FolderOpen, OnPress: m.choose}),
 		}}

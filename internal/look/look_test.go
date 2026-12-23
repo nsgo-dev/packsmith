@@ -4,8 +4,10 @@ import "testing"
 
 func TestArt(t *testing.T) {
 	for _, id := range []string{"dungeon", "leveling", "full", "light", "healer"} {
-		if Cover(id) == nil || Scene(id) == nil {
-			t.Errorf("%s has no artwork", id)
+		for _, dark := range []bool{false, true} {
+			if Cover(id, dark) == nil || Scene(id, dark) == nil {
+				t.Errorf("%s has no artwork, dark %v", id, dark)
+			}
 		}
 	}
 }
