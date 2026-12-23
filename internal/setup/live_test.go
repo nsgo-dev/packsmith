@@ -11,6 +11,7 @@ import (
 
 	"github.com/houko/packsmith/internal/catalog"
 	"github.com/houko/packsmith/internal/client"
+	"github.com/houko/packsmith/internal/network"
 	"github.com/houko/packsmith/internal/source"
 )
 
@@ -33,24 +34,40 @@ func TestLivePacks(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			addons := cat.AddonsOf(p)
-			releases, err := Latest(ctx, source.GitHub{}, addons)
-			if err != nil {
-				t.Fatal(err)
-			}
 			start := time.Now()
-			if err := Install(ctx, source.GitHub{}, c, p.ID, addons, releases, t.TempDir(), func(float64) {}); err != nil {
+			queries := map[string]source.Query{}
+			for _, a := range cat.AddonsOf(p) {
+				queries[a.ID] = source.Query{Repo: a.GitHub, Asset: a.Asset}
+			}
+			gh := source.GitHub{HTTP: network.New(network.Config{})}
+			var wants []Want
+			for id, f := range Check(ctx, gh, queries, nil) {
+				if f.Err != nil {
+					t.Fatal(id, f.Err)
+				}
+				wants = append(wants, Want{ID: id, Name: id, Release: f.Release, Packs: []string{p.ID}})
+			}
+			items, failed := Fetch(ctx, gh, wants, t.TempDir(), func(string, float64) {})
+			if len(failed) > 0 {
+				t.Fatal(failed)
+			}
+			change := Switch(client.State{}, p.ID, p.Addons)
+			change.Put = items
+			if _, err := c.Apply(change); err != nil {
 				t.Fatal(err)
 			}
 			state, err := c.State()
 			if err != nil {
 				t.Fatal(err)
 			}
-			for _, a := range addons {
-				t.Logf("%s %s: %d folders", a.ID, state.Addons[a.ID].Version, len(state.Addons[a.ID].Folders))
+			for id, a := range state.Addons {
+				t.Logf("%s %s: %d folders", id, a.Version, len(a.Folders))
+			}
+			if problems, err := c.Health(); err != nil || len(problems) > 0 {
+				t.Errorf("problems %v, %v", problems, err)
 			}
 			t.Logf("installed in %s", time.Since(start).Round(time.Second))
-			if err := c.Undo(true); err != nil {
+			if err := c.Undo(false); err != nil {
 				t.Fatal(err)
 			}
 			left, err := os.ReadDir(filepath.Join(dir, "Interface", "AddOns"))

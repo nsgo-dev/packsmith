@@ -1,31 +1,118 @@
 package setup
 
 import (
+	"archive/zip"
 	"context"
 	"errors"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/houko/packsmith/internal/catalog"
+	"github.com/houko/packsmith/internal/client"
 	"github.com/houko/packsmith/internal/source"
 )
 
-type failing struct{ bad string }
+type fake struct {
+	tag    string
+	fail   string // The repository that does not answer.
+	folder string
+	looks  atomic.Int32
+}
 
-func (f failing) Latest(ctx context.Context, repo string) (source.Release, error) {
-	if repo == f.bad {
-		return source.Release{}, source.ErrNoRelease
+func (f *fake) Latest(_ context.Context, q source.Query) (source.Release, error) {
+	f.looks.Add(1)
+	if q.Repo == f.fail {
+		return source.Release{}, source.ErrNetwork
 	}
-	<-ctx.Done() // Waits for the failure to stop it.
-	return source.Release{}, ctx.Err()
+	return source.Release{Repo: q.Repo, Version: f.tag, URL: q.Repo, Size: 10}, nil
+}
+func (f *fake) Releases(context.Context, source.Query) ([]source.Release, error) { return nil, nil }
+func (f *fake) Assets(context.Context, string) ([]source.Release, error)         { return nil, nil }
+func (f *fake) Tag(context.Context, string) (string, error)                      { return f.tag, nil }
+func (f *fake) Download(_ context.Context, r source.Release, dir string, progress func(int64)) (string, error) {
+	if r.Repo == f.fail {
+		return "", source.ErrNetwork
+	}
+	progress(r.Size)
+	path := filepath.Join(dir, strings.ReplaceAll(r.Repo, "/", "-")+".zip")
+	file, err := os.Create(path)
+	if err != nil {
+		return "", err
+	}
+	z := zip.NewWriter(file)
+	w, err := z.Create(f.folder + "/" + f.folder + ".toc")
+	if err == nil {
+		_, err = w.Write([]byte("## Interface: 16001\n"))
+	}
+	return path, errors.Join(err, z.Close(), file.Close())
 }
 
-func (failing) Download(context.Context, source.Release, string, func(int64)) (string, error) {
-	return "", errors.ErrUnsupported
+func TestCheckKeepsOthersAndSparesRequests(t *testing.T) {
+	src := &fake{tag: "v1", fail: "o/bad"}
+	queries := map[string]source.Query{"a": {Repo: "o/a"}, "bad": {Repo: "o/bad"}, "b": {Repo: "o/b"}}
+	found := Check(t.Context(), src, queries, nil)
+	if found["a"].Release.Version != "v1" || found["b"].Release.Version != "v1" || !errors.Is(found["bad"].Err, source.ErrNetwork) {
+		t.Fatalf("got %+v", found)
+	}
+	src.fail = ""
+	delete(queries, "bad")
+	before := src.looks.Load()
+	if again := Check(t.Context(), src, queries, found); src.looks.Load() != before || again["a"].Release.Version != "v1" {
+		t.Error("an unchanged tag was looked up again")
+	}
+	old := found["a"]
+	old.At = time.Now().Add(-2 * fullLook)
+	Check(t.Context(), src, map[string]source.Query{"a": queries["a"]}, map[string]Found{"a": old})
+	if src.looks.Load() != before+1 {
+		t.Error("an old look was trusted")
+	}
+	src.tag, src.fail = "v2", "o/a"
+	kept := Check(t.Context(), src, map[string]source.Query{"a": queries["a"]}, found)["a"]
+	if kept.Err == nil || kept.Release.Version != "v1" {
+		t.Errorf("a failure lost the release: %+v", kept)
+	}
 }
 
-func TestFirstFailureStopsTheRest(t *testing.T) {
-	addons := []catalog.Addon{{ID: "a", Name: "A", GitHub: "o/a"}, {ID: "b", Name: "B", GitHub: "o/b"}}
-	if _, err := Latest(context.Background(), failing{bad: "o/b"}, addons); !errors.Is(err, source.ErrNoRelease) {
-		t.Fatalf("got %v, want ErrNoRelease", err)
+func TestMissing(t *testing.T) {
+	cat, err := catalog.Builtin()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := Missing(cat, []string{"littlewigs"}, nil); !slices.Equal(got, []string{"bigwigs"}) {
+		t.Errorf("got %v", got)
+	}
+	if got := Missing(cat, []string{"littlewigs"}, []string{"bigwigs"}); len(got) != 0 {
+		t.Errorf("BigWigs is there already, got %v", got)
+	}
+}
+
+func TestFetchGoesOnPastFailures(t *testing.T) {
+	src := &fake{tag: "v1", fail: "o/bad", folder: "Fine"}
+	wants := []Want{{ID: "bad", Release: source.Release{Repo: "o/bad"}}, {ID: "a", Release: source.Release{Repo: "o/a", Version: "v1", Size: 10}}}
+	items, failed := Fetch(t.Context(), src, wants, t.TempDir(), func(string, float64) {})
+	if len(items) != 1 || items[0].ID != "a" || !errors.Is(failed["bad"], source.ErrNetwork) {
+		t.Fatalf("got %+v, %v", items, failed)
+	}
+}
+
+func TestFetchRefusesBannedAddons(t *testing.T) {
+	items, failed := Fetch(t.Context(), &fake{folder: "biaoge"}, []Want{{ID: "x", Release: source.Release{Repo: "o/x"}}}, t.TempDir(), func(string, float64) {})
+	if len(items) != 0 || !errors.Is(failed["x"], ErrBanned) {
+		t.Fatalf("got %+v, %v", items, failed)
+	}
+}
+
+func TestSwitch(t *testing.T) {
+	state := client.State{Addons: map[string]client.Installed{
+		"old": {Packs: []string{"one"}}, "both": {Packs: []string{"one"}}, "alone": {}, "back": {Packs: []string{"two"}, Disabled: true}, "off": {Disabled: true},
+	}}
+	ch := Switch(state, "two", []string{"both", "back", "new"})
+	if !slices.Equal(ch.Disable, []string{"old"}) || !slices.Equal(ch.Enable, []string{"back"}) || *ch.Pack != "two" {
+		t.Fatalf("got %+v", ch)
 	}
 }
