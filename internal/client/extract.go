@@ -2,84 +2,213 @@ package client
 
 import (
 	"archive/zip"
+	"cmp"
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
+	"path"
 	"path/filepath"
 	"slices"
-	"strconv"
 	"strings"
 )
 
 const (
 	maxFiles = 100_000
 	maxBytes = 4 << 30
-	maxTOC   = 1 << 20
 )
 
-// ErrUnsafeArchive means an archive holds paths or sizes no addon needs.
-var ErrUnsafeArchive = errors.New("unsafe addon archive")
+var (
+	// ErrUnsafeArchive means an archive holds paths or sizes no addon needs.
+	ErrUnsafeArchive = errors.New("unsafe addon archive")
+	// ErrNoAddon means an archive holds no addon folder.
+	ErrNoAddon = errors.New("no addon in the archive")
+	// ErrNoForever means none of the addons in an archive is made for WoW Forever.
+	ErrNoForever = errors.New("no support for WoW Forever")
+)
 
-// extract unpacks an addon archive into dir and returns the addon folders it holds. It refuses anything that could write outside dir, and archives without a Forever addon.
-func extract(path, dir string) ([]string, error) {
-	z, err := zip.OpenReader(path)
+// programs are files the game never reads but a player could open by mistake.
+var programs = []string{".exe", ".dll", ".bat", ".cmd", ".ps1", ".vbs", ".js", ".lnk", ".scr", ".msi", ".sh", ".command", ".app", ".dylib", ".so"}
+
+// FolderInfo is an addon folder in an archive.
+type FolderInfo struct {
+	Name, Title, Version string
+	Forever              bool
+}
+
+// Inspection is what installing an archive would add.
+type Inspection struct {
+	Folders []FolderInfo
+	Skipped []string // Programs in it that are never unpacked.
+	Forever bool     // Whether one of the folders supports WoW Forever.
+}
+
+// Inspect looks into an addon archive without unpacking it.
+func Inspect(archive string) (Inspection, error) {
+	z, err := openZip(archive)
 	if err != nil {
-		return nil, err
+		return Inspection{}, err
 	}
 	defer z.Close()
-	if len(z.File) > maxFiles {
-		return nil, fmt.Errorf("%w: %d files", ErrUnsafeArchive, len(z.File))
+	roots, err := layout(z)
+	if err != nil {
+		return Inspection{}, err
 	}
-	var folders []string
+	var out Inspection
+	for _, r := range roots {
+		t, _, err := readTOC(z, r.dir, r.name)
+		if err != nil {
+			return Inspection{}, err
+		}
+		out.Folders = append(out.Folders, FolderInfo{Name: r.name, Title: t.Title, Version: t.Version, Forever: t.Forever})
+		out.Forever = out.Forever || t.Forever
+	}
+	for _, f := range z.File {
+		if _, rel, ok := rootOf(roots, f.Name); ok {
+			if skip := program(rel); skip != "" {
+				skip = strings.TrimSuffix(f.Name, rel) + skip
+				if !slices.Contains(out.Skipped, skip) {
+					out.Skipped = append(out.Skipped, skip)
+				}
+			}
+		}
+	}
+	return out, nil
+}
+
+// extract unpacks the addon folders of an archive into dir and returns what it found. It refuses anything that could write outside dir, and archives without a Forever addon.
+func (c *Client) extract(archive, dir string) (Inspection, error) {
+	in, err := Inspect(archive)
+	if err != nil {
+		return in, err
+	}
+	if !in.Forever {
+		return in, ErrNoForever
+	}
+	z, err := openZip(archive)
+	if err != nil {
+		return in, err
+	}
+	defer z.Close()
+	roots, err := layout(z)
+	if err != nil {
+		return in, err
+	}
 	left := int64(maxBytes)
 	for _, f := range z.File {
-		name := strings.TrimSuffix(f.Name, "/")
-		if strings.ContainsAny(name, `\:`) || !filepath.IsLocal(filepath.FromSlash(name)) || !f.Mode().IsRegular() && !f.Mode().IsDir() {
-			return nil, fmt.Errorf("%w: %q", ErrUnsafeArchive, f.Name)
-		}
-		folder, _, nested := strings.Cut(name, "/")
-		if !nested && !f.Mode().IsDir() {
-			// The game reads only folders, so a loose readme beside them is left out.
+		root, rel, ok := rootOf(roots, f.Name)
+		if !ok || program(rel) != "" {
 			continue
 		}
-		if !slices.Contains(folders, folder) {
-			if containsFold(folders, folder) {
-				return nil, fmt.Errorf("%w: folders differ only in case: %q", ErrUnsafeArchive, folder)
-			}
-			folders = append(folders, folder)
-		}
-		target := filepath.Join(dir, filepath.FromSlash(name))
+		target := filepath.Join(dir, root.name, filepath.FromSlash(rel))
 		if f.Mode().IsDir() {
 			if err := os.MkdirAll(target, 0o755); err != nil {
-				return nil, err
+				return in, err
 			}
 			continue
 		}
-		n, err := extractFile(f, target, left)
+		n, err := c.extractFile(f, target, left)
 		if err != nil {
-			return nil, err
+			return in, err
 		}
 		left -= n
 	}
-	supported := false
-	for _, folder := range folders {
-		found, forever, err := readTOC(filepath.Join(dir, folder))
-		if err != nil {
-			return nil, err
-		}
-		if !found {
-			return nil, fmt.Errorf("%w: %q is not an addon folder", ErrUnsafeArchive, folder)
-		}
-		supported = supported || forever
-	}
-	if !supported {
-		return nil, fmt.Errorf("%s does not support WoW Forever", filepath.Base(path))
-	}
-	return folders, nil
+	return in, nil
 }
 
-func extractFile(f *zip.File, target string, limit int64) (int64, error) {
+// openZip opens an archive after checking the names, kinds and number of its files.
+func openZip(archive string) (*zip.ReadCloser, error) {
+	z, err := zip.OpenReader(archive)
+	if err != nil {
+		return nil, err
+	}
+	if len(z.File) > maxFiles {
+		return nil, errors.Join(fmt.Errorf("%w: %d files", ErrUnsafeArchive, len(z.File)), z.Close())
+	}
+	for _, f := range z.File {
+		name := strings.TrimSuffix(f.Name, "/")
+		if strings.ContainsAny(name, `\:`) || !local(name) || !f.Mode().IsRegular() && !f.Mode().IsDir() {
+			return nil, errors.Join(fmt.Errorf("%w: %q", ErrUnsafeArchive, f.Name), z.Close())
+		}
+	}
+	return z, nil
+}
+
+// root is an addon folder in an archive: its path there and the name it gets in the game.
+type root struct{ dir, name string }
+
+// layout finds the addon folders at any depth, such as below Interface/AddOns or a copy of a repository. An addon folder inside another one is part of that.
+func layout(z *zip.ReadCloser) ([]root, error) {
+	tocs := map[string][]string{}
+	for _, f := range z.File {
+		dir, file := path.Split(f.Name)
+		dir = strings.TrimSuffix(dir, "/")
+		parts := strings.Split(dir, "/")
+		if stem, ok := tocStem(file); ok && dir != "" && !containsFold(parts, "__MACOSX") && !containsFold(parts, settingsPath) {
+			tocs[dir] = append(tocs[dir], stem)
+		}
+	}
+	dirs := make([]string, 0, len(tocs))
+	for dir := range tocs {
+		dirs = append(dirs, dir)
+	}
+	slices.SortFunc(dirs, func(a, b string) int {
+		return cmp.Or(cmp.Compare(strings.Count(a, "/"), strings.Count(b, "/")), strings.Compare(a, b))
+	})
+	var roots []root
+	for _, dir := range dirs {
+		if _, _, inside := rootOf(roots, dir); inside {
+			continue
+		}
+		name := addonName(path.Base(dir), tocs[dir])
+		if name == "" {
+			continue
+		}
+		if strings.TrimRight(name, ". ") != name {
+			// Windows would drop the end, and the folder would have another name than the one recorded.
+			return nil, fmt.Errorf("%w: folder named %q", ErrUnsafeArchive, name)
+		}
+		if slices.ContainsFunc(roots, func(r root) bool { return strings.EqualFold(r.name, name) }) {
+			return nil, fmt.Errorf("%w: two folders named %q", ErrUnsafeArchive, name)
+		}
+		roots = append(roots, root{dir, name})
+	}
+	if len(roots) == 0 {
+		return nil, ErrNoAddon
+	}
+	for _, f := range z.File {
+		for _, r := range roots {
+			if within(strings.ToLower(f.Name), strings.ToLower(r.dir)) && !within(f.Name, r.dir) {
+				return nil, fmt.Errorf("%w: names differ only in case: %q", ErrUnsafeArchive, f.Name)
+			}
+		}
+	}
+	return roots, nil
+}
+
+// rootOf returns the addon folder that name is in, and the rest of its path.
+func rootOf(roots []root, name string) (root, string, bool) {
+	for _, r := range roots {
+		if within(name, r.dir) {
+			return r, name[len(r.dir)+1:], true
+		}
+	}
+	return root{}, "", false
+}
+
+// program returns the path up to the first part that is a program, or nothing. Windows drops dots and spaces at the end of a name, so they do not hide one.
+func program(rel string) string {
+	parts := strings.Split(rel, "/")
+	for i, p := range parts {
+		if slices.Contains(programs, strings.ToLower(path.Ext(strings.TrimRight(p, ". ")))) {
+			return strings.Join(parts[:i+1], "/")
+		}
+	}
+	return ""
+}
+
+func (c *Client) extractFile(f *zip.File, target string, limit int64) (int64, error) {
 	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
 		return 0, err
 	}
@@ -88,7 +217,11 @@ func extractFile(f *zip.File, target string, limit int64) (int64, error) {
 		return 0, err
 	}
 	defer in.Close()
+	c.stepped()
 	out, err := os.OpenFile(target, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
+	if errors.Is(err, fs.ErrExist) {
+		return 0, fmt.Errorf("%w: names differ only in case: %q", ErrUnsafeArchive, f.Name)
+	}
 	if err != nil {
 		return 0, err
 	}
@@ -100,54 +233,4 @@ func extractFile(f *zip.File, target string, limit int64) (int64, error) {
 		return n, fmt.Errorf("%w: too large", ErrUnsafeArchive)
 	}
 	return n, nil
-}
-
-// readTOC looks for the folder's own .toc files, Name.toc or Name_Flavor.toc, and whether one declares interface 16xxx, WoW Forever's.
-func readTOC(dir string) (found, forever bool, err error) {
-	entries, err := os.ReadDir(dir)
-	if err != nil {
-		return false, false, err
-	}
-	base := strings.ToLower(filepath.Base(dir))
-	for _, e := range entries {
-		rest, ok := strings.CutPrefix(strings.ToLower(e.Name()), base)
-		if !ok || e.IsDir() || rest != ".toc" && !(strings.HasSuffix(rest, ".toc") && strings.ContainsAny(rest[:1], "_-")) {
-			continue
-		}
-		found = true
-		f, err := os.Open(filepath.Join(dir, e.Name()))
-		if err != nil {
-			return false, false, err
-		}
-		data, err := io.ReadAll(io.LimitReader(f, maxTOC))
-		f.Close()
-		if err != nil {
-			return false, false, err
-		}
-		forever = forever || declaresForever(string(data))
-	}
-	return found, forever, nil
-}
-
-func declaresForever(toc string) bool {
-	for line := range strings.Lines(toc) {
-		directive, ok := strings.CutPrefix(strings.TrimSpace(line), "##")
-		if !ok {
-			continue
-		}
-		key, value, ok := strings.Cut(directive, ":")
-		if !ok || !strings.HasPrefix(strings.ToLower(strings.TrimSpace(key)), "interface") {
-			continue
-		}
-		for v := range strings.SplitSeq(value, ",") {
-			if n, err := strconv.Atoi(strings.TrimSpace(v)); err == nil && n/1000 == 16 {
-				return true
-			}
-		}
-	}
-	return false
-}
-
-func containsFold(list []string, name string) bool {
-	return slices.ContainsFunc(list, func(s string) bool { return strings.EqualFold(s, name) })
 }

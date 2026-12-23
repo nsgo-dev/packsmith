@@ -1,4 +1,4 @@
-// Package client installs addon packs into a World of Warcraft: Forever directory and undoes it.
+// Package client changes the addons and settings of a World of Warcraft: Forever directory, one addon at a time, and can undo it.
 package client
 
 import (
@@ -6,11 +6,17 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
+	"time"
 )
 
 const (
 	flavorDir  = "_forever_"
 	flavorCode = "wowf"
+
+	addonsPath   = "Interface/AddOns"
+	settingsPath = "WTF"
+	dataPath     = ".packsmith"
 )
 
 // ErrNotForever means a directory holds no WoW Forever client.
@@ -19,8 +25,13 @@ var ErrNotForever = errors.New("not a WoW Forever directory")
 // Client is one installed game directory, the one named _forever_.
 type Client struct {
 	Dir string
+	// mu keeps changes one at a time.
+	mu sync.Mutex
 	// running reports whether the game runs from Dir.
 	running func(dir string) (bool, error)
+	now     func() time.Time
+	// step, when set, runs before every change on disk. Tests stop there as a crash would.
+	step func()
 }
 
 // Open checks dir, which may be the game's directory or the World of Warcraft directory above it.
@@ -33,7 +44,7 @@ func Open(dir string) (*Client, error) {
 		}
 		lines := strings.Fields(string(data))
 		if len(lines) > 0 && lines[len(lines)-1] == flavorCode {
-			return &Client{Dir: d, running: gameRunning}, nil
+			return &Client{Dir: d, running: gameRunning, now: time.Now}, nil
 		}
 	}
 	return nil, ErrNotForever
@@ -49,14 +60,17 @@ func Discover() (*Client, error) {
 	return nil, ErrNotForever
 }
 
-// Running reports whether the game is open, which keeps its files from changing.
+// Running reports whether the game is open.
 func (c *Client) Running() (bool, error) { return c.running(c.Dir) }
 
 // AddonDir is where the game keeps the addon folder name.
 func (c *Client) AddonDir(name string) string { return filepath.Join(c.addons(), name) }
 
-func (c *Client) addons() string   { return filepath.Join(c.Dir, "Interface", "AddOns") }
-func (c *Client) settings() string { return filepath.Join(c.Dir, "WTF") }
+func (c *Client) addons() string   { return c.path(addonsPath) }
+func (c *Client) settings() string { return c.path(settingsPath) }
+
+// path is where rel, a slash path inside the game directory, is on disk.
+func (c *Client) path(rel string) string { return filepath.Join(c.Dir, filepath.FromSlash(rel)) }
 
 // data is inside the game directory so that moving addon folders stays on one volume, where a rename is atomic.
-func (c *Client) data() string { return filepath.Join(c.Dir, ".packsmith") }
+func (c *Client) data() string { return c.path(dataPath) }

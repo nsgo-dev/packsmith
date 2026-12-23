@@ -3,11 +3,13 @@
 package client
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"syscall"
 )
 
 func installRoots() []string {
@@ -27,11 +29,32 @@ func gameRunning(dir string) (bool, error) {
 	if err != nil {
 		return false, fmt.Errorf("list processes: %w", err)
 	}
-	prefix := filepath.Join(dir, "World of Warcraft")
-	for line := range strings.Lines(string(out)) {
-		if strings.HasPrefix(line, prefix) {
+	// The list has real paths, but the player may have chosen a link or typed another case.
+	dirs := []string{dir}
+	if real, err := filepath.EvalSymlinks(dir); err == nil {
+		dirs = append(dirs, real)
+	}
+	list := "\n" + strings.ToLower(string(out))
+	for _, d := range dirs {
+		if strings.Contains(list, "\n"+strings.ToLower(filepath.Join(d, "World of Warcraft"))) {
 			return true, nil
 		}
 	}
 	return false, nil
 }
+
+// lockFile opens path for this process alone and reports whether another one has it. Closing the file frees it.
+func lockFile(path string) (f *os.File, taken bool, err error) {
+	f, err = os.OpenFile(path, os.O_RDWR|os.O_CREATE, 0o644)
+	if err != nil {
+		return nil, false, err
+	}
+	// Some network drives know no locks, which is no reason to refuse every change there.
+	if err := syscall.Flock(int(f.Fd()), syscall.LOCK_EX|syscall.LOCK_NB); errors.Is(err, syscall.EWOULDBLOCK) {
+		return nil, true, f.Close()
+	}
+	return f, false, nil
+}
+
+// busy reports whether a rename failed only because another program has a file open, which is no obstacle here.
+func busy(error) bool { return false }
