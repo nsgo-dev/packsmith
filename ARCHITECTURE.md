@@ -1,0 +1,77 @@
+# Packsmith architecture
+
+Packsmith is a desktop app built with [NSGo](https://github.com/nsgo-dev/nsgo). A built-in catalog says where authors publish their addons, `internal/setup` turns a choice into downloads, and `internal/client` puts them into the game as one step that can be undone. The window in the root package only shows state and starts work.
+
+## Code map
+
+| Path | Responsibility |
+| --- | --- |
+| Root package | The window: pages, dialogs, the menu and the model behind them |
+| `internal/catalog` | Addons, packs, unavailable addons and the list of banned folders, with their validation |
+| `internal/source` | Finding and downloading releases on GitHub and tukui.org |
+| `internal/network` | The HTTP client: proxies, timeouts and the connection test |
+| `internal/setup` | Checking releases, resolving required addons, downloading, and what switching packs turns on and off |
+| `internal/client` | Everything that reads or changes the game folder |
+| `internal/packs` | The player's own packs, and the codes and files that share them |
+| `internal/look` | The logo and the rendered pack artwork |
+| `locales` | The app's text and the Go code generated from it |
+| `cmd` | Tools that refresh the release index, the addon pictures and the app icon |
+
+## Boundaries
+
+- **Only `internal/client` touches the game folder.** Whatever moves addons or settings goes through its journal, so a crash or an undo never leaves a mix of old and new files.
+- **Addons are never redistributed.** The catalog and shared packs name addons; files always come from the author's release.
+- **Shared packs only name addons.** They hold no files, settings, local paths or anything read from the game folder, because they come from strangers.
+- **The player's own folders are kept.** A folder Packsmith did not install is set aside when an addon replaces it, and never cleaned up.
+- **Deleting a banned addon is final.** It skips the journal and removes every kept copy, because on Chinese servers even an unloaded one counts as a violation.
+- **Settings change only while the game is closed.** The game writes its settings as it quits and would overwrite them. Addon folders may change while it runs.
+- **Downloads are verified by SHA-256.** GitHub lists the checksum. tukui.org lists none, so Packsmith computes it on the first read, which cannot prove that the server was right.
+- **An invalid proxy fails requests.** Going out directly would expose traffic the player wanted to send through the proxy.
+- **Signals belong to the engine's goroutine.** Workers do disk and network work elsewhere and post their results back.
+- **Outside dependencies come in through `deps`.** The network, game discovery and storage folders are passed to `App`, so tests run the whole window without them.
+
+## Core flows
+
+**Installing.** The model adds the addons that the chosen ones require, checks stale releases and downloads to the cache. Archives with a banned folder are refused. What succeeded goes into the game as one change; the rest is reported.
+
+**Changing the game folder.** New files are unpacked inside `.packsmith` first, on the same volume, so that putting them in place is only a series of renames. A record of those renames is written before the first one. At the next start, an unfinished change is taken back, and undo replays the record in reverse.
+
+**Checking for updates.** GitHub allows 60 anonymous API requests an hour, fewer than the catalog has addons. The app therefore starts from a release index built into it and asks for the newest tag, which does not count towards the limit. It reads the releases again only when the tag changed or the last look is a day old.
+
+**Backing up settings.** Settings are copied before every change that moves files, and when the game quits. Automatic copies are thinned out over time; manual ones stay.
+
+### Changing the catalog
+
+1. Edit `internal/catalog/catalog.json`. Give every text in English and Simplified Chinese.
+2. For a new pack, draw a cover and a scene in light and dark in `assets/art`, and render them at twice their size into `internal/look/art`.
+3. Refresh the release index and the addon pictures, then check the result against the real downloads. Run these from the root of the repository:
+
+```sh
+export GITHUB_TOKEN=$(gh auth token)
+go run ./cmd/genindex
+uv run cmd/genicons/genicons.py
+go test -tags live -run 'TestLiveCatalog/^questie$' ./internal/setup   # one addon, by its id
+go test -tags live -run TestLivePacks ./internal/setup                 # every pack
+```
+
+The token is needed because the catalog exceeds the anonymous limit. `TestLiveCatalog` without an id downloads every addon, about 400 MB.
+
+## Data and state
+
+| Where | What | Written by |
+| --- | --- | --- |
+| `Interface/AddOns` in the game folder | The addons in use | `internal/client` |
+| `WTF` in the game folder | The game's settings | The game, and `internal/client` when restoring or copying |
+| `.packsmith` in the game folder | Managed addons, change records, replaced and disabled folders, settings backups | `internal/client` |
+| The app's data folder | The player's own packs | `internal/packs` |
+| The app's cache folder | Downloaded archives | `internal/source` |
+| NSGo's saved state | The game folder, the last check, the proxy, language and appearance | The root package |
+
+`.packsmith` sits inside the game folder because renames are atomic only within one volume. An older build refuses data written by a newer schema instead of guessing.
+
+## Verification
+
+- `go tool nsgo test ./...` drives the whole window against a fake release source and a temporary game folder.
+- The tests of `internal/client` stop every kind of change before each step on disk and check what the next start recovers.
+- Tests behind the `live` build tag use the network and run only on request.
+- Nothing tests how addons behave inside the game, and the Windows build has not been run on Windows. Both need manual checks.
