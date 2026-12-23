@@ -2,7 +2,8 @@ package main
 
 import (
 	"fmt"
-	"slices"
+	"path/filepath"
+	"strconv"
 	"strings"
 
 	"github.com/nsgo-dev/nsgo/base"
@@ -11,6 +12,7 @@ import (
 	"github.com/nsgo-dev/nsgo/ui"
 
 	"github.com/houko/packsmith/internal/catalog"
+	"github.com/houko/packsmith/internal/packs"
 	"github.com/houko/packsmith/locales"
 )
 
@@ -22,7 +24,7 @@ func language(cx *core.Scope) string {
 	return "en"
 }
 
-// view is the main window: the packs and the management pages in the sidebar, the selected one beside it, and an addon's details at the end.
+// view is the main window: the pages and packs in the sidebar, the selected one beside it, and an addon's details at the end.
 func (m *model) view(cx *core.Scope) core.Node {
 	colors := ui.ColorsOf(cx)
 	m.toaster = ui.NewToaster(cx)
@@ -33,7 +35,7 @@ func (m *model) view(cx *core.Scope) core.Node {
 			m.refresh()
 		}
 	})
-	return core.View{Style: ui.FillRest, Children: []core.Node{
+	return core.View{Style: ui.FillRest, OnFileDrop: m.drop, Children: []core.Node{
 		ui.SidebarShell{TestID: "shell", Variant: ui.SidebarShellInset, DefaultWidth: 220, MinWidth: 190, MaxWidth: 320,
 			Open: m.sidebarOpen.Get, OnOpenChange: m.setSidebar, Width: m.sidebarWidth.Get, OnWidthChange: m.setSidebarWidth,
 			ToggleLabel: locales.ToggleSidebar(cx), ResizeLabel: locales.ResizeSidebar(cx),
@@ -41,7 +43,7 @@ func (m *model) view(cx *core.Scope) core.Node {
 			SidebarFooter: []core.Node{m.gameRow(cx)},
 			Actions: []core.Node{
 				core.Text{TestID: "checked", ContentFunc: func() string {
-					if at := m.checked.Get(); !at.IsZero() {
+					if at := m.checked.Get(); !at.IsZero() && len(m.state.Get().Addons) > 0 {
 						return locales.CheckedAt(cx, at.Local())
 					}
 					return ""
@@ -56,41 +58,82 @@ func (m *model) view(cx *core.Scope) core.Node {
 			Right:             []core.Node{core.Dynamic(m.details)},
 			RightHeader:       []core.Node{core.View{Style: core.Style{FlexGrow: 1}}, ui.IconButton{TestID: "close-details", Icon: lucide.X, Label: locales.Close(cx), Size: 32, IconSize: 16, OnPress: func() { m.addon.Set("") }}},
 			RightOpen:         func() bool { return m.addon.Get() != "" },
-			RightDefaultWidth: 264, RightMinWidth: 240, RightMaxWidth: 360, RightResizeLabel: locales.Details(cx),
+			RightDefaultWidth: 288, RightMinWidth: 250, RightMaxWidth: 440, RightResizeLabel: locales.Details(cx),
 		},
-		m.switchDialog(cx),
+		m.sheetDialog(cx),
+		m.questionDialog(cx),
 		ui.Toasts{Toaster: m.toaster, Placement: ui.ToastBottomEnd, CloseLabel: locales.Dismiss(cx), Polite: true},
 	}}
 }
 
-func (m *model) busy() bool { return m.job.Get().active }
+// drop takes a file dragged onto the window: an addon's zip or a pack.
+func (m *model) drop(uris []string) {
+	if len(uris) == 0 || m.game.GetUntracked() == nil {
+		return
+	}
+	f, err := core.FileFromURL(uris[0])
+	switch {
+	case err != nil:
+		m.err.Set(err)
+	case strings.EqualFold(filepath.Ext(f.Name), packs.Ext):
+		p, err := packs.ReadFile(f.Path)
+		if err != nil {
+			m.err.Set(err)
+			return
+		}
+		m.reviewPack(p)
+	default:
+		m.reviewZip(f.Path)
+	}
+}
 
 func (m *model) sidebar(cx *core.Scope) core.Node {
 	colors := ui.ColorsOf(cx)
-	packs := ui.SidebarSection{Title: locales.Packs(cx)}
-	for _, p := range m.catalog.Packs {
-		packs.Items = append(packs.Items, ui.SidebarItem{ID: p.ID, TestID: "nav-" + p.ID, Icon: lucide.Package, TextFunc: func() string { return p.Name.In(language(cx)) },
-			Trailing: core.Group{
-				core.Show{When: func() bool { return m.job.Get().pack == p.ID }, Then: func(*core.Scope) core.Node { return ui.Spinner{Size: 14} }},
-				core.Show{When: func() bool { return m.job.Get().pack != p.ID && m.status(p) == current }, Then: func(*core.Scope) core.Node {
-					return core.Icon{SVG: lucide.Check(), Style: core.Style{Width: core.Pt(14), Height: core.Pt(14)}, StyleFunc: ui.Colored(colors.Muted)}
-				}},
-				core.Show{When: func() bool { return m.job.Get().pack != p.ID && m.status(p) == outdated }, Then: func(*core.Scope) core.Node {
-					return core.View{Style: core.Style{Width: core.Pt(8), Height: core.Pt(8), CornerRadius: 4}, StyleFunc: func() core.Style { return core.Style{Background: colors.Accent()} }}
-				}},
-			}})
+	count := func(n func() int, color func() core.Color) core.Node {
+		return core.Text{ContentFunc: func() string {
+			if n := n(); n > 0 {
+				return strconv.Itoa(n)
+			}
+			return ""
+		}, Style: ui.TypeCaption, StyleFunc: ui.Colored(color)}
 	}
-	return ui.Sidebar{TestID: "sidebar", Selected: m.page.Get, OnSelect: m.show, Sections: []ui.SidebarSection{packs, {Title: locales.Manage(cx), Items: []ui.SidebarItem{
-		{ID: pageInstalled, TestID: "nav-installed", Icon: lucide.Puzzle, TextFunc: func() string { return locales.InstalledAddons(cx) },
-			Trailing: core.Text{ContentFunc: func() string {
-				if n := len(m.state.Get().Addons) + len(m.others.Get()); n > 0 {
-					return fmt.Sprint(n)
-				}
-				return ""
-			}, Style: ui.TypeCaption, StyleFunc: ui.Colored(colors.Muted)}},
-		{ID: pageHistory, TestID: "nav-history", Icon: lucide.Clock, TextFunc: func() string { return locales.History(cx) }},
-		{ID: pageSettings, TestID: "nav-settings", Icon: lucide.Settings, TextFunc: func() string { return locales.Settings(cx) }},
-	}}}}
+	item := func(id, test string, icon func() *core.SVG, text func(*core.Scope) string, trailing core.Node) ui.SidebarItem {
+		return ui.SidebarItem{ID: id, TestID: "nav-" + test, Icon: icon, TextFunc: func() string { return text(cx) }, Trailing: trailing}
+	}
+	return ui.Sidebar{TestID: "sidebar", Selected: m.page.Get, OnSelect: m.show, SectionsFunc: func() []ui.SidebarSection {
+		sets := ui.SidebarSection{Title: locales.Packs(cx)}
+		for _, p := range m.allPacks() {
+			icon := lucide.Package
+			if p.mine {
+				icon = lucide.PackageOpen
+			}
+			sets.Items = append(sets.Items, ui.SidebarItem{ID: p.id, TestID: "nav-" + p.id, Icon: icon, Text: p.name,
+				Trailing: core.Show{When: func() bool { return m.status(p) != available }, Then: func(*core.Scope) core.Node {
+					return core.Icon{SVG: lucide.Check(), Style: core.Style{Width: core.Pt(14), Height: core.Pt(14)}, StyleFunc: ui.Colored(colors.Muted)}
+				}}})
+		}
+		return []ui.SidebarSection{
+			{Title: locales.Addons(cx), Items: []ui.SidebarItem{
+				item(pageBrowse, "browse", lucide.Search, locales.Library, nil),
+				item(pageInstalled, "installed", lucide.Puzzle, locales.InstalledAddons, core.Group{
+					core.Show{When: func() bool { return len(m.updates()) > 0 }, Then: func(*core.Scope) core.Node {
+						return ui.Badge{TestID: "update-count", TextFunc: func() string { return strconv.Itoa(len(m.updates())) }, Variant: ui.BadgeAccent}
+					}, Else: func(*core.Scope) core.Node {
+						return count(func() int { return len(m.state.Get().Addons) + len(m.others.Get()) }, colors.Muted)
+					}},
+				}),
+			}},
+			sets,
+			{Title: locales.Manage(cx), Items: []ui.SidebarItem{
+				item(pageBackups, "backups", lucide.Archive, locales.SettingsBackups, nil),
+				item(pageCheckup, "checkup", lucide.Stethoscope, locales.Checkup, core.Show{When: func() bool { return len(m.findings()) > 0 }, Then: func(*core.Scope) core.Node {
+					return ui.Badge{TestID: "problem-count", TextFunc: func() string { return strconv.Itoa(len(m.findings())) }, Variant: ui.BadgeWarn}
+				}}),
+				item(pageHistory, "history", lucide.Clock, locales.History, nil),
+				item(pageSettings, "settings", lucide.Settings, locales.Settings, nil),
+			}},
+		}
+	}}
 }
 
 // gameRow says which game the app works on, and changes it.
@@ -116,21 +159,25 @@ func (m *model) missing(cx *core.Scope) core.Node {
 
 func (m *model) content(cx *core.Scope) core.Node {
 	return core.Dynamic(func(cx *core.Scope) core.Node {
-		page := []core.Node{m.notice(cx)}
+		var page []core.Node
 		switch id := m.page.Get(); id {
+		case pageBrowse:
+			page = m.browsePage(cx)
 		case pageInstalled:
-			page = append(page, m.installedPage(cx)...)
+			page = m.installedPage(cx)
+		case pageBackups:
+			page = m.backupsPage(cx)
+		case pageCheckup:
+			page = m.checkupPage(cx)
 		case pageHistory:
-			page = append(page, m.historyPage(cx)...)
+			page = m.historyPage(cx)
 		case pageSettings:
-			page = append(page, m.settingsPage(cx)...)
+			page = m.settingsPage(cx)
 		default:
-			if p, ok := m.pack(id); ok {
-				page = append(page, m.packPage(cx, p)...)
-			}
+			page = m.packPage(cx, id)
 		}
-		return core.Scroll{Style: ui.FillRest, Children: []core.Node{
-			core.View{Style: core.Style{Padding: core.Edges{Top: 4, Left: 28, Right: 28, Bottom: 28}, Gap: 20}, Children: page},
+		return core.Scroll{TestID: "page", Style: ui.FillRest, Children: []core.Node{
+			core.View{Style: core.Style{Padding: core.Edges{Top: 4, Left: 28, Right: 28, Bottom: 28}, Gap: 20}, Children: append([]core.Node{m.notice(cx)}, page...)},
 		}}
 	})
 }
@@ -224,10 +271,6 @@ func (m *model) notice(cx *core.Scope) core.Node {
 			return banner("error", lucide.TriangleAlert, colors.Danger, func() string { return message(cx, m.err.Get()) },
 				ui.IconButton{Icon: lucide.X, Label: locales.Dismiss(cx), Size: 28, IconSize: 14, OnPress: func() { m.err.Set(nil) }})
 		}},
-		core.Show{When: func() bool { return m.checkErr.Get() != nil }, Then: func(cx *core.Scope) core.Node {
-			return banner("check-error", lucide.TriangleAlert, colors.Danger, func() string { return message(cx, m.checkErr.Get()) },
-				ui.Button{TestID: "retry", TextFunc: func() string { return locales.Retry(cx) }, Variant: ui.ButtonSecondary, Size: ui.SizeSmall, OnPress: func() { m.check(false, nil) }})
-		}},
 	}
 }
 
@@ -238,47 +281,6 @@ func banner(id string, icon func() *core.SVG, color func() core.Color, text func
 	}, actions...)
 	return core.View{Role: core.RoleAlert, Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 10, Padding: core.Symmetric(8, 14), MinHeight: core.Pt(44), CornerRadius: 10, BorderCurve: core.BorderCurveContinuous},
 		StyleFunc: func() core.Style { return core.Style{Background: color().Faded(0.12)} }, Children: children}
-}
-
-// switchDialog says which addons go and come before switching packs.
-func (m *model) switchDialog(cx *core.Scope) core.Node {
-	next := func() (catalog.Pack, bool) { return m.pack(m.switching.Get()) }
-	// The words stay while the dialog fades out, when no pack is being switched to anymore.
-	title, body := core.NewSignal(cx, ""), core.NewSignal(cx, "")
-	cx.Effect(func() {
-		p, ok := next()
-		if !ok {
-			return
-		}
-		var removed, added []string
-		state := m.state.Get()
-		for _, a := range m.catalog.Addons {
-			_, had := state.Addons[a.ID]
-			switch has := slices.Contains(p.Addons, a.ID); {
-			case had && !has:
-				removed = append(removed, a.Name)
-			case has && !had:
-				added = append(added, a.Name)
-			}
-		}
-		list := func(names []string) string {
-			return strings.Join(names, locales.ListSeparator(cx))
-		}
-		title.Set(locales.SwitchTitle(cx, p.Name.In(language(cx))))
-		body.Set(locales.SwitchBody(cx, list(removed), list(added)))
-	})
-	return ui.AlertDialog{Open: func() bool { _, ok := next(); return ok }, OnOpenChange: func(open bool, _ base.Reason) {
-		if !open {
-			m.switching.Set("")
-		}
-	}, TitleFunc: title.Get, DescriptionFunc: body.Get, Actions: []ui.AlertAction{
-		{TextFunc: func() string { return locales.Cancel(cx) }, Variant: ui.ButtonSecondary, Role: core.AlertCancel},
-		{TestID: "switch", TextFunc: func() string { return locales.SwitchPack(cx) }, Default: true, OnPress: func() {
-			if p, ok := m.pack(m.switching.GetUntracked()); ok {
-				m.install(p)
-			}
-		}},
-	}}
 }
 
 func (m *model) undoDialog(cx *core.Scope, open *core.Signal[bool]) core.Node {

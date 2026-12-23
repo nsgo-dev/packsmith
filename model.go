@@ -1,9 +1,14 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"errors"
+	"maps"
+	"regexp"
 	"slices"
+	"strings"
+	"sync"
 	"time"
 
 	"github.com/nsgo-dev/nsgo/core"
@@ -11,6 +16,8 @@ import (
 
 	"github.com/houko/packsmith/internal/catalog"
 	"github.com/houko/packsmith/internal/client"
+	"github.com/houko/packsmith/internal/network"
+	"github.com/houko/packsmith/internal/packs"
 	"github.com/houko/packsmith/internal/setup"
 	"github.com/houko/packsmith/internal/source"
 	"github.com/houko/packsmith/locales"
@@ -18,7 +25,10 @@ import (
 
 // The pages beside the packs. Pack ids hold no slash, so these never meet one.
 const (
+	pageBrowse    = "/browse"
 	pageInstalled = "/installed"
+	pageBackups   = "/backups"
+	pageCheckup   = "/checkup"
 	pageHistory   = "/history"
 	pageSettings  = "/settings"
 )
@@ -29,64 +39,92 @@ const toastID = "status"
 // freshFor is how long a check of the releases serves, over launches too.
 const freshFor = 30 * time.Minute
 
-// checkedReleases are the newest releases as read at a time.
-type checkedReleases struct {
-	At     time.Time
-	Latest map[string]source.Release
-}
+// cacheLimit is how much the downloads may take, beside those of the installed versions.
+const cacheLimit = 1 << 30
+
+// reasonQuit marks a settings backup taken as the game closed.
+const reasonQuit = "quit"
 
 // deps are what the app reaches outside itself, which tests replace.
 type deps struct {
 	catalog  catalog.Catalog
-	source   setup.Source
+	connect  func(network.Config, string) setup.Source // Reaches GitHub over a proxy, with a prefix for downloads.
+	test     func(context.Context, network.Config) []network.Result
 	discover func() (*client.Client, error)
 	cache    string
+	packs    string        // Where the player's own packs are kept.
 	every    time.Duration // How often to look for updates.
 }
 
-// job is the work under way. The app does one at a time.
-type job struct {
-	pack   string // The pack being installed, or empty for an undo.
-	share  float64
-	active bool
+// task is an addon on its way into the game.
+type task struct {
+	share      float64
+	installing bool // The files are moving, which must not stop halfway.
+}
+
+// pack is a set of addons on offer, built in or the player's own.
+type pack struct {
+	id, name, summary string
+	members           []string // Addon ids.
+	mine              bool
+}
+
+// connection is how the app reaches GitHub.
+type connection struct {
+	Config network.Config `json:"config"`
+	Prefix string         `json:"prefix"`
 }
 
 // model is the main window's state. Its signals belong to the engine's goroutine, so workers post what they find.
 type model struct {
 	deps
 	cx        *core.Scope
+	source    setup.Source
 	dir       *core.Persisted[string]
 	game      *core.Signal[*client.Client]
 	state     *core.Signal[client.State]
-	others    *core.Signal[[]client.Folder]
+	others    *core.Signal[[]client.Found] // Addons this app does not manage.
+	folders   *core.Signal[[]string]
 	history   *core.Signal[[]client.Entry]
-	page      *core.Signal[string] // A pack's id, or one of the pages below.
-	latest    *core.Signal[map[string]source.Release]
-	job       *core.Signal[job]
-	err       *core.Signal[error] // What stopped the last job.
-	checkErr  *core.Signal[error] // What kept the releases from being read.
+	snapshots *core.Signal[[]client.Snapshot]
+	problems  *core.Signal[[]client.Problem]
+	mine      *core.Signal[[]packs.Pack]
+	page      *core.Signal[string] // A pack's id, or one of the pages above.
+	found     *core.Signal[map[string]setup.Found]
+	tasks     *core.Signal[map[string]task]
+	failed    *core.Signal[map[string]error] // What stopped an addon's last install.
+	versions  *core.Signal[map[string][]source.Release]
+	working   *core.Signal[int] // Jobs besides installs, such as undoing.
+	err       *core.Signal[error]
 	recovered *core.Signal[bool]
 	running   *core.Signal[bool] // The game is open.
 	checking  *core.Signal[bool]
-	checked   *core.Signal[time.Time] // When latest was read.
-	releases  *core.Persisted[checkedReleases]
-	addon     *core.Signal[string] // The addon the details show, or empty.
-	switching *core.Signal[string] // The pack to confirm switching to, or empty.
-	query     *core.Signal[string] // What the installed addons are searched for.
+	checked   *core.Signal[time.Time]
+	releases  *core.Persisted[map[string]setup.Found]
+	assets    *core.Persisted[map[string]string] // The file name pattern of addons whose file the player picked.
+	addon     *core.Signal[string]               // The addon the details show, or empty.
+	query     *core.Signal[string]               // What the library is searched for.
+	category  *core.Signal[string]
+	filter    *core.Signal[string] // Which installed addons show.
+	question  *core.Signal[question]
+	asking    *core.Signal[bool]
+	sheet     *core.Signal[sheet]
+	sheetOpen *core.Signal[bool]
 	toaster   *ui.Toaster
 	sizes     *core.Signal[sizes]
+	link      *core.Persisted[connection]
 	// The language and appearance chosen in the settings, empty to follow the system.
 	locale     *core.Persisted[string]
 	appearance *core.Persisted[string]
-	looking    bool          // look is at work.
-	every      time.Duration // How old a check gets before the next.
-	told       []string      // The updates refresh told of last.
+	looking    bool     // look is at work.
+	told       []string // The updates refresh told of last.
 	// The sidebar as the user left it, live and saved.
 	sidebarOpen  *core.Signal[bool]
 	sidebarWidth *core.Signal[core.Points]
 	savedOpen    *core.Persisted[bool]
 	savedWidth   *core.Persisted[core.Points]
-	stop         context.CancelFunc
+	cancels      map[string]context.CancelFunc
+	changing     *sync.Mutex // Held while the game's files change.
 }
 
 func newModel(cx *core.Scope, d deps) *model {
@@ -96,28 +134,44 @@ func newModel(cx *core.Scope, d deps) *model {
 		dir:        core.NewPersisted(cx, "game.dir", "", core.PersistOptions{}),
 		game:       core.NewSignal[*client.Client](cx, nil),
 		state:      core.NewSignalFunc(cx, client.State{}, nil),
-		others:     core.NewSignalFunc[[]client.Folder](cx, nil, nil),
+		others:     core.NewSignalFunc[[]client.Found](cx, nil, nil),
+		folders:    core.NewSignalFunc[[]string](cx, nil, nil),
 		history:    core.NewSignalFunc[[]client.Entry](cx, nil, nil),
-		page:       core.NewSignal(cx, d.catalog.Packs[0].ID),
-		latest:     core.NewSignalFunc[map[string]source.Release](cx, nil, nil),
-		job:        core.NewSignal(cx, job{}),
+		snapshots:  core.NewSignalFunc[[]client.Snapshot](cx, nil, nil),
+		problems:   core.NewSignalFunc[[]client.Problem](cx, nil, nil),
+		mine:       core.NewSignalFunc[[]packs.Pack](cx, nil, nil),
+		page:       core.NewSignal(cx, pageBrowse),
+		found:      core.NewSignalFunc(cx, map[string]setup.Found{}, nil),
+		tasks:      core.NewSignalFunc(cx, map[string]task{}, nil),
+		failed:     core.NewSignalFunc(cx, map[string]error{}, nil),
+		versions:   core.NewSignalFunc(cx, map[string][]source.Release{}, nil),
+		working:    core.NewSignal(cx, 0),
 		err:        core.NewSignalFunc[error](cx, nil, nil),
-		checkErr:   core.NewSignalFunc[error](cx, nil, nil),
 		recovered:  core.NewSignal(cx, false),
 		running:    core.NewSignal(cx, false),
 		checking:   core.NewSignal(cx, false),
 		checked:    core.NewSignalFunc(cx, time.Time{}, nil),
-		releases:   core.NewPersisted(cx, "releases", checkedReleases{}, core.PersistOptions{}),
+		releases:   core.NewPersisted(cx, "found", map[string]setup.Found{}, core.PersistOptions{}),
+		assets:     core.NewPersisted(cx, "assets", map[string]string{}, core.PersistOptions{}),
 		addon:      core.NewSignal(cx, ""),
-		switching:  core.NewSignal(cx, ""),
 		query:      core.NewSignal(cx, ""),
+		category:   core.NewSignal(cx, ""),
+		filter:     core.NewSignal(cx, ""),
+		question:   core.NewSignalFunc(cx, question{}, nil),
+		asking:     core.NewSignal(cx, false),
+		sheet:      core.NewSignalFunc(cx, sheet{}, nil),
+		sheetOpen:  core.NewSignal(cx, false),
+		sizes:      core.NewSignal(cx, sizes{}),
+		link:       core.NewPersisted(cx, "network", connection{}, core.PersistOptions{}),
+		locale:     core.NewPersisted(cx, "locale", "", core.PersistOptions{}),
+		appearance: core.NewPersisted(cx, "appearance", "", core.PersistOptions{}),
 		savedOpen:  core.NewPersisted(cx, "sidebar.open", true, core.PersistOptions{}),
 		savedWidth: core.NewPersisted(cx, "sidebar.width", core.Points(0), core.PersistOptions{}),
+		cancels:    map[string]context.CancelFunc{},
+		changing:   &sync.Mutex{},
 	}
-	m.every = d.every
-	m.sizes = core.NewSignal(cx, sizes{})
-	m.locale = core.NewPersisted(cx, "locale", "", core.PersistOptions{})
-	m.appearance = core.NewPersisted(cx, "appearance", "", core.PersistOptions{})
+	link := m.link.GetUntracked()
+	m.source = d.connect(link.Config, link.Prefix)
 	// Without a choice of its own the app leaves both to the system.
 	if l := m.locale.GetUntracked(); l != "" {
 		cx.SetLocale(l)
@@ -127,74 +181,76 @@ func newModel(cx *core.Scope, d deps) *model {
 	}
 	m.sidebarOpen = core.NewSignal(cx, m.savedOpen.GetUntracked())
 	m.sidebarWidth = core.NewSignal(cx, m.savedWidth.GetUntracked())
+	if saved := m.releases.GetUntracked(); saved != nil {
+		m.found.Set(maps.Clone(saved))
+	}
+	m.loadPacks()
 	c, err := client.Open(m.dir.GetUntracked())
 	if err != nil {
 		c, err = d.discover()
 	}
 	if err == nil {
 		m.open(c)
-		// Start on the pack in use.
-		if s, err := c.State(); err == nil && s.Pack != "" {
-			m.page.Set(s.Pack)
+		// A player with addons comes back to manage them.
+		if s, err := c.State(); err == nil && len(s.Addons) > 0 {
+			m.page.Set(pageInstalled)
 		}
-	}
-	// Launching again soon after shows the releases read then, which also spares GitHub's hourly limit.
-	if saved := m.releases.GetUntracked(); time.Since(saved.At) < m.every && m.covers(saved.Latest) {
-		m.latest.Set(saved.Latest)
-		m.checked.Set(saved.At)
-	} else {
-		m.check(false, nil)
 	}
 	m.keepFresh()
 	return m
 }
 
-// covers reports whether latest has every addon of the catalog, which an update of the app may have changed.
-func (m *model) covers(latest map[string]source.Release) bool {
-	return !slices.ContainsFunc(m.catalog.Addons, func(a catalog.Addon) bool { _, ok := latest[a.ID]; return !ok })
+// spawn runs f off the engine's goroutine for as long as the app is open.
+func (m *model) spawn(f func(ctx context.Context)) {
+	var ctx context.Context
+	m.cx.Run(func() { ctx = m.cx.Context() })
+	go f(ctx)
 }
 
-// look finds out whether the game is open and, while it is, keeps looking until it quits.
+// look finds out whether the game is open and, while it is, keeps looking until it quits. The game writes its settings as it quits, so that is when they are backed up.
 func (m *model) look() {
 	c := m.game.GetUntracked()
 	if c == nil || m.looking {
 		return
 	}
 	m.looking = true
-	var ctx context.Context
-	m.cx.Run(func() { ctx = m.cx.Context() })
-	go func() {
+	m.spawn(func(ctx context.Context) {
+		wasOpen := false
 		for {
-			// Installing looks again and reports a failure, so here one only leaves the notice out.
+			// Not knowing only leaves the hints out.
 			running, _ := c.Running()
 			m.cx.Post(func() {
 				m.running.Set(running)
 				if !running {
 					m.looking = false
+					if wasOpen {
+						m.backUpAfterGame(c)
+					}
 				}
 			})
 			if !running {
 				return
 			}
+			wasOpen = true
 			select {
 			case <-ctx.Done():
 				return
 			case <-time.After(2 * time.Second):
 			}
 		}
-	}()
+	})
 }
 
-// open shows c, first undoing an install a crash interrupted.
+// open shows c, first undoing a change a crash interrupted.
 func (m *model) open(c *client.Client) {
 	m.game.Set(c)
-	m.run(job{active: true}, func(context.Context) error {
+	m.do(func(context.Context) error {
 		recovered, err := c.Recover()
 		if recovered {
 			m.cx.Post(func() { m.recovered.Set(true) })
 		}
 		return err
-	}, nil)
+	}, func() { m.look(); m.refresh() })
 }
 
 func (m *model) choose() {
@@ -203,7 +259,7 @@ func (m *model) choose() {
 			m.err.Set(err)
 			return
 		}
-		if len(dirs) == 0 || m.job.GetUntracked().active {
+		if len(dirs) == 0 || m.busy() {
 			return
 		}
 		c, err := client.Open(dirs[0].Path)
@@ -217,134 +273,190 @@ func (m *model) choose() {
 	})
 }
 
-// check asks GitHub for the newest releases of every addon, then calls done if it is set. A quiet one does not show a failure.
-func (m *model) check(quiet bool, done func()) {
-	if m.checking.GetUntracked() {
+// busy reports whether the game's files are changing or about to.
+func (m *model) busy() bool { return m.working.Get() > 0 || len(m.tasks.Get()) > 0 }
+
+// do does work off the engine's goroutine, one after another, then shows what the game holds and calls done if the work finished.
+func (m *model) do(work func(context.Context) error, done func()) {
+	m.err.Set(nil)
+	m.working.Set(m.working.GetUntracked() + 1)
+	c := m.game.GetUntracked()
+	m.spawn(func(ctx context.Context) {
+		m.changing.Lock()
+		err := work(ctx)
+		m.changing.Unlock()
+		show := m.read(c)
+		m.cx.Post(func() {
+			m.working.Set(m.working.GetUntracked() - 1)
+			show()
+			if err != nil {
+				m.err.Set(err)
+			} else if done != nil {
+				done()
+			}
+		})
+	})
+}
+
+// read reads what the game holds, away from the engine's goroutine, and returns what shows it there.
+func (m *model) read(c *client.Client) func() {
+	if c == nil {
+		return func() {}
+	}
+	state, err1 := c.State()
+	others, err2 := c.Scan()
+	folders, err3 := c.Folders()
+	history, err4 := c.History()
+	snapshots, err5 := c.Snapshots()
+	problems, err6 := c.Health()
+	// What to do next depends on whether the game is open now.
+	running, _ := c.Running()
+	err := errors.Join(err1, err2, err3, err4, err5, err6)
+	return func() {
+		m.state.Set(state)
+		m.others.Set(others)
+		m.folders.Set(folders)
+		m.history.Set(history)
+		m.snapshots.Set(snapshots)
+		m.problems.Set(problems)
+		m.running.Set(running)
+		m.look()
+		if err != nil {
+			m.err.Set(err)
+		}
+		if m.page.GetUntracked() == pageSettings {
+			m.measure()
+		}
+	}
+}
+
+// info describes an addon by id: from the catalog, or from what is known of one that came another way.
+func (m *model) info(id string) catalog.Addon {
+	if a, ok := m.catalog.Addon(id); ok {
+		return a
+	}
+	a := catalog.Addon{ID: id, Name: id, Summary: catalog.Text{}}
+	if repo, ok := strings.CutPrefix(id, "gh:"); ok {
+		_, a.Name, _ = strings.Cut(repo, "/")
+		a.GitHub = repo
+		a.Asset = m.assets.Get()[id]
+	}
+	if in, ok := m.state.Get().Addons[id]; ok {
+		a.Name = in.Name
+		a.Folders = in.Folders
+	}
+	return a
+}
+
+func (m *model) queryOf(id string) source.Query {
+	a := m.info(id)
+	return source.Query{Repo: a.GitHub, Asset: a.Asset}
+}
+
+// update returns the newer release of an installed addon, if there is one to offer.
+func (m *model) update(id string) (source.Release, bool) {
+	in, ok := m.state.Get().Addons[id]
+	r := m.found.Get()[id].Release
+	if !ok || r.URL == "" || in.Pin != "" || in.Version == r.Version {
+		return source.Release{}, false
+	}
+	// A release the author withdrew leaves an older one as the newest.
+	return r, in.Published.IsZero() || r.Published.After(in.Published)
+}
+
+// updates are the installed addons with a newer release.
+func (m *model) updates() []string {
+	var out []string
+	for id := range m.state.Get().Addons {
+		if _, ok := m.update(id); ok {
+			out = append(out, id)
+		}
+	}
+	slices.Sort(out)
+	return out
+}
+
+// check looks for newer releases of the addons, then calls done if it is set.
+func (m *model) check(ids []string, done func()) {
+	queries := map[string]source.Query{}
+	for _, id := range ids {
+		if q := m.queryOf(id); q.Repo != "" {
+			queries[id] = q
+		}
+	}
+	if len(queries) == 0 {
+		if done != nil {
+			done()
+		}
 		return
 	}
-	m.checkErr.Set(nil)
 	m.checking.Set(true)
-	var ctx context.Context
-	m.cx.Run(func() { ctx = m.cx.Context() })
-	go func() {
-		latest, err := setup.Latest(ctx, m.source, m.catalog.Addons)
+	known, src := maps.Clone(m.found.GetUntracked()), m.source
+	m.spawn(func(ctx context.Context) {
+		found := setup.Check(ctx, src, queries, known)
 		m.cx.Post(func() {
 			m.checking.Set(false)
-			if err != nil {
-				if !quiet {
-					m.checkErr.Set(err)
-				}
-				return
-			}
-			// The wall clock alone, since the other stops while the computer sleeps.
-			now := time.Now().Round(0)
-			m.latest.Set(latest)
-			m.checked.Set(now)
-			// Without the saved copy the next launch only asks again.
-			_ = m.releases.Set(checkedReleases{At: now, Latest: latest})
+			m.learn(found)
 			if done != nil {
 				done()
 			}
 		})
-	}()
-}
-
-// request installs p, first asking when that takes another pack's addons away.
-func (m *model) request(p catalog.Pack) {
-	if m.status(p) == other {
-		m.switching.Set(p.ID)
-		return
-	}
-	m.install(p)
-}
-
-func (m *model) install(p catalog.Pack) {
-	c, latest := m.game.GetUntracked(), m.latest.GetUntracked()
-	if c == nil || latest == nil {
-		return
-	}
-	m.run(job{active: true, pack: p.ID}, func(ctx context.Context) error {
-		return setup.Install(ctx, m.source, c, p.ID, m.catalog.AddonsOf(p), latest, m.cache, func(share float64) {
-			m.cx.Post(func() {
-				if m.job.GetUntracked().pack == p.ID {
-					m.job.Set(job{active: true, pack: p.ID, share: share})
-				}
-			})
-		})
-	}, func() {
-		m.toaster.Show(ui.ToastContent{ID: toastID, Type: ui.ToastSuccess, Title: locales.InstalledPack(m.cx, p.Name.In(language(m.cx))), Description: m.reloadHint(), Duration: 10 * time.Second})
 	})
 }
 
-func (m *model) undo(settings bool) {
-	c := m.game.GetUntracked()
-	m.run(job{active: true}, func(context.Context) error { return c.Undo(settings) }, func() {
-		m.toaster.Show(ui.ToastContent{ID: toastID, Type: ui.ToastSuccess, Title: locales.UndoneToast(m.cx), Description: m.reloadHint(), Duration: 10 * time.Second})
-	})
+// learn keeps newly read releases, for the next launch too.
+func (m *model) learn(found map[string]setup.Found) {
+	all := maps.Clone(m.found.GetUntracked())
+	maps.Copy(all, found)
+	m.found.Set(all)
+	// Without the saved copy the next launch only asks again.
+	_ = m.releases.Set(all)
 }
 
-// reloadHint says how an open game takes up changed addons.
-func (m *model) reloadHint() string {
-	if m.running.GetUntracked() {
-		return locales.ReloadHint(m.cx)
-	}
-	return ""
-}
-
-// openBattleNet opens Blizzard's launcher, which starts the game signed in.
-func (m *model) openBattleNet() {
-	m.cx.OpenURL("battlenet://", func(opened bool) {
-		if !opened {
-			m.toaster.Show(ui.ToastContent{ID: toastID, Type: ui.ToastError, Title: locales.NoBattleNet(m.cx)})
+func (m *model) checkInstalled(done func()) {
+	m.check(slices.Collect(maps.Keys(m.state.GetUntracked().Addons)), func() {
+		m.checked.Set(time.Now().Round(0))
+		if done != nil {
+			done()
 		}
 	})
 }
 
 // checkNow checks as the user asks, and says what it found.
 func (m *model) checkNow() {
-	m.check(false, func() {
-		title := locales.AllCurrent(m.cx)
+	m.checkInstalled(func() {
+		title, kind := locales.AllCurrent(m.cx), ui.ToastSuccess
 		if n := len(m.updates()); n > 0 {
-			title = locales.Updates(m.cx, n)
+			title, kind = locales.Updates(m.cx, n), ui.ToastInfo
 		}
-		m.toaster.Show(ui.ToastContent{ID: toastID, Type: ui.ToastInfo, Title: title})
+		for id := range m.state.GetUntracked().Addons {
+			if err := m.found.GetUntracked()[id].Err; err != nil {
+				title, kind = message(m.cx, err), ui.ToastError
+			}
+		}
+		m.toaster.Show(ui.ToastContent{ID: toastID, Type: kind, Title: title})
 	})
 }
 
-// updates are the installed addons with a newer release, as id and version.
-func (m *model) updates() []string {
-	state, latest := m.state.GetUntracked(), m.latest.GetUntracked()
-	var out []string
-	for _, a := range m.catalog.Addons {
-		in, ok := state.Addons[a.ID]
-		if r, known := latest[a.ID]; ok && known && r.Version != in.Version {
-			out = append(out, a.ID+" "+r.Version)
-		}
-	}
-	return out
-}
-
-// refresh checks on its own once the last check is old, and tells of updates it has not told of before. A failure stays quiet, as nobody asked.
+// refresh checks on its own once the last check is old, and tells of updates it has not told of before.
 func (m *model) refresh() {
-	if m.job.GetUntracked().active || time.Since(m.checked.GetUntracked()) < m.every {
+	if m.checking.GetUntracked() || len(m.tasks.GetUntracked()) > 0 || time.Since(m.checked.GetUntracked()) < m.every {
 		return
 	}
-	m.check(true, func() {
+	m.checkInstalled(func() {
 		found := m.updates()
 		if len(found) == 0 || slices.Equal(found, m.told) {
 			return
 		}
 		m.told = found
 		m.toaster.Show(ui.ToastContent{ID: toastID, Type: ui.ToastInfo, Title: locales.Updates(m.cx, len(found)), Duration: -1,
-			Action: locales.Details(m.cx), OnAction: func() { m.show(m.state.GetUntracked().Pack) }})
+			Action: locales.ShowUpdates(m.cx), OnAction: func() { m.filter.Set(filterUpdates); m.show(pageInstalled) }})
 	})
 }
 
 // keepFresh refreshes for as long as the app is open.
 func (m *model) keepFresh() {
-	var ctx context.Context
-	m.cx.Run(func() { ctx = m.cx.Context() })
-	go func() {
+	m.spawn(func(ctx context.Context) {
 		tick := time.NewTicker(m.every)
 		defer tick.Stop()
 		for {
@@ -355,16 +467,69 @@ func (m *model) keepFresh() {
 				m.cx.Post(m.refresh)
 			}
 		}
-	}()
+	})
 }
 
 // show goes to a page, leaving the details of the one before.
 func (m *model) show(page string) {
 	m.page.Set(page)
 	m.addon.Set("")
-	if page == pageSettings {
+	switch page {
+	case pageSettings:
 		m.measure()
+	case pageBrowse, pageInstalled, pageBackups, pageCheckup, pageHistory:
+	default:
+		m.learnPack(page)
 	}
+}
+
+// learnPack reads the releases of a pack's addons that were never read, to show their versions and size.
+func (m *model) learnPack(id string) {
+	p, ok := m.pack(id)
+	if !ok {
+		return
+	}
+	var unknown []string
+	for _, id := range p.members {
+		if m.found.GetUntracked()[id].Release.URL == "" {
+			unknown = append(unknown, id)
+		}
+	}
+	m.check(unknown, nil)
+}
+
+// showAddon opens the details of an addon and reads its versions.
+func (m *model) showAddon(id string) {
+	if m.addon.GetUntracked() == id {
+		m.addon.Set("")
+		return
+	}
+	m.addon.Set(id)
+	q := m.queryOf(id)
+	if _, ok := m.versions.GetUntracked()[id]; ok || q.Repo == "" {
+		return
+	}
+	src := m.source
+	m.spawn(func(ctx context.Context) {
+		list, err := src.Releases(ctx, q)
+		m.cx.Post(func() {
+			if err != nil {
+				m.learn(map[string]setup.Found{id: withErr(m.found.GetUntracked()[id], err)})
+				return
+			}
+			all := maps.Clone(m.versions.GetUntracked())
+			all[id] = list
+			m.versions.Set(all)
+			if len(list) > 0 && m.found.GetUntracked()[id].Release.URL == "" {
+				m.learn(map[string]setup.Found{id: {Release: list[0]}})
+			}
+		})
+	})
+}
+
+func withErr(f setup.Found, err error) setup.Found {
+	f.Err = err
+	return f
 }
 
 // setSidebar shows or hides the sidebar and setSidebarWidth sizes it. A save that fails loses the change only at the next launch.
@@ -378,59 +543,34 @@ func (m *model) setSidebarWidth(width core.Points) {
 	_ = m.savedWidth.Set(width)
 }
 
-// pack returns the pack with id.
-func (m *model) pack(id string) (catalog.Pack, bool) {
-	i := slices.IndexFunc(m.catalog.Packs, func(p catalog.Pack) bool { return p.ID == id })
-	if i < 0 {
-		return catalog.Pack{}, false
+// allPacks are the built-in packs, then the player's own.
+func (m *model) allPacks() []pack {
+	lang := language(m.cx)
+	var out []pack
+	for _, p := range m.catalog.Packs {
+		out = append(out, pack{id: p.ID, name: p.Name.In(lang), summary: p.Summary.In(lang), members: p.Addons})
 	}
-	return m.catalog.Packs[i], true
+	for _, p := range m.mine.Get() {
+		mine := pack{id: p.ID, name: p.Name, summary: p.Notes, mine: true}
+		for _, e := range p.Entries {
+			mine.members = append(mine.members, entryID(e))
+		}
+		out = append(out, mine)
+	}
+	return out
 }
 
-// run does work off the engine's goroutine, then shows what the game holds and calls done if the work finished.
-func (m *model) run(j job, work func(context.Context) error, done func()) {
-	if m.job.GetUntracked().active {
-		return
+func (m *model) pack(id string) (pack, bool) {
+	all := m.allPacks()
+	i := slices.IndexFunc(all, func(p pack) bool { return p.id == id })
+	if i < 0 {
+		return pack{}, false
 	}
-	c := m.game.GetUntracked()
-	var ctx context.Context
-	m.cx.Run(func() { ctx, m.stop = context.WithCancel(m.cx.Context()) })
-	stop := m.stop
-	m.err.Set(nil)
-	m.recovered.Set(false)
-	m.job.Set(j)
-	go func() {
-		defer stop()
-		err := work(ctx)
-		finished := err == nil
-		if errors.Is(err, context.Canceled) {
-			err = nil
-		}
-		state, stateErr := c.State()
-		others, othersErr := c.Others()
-		history, historyErr := c.History()
-		// What to do next depends on whether the game is open now. Not knowing only leaves the hint out.
-		running := false
-		if done != nil {
-			running, _ = c.Running()
-		}
-		err = errors.Join(err, stateErr, othersErr, historyErr)
-		m.cx.Post(func() {
-			m.job.Set(job{})
-			if done != nil {
-				m.running.Set(running)
-			}
-			m.look()
-			m.state.Set(state)
-			m.others.Set(others)
-			m.history.Set(history)
-			m.err.Set(err)
-			if finished && done != nil {
-				done()
-			}
-		})
-	}()
+	return all[i], true
 }
+
+// entryID is the addon id a pack's entry stands for.
+func entryID(e packs.Entry) string { return cmp.Or(e.ID, "gh:"+e.Repo) }
 
 type packStatus uint8
 
@@ -438,27 +578,41 @@ const (
 	available packStatus = iota
 	outdated
 	current
-	other // Another pack is installed.
 )
 
-func (m *model) status(p catalog.Pack) packStatus {
-	state, latest := m.state.Get(), m.latest.Get()
-	switch state.Pack {
-	case "":
+// status says whether every addon of a pack is in the game, on and up to date.
+func (m *model) status(p pack) packStatus {
+	state := m.state.Get()
+	if state.ActivePack != p.id {
 		return available
-	case p.ID:
-	default:
-		return other
 	}
-	if len(state.Addons) != len(p.Addons) {
-		return outdated
+	for _, id := range p.members {
+		if in, ok := state.Addons[id]; !ok || in.Disabled {
+			return available
+		}
 	}
-	for _, id := range p.Addons {
-		if r, ok := latest[id]; ok && state.Addons[id].Version != r.Version {
+	for _, id := range p.members {
+		if _, ok := m.update(id); ok {
 			return outdated
 		}
 	}
 	return current
+}
+
+// numbers are the parts of a file name that change from version to version.
+var numbers = regexp.MustCompile(`[0-9]+(?:\.[0-9]+)*`)
+
+// patternOf matches the file name in later versions too.
+func patternOf(name string) string {
+	var b strings.Builder
+	b.WriteString("^")
+	at := 0
+	for _, span := range numbers.FindAllStringIndex(name, -1) {
+		b.WriteString(regexp.QuoteMeta(name[at:span[0]]) + `[0-9.]+`)
+		at = span[1]
+	}
+	b.WriteString(regexp.QuoteMeta(name[at:]) + "$")
+	return b.String()
 }
 
 func message(cx *core.Scope, err error) string {
@@ -467,12 +621,36 @@ func message(cx *core.Scope, err error) string {
 		return locales.ErrGameRunning(cx)
 	case errors.Is(err, client.ErrNotForever):
 		return locales.ErrNotForever(cx)
+	case errors.Is(err, client.ErrNoForever), errors.Is(err, source.ErrNoRelease):
+		return locales.ErrNoRelease(cx)
+	case errors.Is(err, client.ErrNoAddon):
+		return locales.ErrNoAddon(cx)
+	case errors.Is(err, client.ErrFolderTaken):
+		return locales.ErrFolderTaken(cx, err.Error())
+	case errors.Is(err, client.ErrBusy):
+		return locales.ErrBusy(cx)
+	case errors.Is(err, setup.ErrBanned):
+		return locales.ErrBanned(cx)
 	case errors.Is(err, source.ErrRateLimited):
 		return locales.ErrRateLimited(cx)
-	case errors.Is(err, source.ErrNoRelease):
-		return locales.ErrNoRelease(cx)
 	case errors.Is(err, source.ErrChecksum):
 		return locales.ErrChecksum(cx)
+	case errors.Is(err, source.ErrNoChecksum):
+		return locales.ErrNoChecksum(cx)
+	case errors.Is(err, source.ErrNotFound):
+		return locales.ErrNoRepo(cx)
+	case errors.Is(err, source.ErrNotRepo):
+		return locales.ErrNotRepo(cx)
+	case errors.Is(err, source.ErrPrefix), errors.Is(err, network.ErrProxyAddress):
+		return locales.ErrAddress(cx)
+	case errors.Is(err, network.ErrProxy):
+		return locales.ErrProxy(cx)
+	case errors.Is(err, source.ErrNetwork), errors.Is(err, network.ErrTimeout):
+		return locales.ErrNetwork(cx)
+	case errors.Is(err, packs.ErrNewerVersion):
+		return locales.ErrNewerPack(cx)
+	case errors.Is(err, packs.ErrDamaged), errors.Is(err, packs.ErrTooLarge):
+		return locales.ErrPack(cx)
 	}
 	return locales.ErrOther(cx, err.Error())
 }

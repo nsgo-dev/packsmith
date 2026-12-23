@@ -4,6 +4,7 @@
 package main
 
 import (
+	"context"
 	"log"
 	"path/filepath"
 	"strconv"
@@ -14,6 +15,8 @@ import (
 
 	"github.com/houko/packsmith/internal/catalog"
 	"github.com/houko/packsmith/internal/client"
+	"github.com/houko/packsmith/internal/network"
+	"github.com/houko/packsmith/internal/setup"
 	"github.com/houko/packsmith/internal/source"
 	"github.com/houko/packsmith/locales"
 )
@@ -23,8 +26,18 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	nsgo.Run(App(deps{catalog: cat, source: source.GitHub{}, discover: client.Discover}), nsgo.WindowSize(940, 600),
+	nsgo.Run(App(deps{catalog: cat, connect: connect, test: test, discover: client.Discover}), nsgo.WindowSize(940, 600),
 		nsgo.WindowConstraints(core.WindowConstraints{MinWidth: 760, MinHeight: 480}), nsgo.WindowMaterial(core.WindowMaterialSidebar))
+}
+
+// connect reaches GitHub over the player's proxy, with a prefix for downloads.
+func connect(cfg network.Config, prefix string) setup.Source {
+	return source.GitHub{HTTP: network.New(cfg), Prefix: prefix}
+}
+
+// test tries the addresses the app needs.
+func test(ctx context.Context, cfg network.Config) []network.Result {
+	return network.Test(ctx, network.New(cfg), []string{"https://api.github.com", "https://github.com"})
 }
 
 // App is the app over d: its menu and main window.
@@ -32,6 +45,9 @@ func App(d deps) func(*core.Scope) {
 	return func(app *core.Scope) {
 		if d.cache == "" {
 			d.cache = filepath.Join(app.CacheDir(), "downloads")
+		}
+		if d.packs == "" {
+			d.packs = filepath.Join(app.DataDir(), "packs")
 		}
 		if d.every == 0 {
 			d.every = freshFor
@@ -47,10 +63,10 @@ func (m *model) menu(cx *core.Scope) []desktop.MenuItem {
 	page := func(label, id string) {
 		view = append(view, desktop.MenuItem{Label: label, Shortcut: "mod+" + strconv.Itoa(len(view)+1), Checkable: true, Checked: m.page.Get() == id, OnSelect: func() { m.show(id) }})
 	}
-	for _, p := range m.catalog.Packs {
-		page(p.Name.In(language(cx)), p.ID)
-	}
+	page(locales.Library(cx), pageBrowse)
 	page(locales.InstalledAddons(cx), pageInstalled)
+	page(locales.SettingsBackups(cx), pageBackups)
+	page(locales.Checkup(cx), pageCheckup)
 	page(locales.History(cx), pageHistory)
 	view = append(view, desktop.MenuItem{Separator: true},
 		desktop.MenuItem{Label: locales.ToggleSidebar(cx), Shortcut: "mod+b", OnSelect: func() { m.setSidebar(!m.sidebarOpen.GetUntracked()) }})
@@ -62,6 +78,8 @@ func (m *model) menu(cx *core.Scope) []desktop.MenuItem {
 			{Role: desktop.MenuQuit},
 		}},
 		{Label: locales.File(cx), Items: []desktop.MenuItem{
+			{Label: locales.AddAddon(cx), Shortcut: "mod+n", OnSelect: m.addSheet},
+			{Label: locales.ImportPack(cx), OnSelect: m.importSheet}, {Separator: true},
 			{Label: locales.CheckUpdates(cx), Shortcut: "mod+r", OnSelect: m.checkNow},
 			{Label: locales.ChooseFolder(cx), Shortcut: "mod+o", OnSelect: m.choose},
 			{Separator: true}, {Role: desktop.MenuClose},
