@@ -15,13 +15,13 @@ import (
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/ui"
 
-	"github.com/houko/packsmith/internal/catalog"
-	"github.com/houko/packsmith/internal/client"
-	"github.com/houko/packsmith/internal/network"
-	"github.com/houko/packsmith/internal/packs"
-	"github.com/houko/packsmith/internal/setup"
-	"github.com/houko/packsmith/internal/source"
-	"github.com/houko/packsmith/locales"
+	"github.com/nsgo-dev/packsmith/internal/catalog"
+	"github.com/nsgo-dev/packsmith/internal/client"
+	"github.com/nsgo-dev/packsmith/internal/network"
+	"github.com/nsgo-dev/packsmith/internal/packs"
+	"github.com/nsgo-dev/packsmith/internal/setup"
+	"github.com/nsgo-dev/packsmith/internal/source"
+	"github.com/nsgo-dev/packsmith/locales"
 )
 
 // The pages beside the packs. Pack ids hold no slash, so these never meet one.

@@ -3,8 +3,8 @@ package look_test
 import (
 	"testing"
 
-	"github.com/houko/packsmith/internal/catalog"
-	"github.com/houko/packsmith/internal/look"
+	"github.com/nsgo-dev/packsmith/internal/catalog"
+	"github.com/nsgo-dev/packsmith/internal/look"
 )
 
 func TestArt(t *testing.T) {

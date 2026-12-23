@@ -1,4 +1,4 @@
-module github.com/houko/packsmith
+module github.com/nsgo-dev/packsmith
 
 go 1.27.5
 

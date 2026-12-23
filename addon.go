@@ -9,9 +9,9 @@ import (
 	"github.com/nsgo-dev/nsgo/icons/lucide"
 	"github.com/nsgo-dev/nsgo/ui"
 
-	"github.com/houko/packsmith/internal/catalog"
-	"github.com/houko/packsmith/internal/source"
-	"github.com/houko/packsmith/locales"
+	"github.com/nsgo-dev/packsmith/internal/catalog"
+	"github.com/nsgo-dev/packsmith/internal/source"
+	"github.com/nsgo-dev/packsmith/locales"
 )
 
 // canGoBack reports whether the page was opened from another one.

@@ -9,10 +9,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/houko/packsmith/internal/catalog"
-	"github.com/houko/packsmith/internal/client"
-	"github.com/houko/packsmith/internal/network"
-	"github.com/houko/packsmith/internal/source"
+	"github.com/nsgo-dev/packsmith/internal/catalog"
+	"github.com/nsgo-dev/packsmith/internal/client"
+	"github.com/nsgo-dev/packsmith/internal/network"
+	"github.com/nsgo-dev/packsmith/internal/source"
 )
 
 // TestLivePacks installs every built-in pack from its real releases into a throwaway game directory, then undoes it.

@@ -16,10 +16,10 @@ import (
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/nsgotest"
 
-	"github.com/houko/packsmith/internal/catalog"
-	"github.com/houko/packsmith/internal/client"
-	"github.com/houko/packsmith/internal/network"
-	"github.com/houko/packsmith/internal/packs"
+	"github.com/nsgo-dev/packsmith/internal/catalog"
+	"github.com/nsgo-dev/packsmith/internal/client"
+	"github.com/nsgo-dev/packsmith/internal/network"
+	"github.com/nsgo-dev/packsmith/internal/packs"
 )
 
 // TestPacks installs a pack, switches to another, which turns the first one's addons off, and undoes it.

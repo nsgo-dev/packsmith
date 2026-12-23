@@ -11,9 +11,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/houko/packsmith/internal/catalog"
-	"github.com/houko/packsmith/internal/client"
-	"github.com/houko/packsmith/internal/source"
+	"github.com/nsgo-dev/packsmith/internal/catalog"
+	"github.com/nsgo-dev/packsmith/internal/client"
+	"github.com/nsgo-dev/packsmith/internal/source"
 )
 
 // withToken signs API requests, because the catalog has more addons than GitHub allows anonymous requests in an hour. Downloads go to other hosts and never see the token.
