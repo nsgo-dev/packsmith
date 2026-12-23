@@ -15,7 +15,7 @@ import (
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/nsgotest"
 
-	"github.com/houko/packsmith/internal/packs"
+	"github.com/nsgo-dev/packsmith/internal/packs"
 )
 
 // choose opens a menu and picks from it.

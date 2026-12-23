@@ -9,9 +9,9 @@ import (
 	"github.com/nsgo-dev/nsgo/icons/lucide"
 	"github.com/nsgo-dev/nsgo/ui"
 
-	"github.com/houko/packsmith/internal/catalog"
-	"github.com/houko/packsmith/internal/look"
-	"github.com/houko/packsmith/locales"
+	"github.com/nsgo-dev/packsmith/internal/catalog"
+	"github.com/nsgo-dev/packsmith/internal/look"
+	"github.com/nsgo-dev/packsmith/locales"
 )
 
 var categoryIcons = map[string]func() *core.SVG{

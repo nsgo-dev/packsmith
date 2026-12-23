@@ -7,8 +7,8 @@ import (
 	"github.com/nsgo-dev/nsgo/icons/lucide"
 	"github.com/nsgo-dev/nsgo/ui"
 
-	"github.com/houko/packsmith/internal/catalog"
-	"github.com/houko/packsmith/locales"
+	"github.com/nsgo-dev/packsmith/internal/catalog"
+	"github.com/nsgo-dev/packsmith/locales"
 )
 
 // libraryPage is every addon on offer, by search and category.

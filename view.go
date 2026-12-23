@@ -9,8 +9,8 @@ import (
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/ui"
 
-	"github.com/houko/packsmith/internal/packs"
-	"github.com/houko/packsmith/locales"
+	"github.com/nsgo-dev/packsmith/internal/packs"
+	"github.com/nsgo-dev/packsmith/locales"
 )
 
 // language is the catalog's tag for the language the app shows.

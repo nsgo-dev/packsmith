@@ -8,7 +8,7 @@ import (
 	"github.com/nsgo-dev/nsgo/icons/lucide"
 	"github.com/nsgo-dev/nsgo/ui"
 
-	"github.com/houko/packsmith/locales"
+	"github.com/nsgo-dev/packsmith/locales"
 )
 
 const (

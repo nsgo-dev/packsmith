@@ -9,9 +9,9 @@ import (
 	"os"
 	"time"
 
-	"github.com/houko/packsmith/internal/catalog"
-	"github.com/houko/packsmith/internal/setup"
-	"github.com/houko/packsmith/internal/source"
+	"github.com/nsgo-dev/packsmith/internal/catalog"
+	"github.com/nsgo-dev/packsmith/internal/setup"
+	"github.com/nsgo-dev/packsmith/internal/source"
 )
 
 // withToken signs API requests only. Downloads go to other hosts and never see the token.

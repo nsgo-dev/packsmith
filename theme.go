@@ -5,7 +5,7 @@ import (
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/ui"
 
-	"github.com/houko/packsmith/internal/catalog"
+	"github.com/nsgo-dev/packsmith/internal/catalog"
 )
 
 // The one color that asks for action, with what is written on it.

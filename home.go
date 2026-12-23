@@ -9,8 +9,8 @@ import (
 	"github.com/nsgo-dev/nsgo/icons/lucide"
 	"github.com/nsgo-dev/nsgo/ui"
 
-	"github.com/houko/packsmith/internal/look"
-	"github.com/houko/packsmith/locales"
+	"github.com/nsgo-dev/packsmith/internal/look"
+	"github.com/nsgo-dev/packsmith/locales"
 )
 
 // featured is the pack the home page opens with: the one in use, or the first on offer.

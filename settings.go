@@ -14,9 +14,9 @@ import (
 	"github.com/nsgo-dev/nsgo/icons/lucide"
 	"github.com/nsgo-dev/nsgo/ui"
 
-	"github.com/houko/packsmith/internal/network"
-	"github.com/houko/packsmith/internal/source"
-	"github.com/houko/packsmith/locales"
+	"github.com/nsgo-dev/packsmith/internal/network"
+	"github.com/nsgo-dev/packsmith/internal/source"
+	"github.com/nsgo-dev/packsmith/locales"
 )
 
 // looks are the appearances to choose from, by the name each is saved under.

@@ -10,9 +10,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/houko/packsmith/internal/catalog"
-	"github.com/houko/packsmith/internal/client"
-	"github.com/houko/packsmith/internal/source"
+	"github.com/nsgo-dev/packsmith/internal/catalog"
+	"github.com/nsgo-dev/packsmith/internal/client"
+	"github.com/nsgo-dev/packsmith/internal/source"
 )
 
 const (
