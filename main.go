@@ -33,6 +33,9 @@ func App(d deps) func(*core.Scope) {
 		if d.cache == "" {
 			d.cache = filepath.Join(app.CacheDir(), "downloads")
 		}
+		if d.every == 0 {
+			d.every = freshFor
+		}
 		m := newModel(app, d)
 		app.Effect(func() { desktop.SetApplicationMenu(app, m.menu(app)) })
 		nsgo.SetMainView(app, m.view)
@@ -54,6 +57,7 @@ func (m *model) menu(cx *core.Scope) []desktop.MenuItem {
 	return []desktop.MenuItem{
 		{Label: "Packsmith", Items: []desktop.MenuItem{
 			{Role: desktop.MenuAbout}, {Separator: true},
+			{Label: locales.SettingsMenu(cx), Shortcut: "mod+,", OnSelect: func() { m.show(pageSettings) }}, {Separator: true},
 			{Role: desktop.MenuHide}, {Role: desktop.MenuHideOthers}, {Role: desktop.MenuShowAll}, {Separator: true},
 			{Role: desktop.MenuQuit},
 		}},

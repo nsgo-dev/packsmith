@@ -1,7 +1,6 @@
 package main
 
 import (
-	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -12,7 +11,6 @@ import (
 	"github.com/nsgo-dev/nsgo/ui"
 
 	"github.com/houko/packsmith/internal/catalog"
-	"github.com/houko/packsmith/internal/client"
 	"github.com/houko/packsmith/locales"
 )
 
@@ -32,6 +30,7 @@ func (m *model) view(cx *core.Scope) core.Node {
 	core.Watch(cx, func() bool { return cx.Env().Lifecycle() == core.LifecycleActive }, func(active bool) {
 		if active {
 			m.look()
+			m.refresh()
 		}
 	})
 	return core.View{Style: ui.FillRest, Children: []core.Node{
@@ -53,7 +52,7 @@ func (m *model) view(cx *core.Scope) core.Node {
 					return ui.IconButton{TestID: "check", Icon: lucide.RefreshCw, Label: locales.CheckUpdates(cx), Size: 32, IconSize: 16, Disabled: m.busy, OnPress: m.checkNow}
 				}},
 			},
-			Content:           []core.Node{core.Show{When: func() bool { return m.game.Get() != nil }, Then: m.content, Else: m.missing}},
+			Content:           []core.Node{core.Show{When: func() bool { return m.game.Get() != nil || m.page.Get() == pageSettings }, Then: m.content, Else: m.missing}},
 			Right:             []core.Node{core.Dynamic(m.details)},
 			RightHeader:       []core.Node{core.View{Style: core.Style{FlexGrow: 1}}, ui.IconButton{TestID: "close-details", Icon: lucide.X, Label: locales.Close(cx), Size: 32, IconSize: 16, OnPress: func() { m.addon.Set("") }}},
 			RightOpen:         func() bool { return m.addon.Get() != "" },
@@ -90,6 +89,7 @@ func (m *model) sidebar(cx *core.Scope) core.Node {
 				return ""
 			}, Style: ui.TypeCaption, StyleFunc: ui.Colored(colors.Muted)}},
 		{ID: pageHistory, TestID: "nav-history", Icon: lucide.Clock, TextFunc: func() string { return locales.History(cx) }},
+		{ID: pageSettings, TestID: "nav-settings", Icon: lucide.Settings, TextFunc: func() string { return locales.Settings(cx) }},
 	}}}}
 }
 
@@ -122,6 +122,8 @@ func (m *model) content(cx *core.Scope) core.Node {
 			page = append(page, m.installedPage(cx)...)
 		case pageHistory:
 			page = append(page, m.historyPage(cx)...)
+		case pageSettings:
+			page = append(page, m.settingsPage(cx)...)
 		default:
 			if p, ok := m.pack(id); ok {
 				page = append(page, m.packPage(cx, p)...)
@@ -163,13 +165,16 @@ func tile(cx *core.Scope, a catalog.Addon, size core.Points) core.Node {
 	return core.View{Style: box, StyleFunc: func() core.Style { return core.Style{Background: colors.Inset()} }, Children: children}
 }
 
-// table is rows on a bordered card.
-func table(cx *core.Scope, rows ...core.Node) core.Node {
+// table is a card of rows that start with an icon.
+func table(cx *core.Scope, rows ...core.Node) core.Node { return card(cx, 14+iconColumn+12, rows...) }
+
+// card is rows on a bordered surface, the lines between them starting at inset.
+func card(cx *core.Scope, inset core.Points, rows ...core.Node) core.Node {
 	colors := ui.ColorsOf(cx)
 	var children []core.Node
 	for i, r := range rows {
 		if i > 0 {
-			children = append(children, core.View{Style: core.Style{Height: core.Pt(1), Margin: core.Edges{Left: 14 + iconColumn + 12}}, StyleFunc: func() core.Style { return core.Style{Background: colors.Line()} }})
+			children = append(children, core.View{Style: core.Style{Height: core.Pt(1), Margin: core.Edges{Left: inset}}, StyleFunc: func() core.Style { return core.Style{Background: colors.Line()} }})
 		}
 		children = append(children, r)
 	}
@@ -212,20 +217,16 @@ func empty(cx *core.Scope, icon func() *core.SVG, text func() string) core.Node 
 func (m *model) notice(cx *core.Scope) core.Node {
 	colors := ui.ColorsOf(cx)
 	return core.Group{
-		core.Show{When: m.running.Get, Then: func(cx *core.Scope) core.Node {
-			return banner("running", lucide.Gamepad2, colors.Warn, func() string { return locales.GameOpen(cx) })
-		}},
 		core.Show{When: m.recovered.Get, Then: func(cx *core.Scope) core.Node {
 			return banner("recovered", lucide.Info, colors.Accent, func() string { return locales.Recovered(cx) })
 		}},
-		// The running game has a notice of its own.
-		core.Show{When: func() bool { err := m.err.Get(); return err != nil && !errors.Is(err, client.ErrGameRunning) }, Then: func(cx *core.Scope) core.Node {
+		core.Show{When: func() bool { return m.err.Get() != nil }, Then: func(cx *core.Scope) core.Node {
 			return banner("error", lucide.TriangleAlert, colors.Danger, func() string { return message(cx, m.err.Get()) },
 				ui.IconButton{Icon: lucide.X, Label: locales.Dismiss(cx), Size: 28, IconSize: 14, OnPress: func() { m.err.Set(nil) }})
 		}},
 		core.Show{When: func() bool { return m.checkErr.Get() != nil }, Then: func(cx *core.Scope) core.Node {
 			return banner("check-error", lucide.TriangleAlert, colors.Danger, func() string { return message(cx, m.checkErr.Get()) },
-				ui.Button{TestID: "retry", TextFunc: func() string { return locales.Retry(cx) }, Variant: ui.ButtonSecondary, Size: ui.SizeSmall, OnPress: func() { m.check(nil) }})
+				ui.Button{TestID: "retry", TextFunc: func() string { return locales.Retry(cx) }, Variant: ui.ButtonSecondary, Size: ui.SizeSmall, OnPress: func() { m.check(false, nil) }})
 		}},
 	}
 }
@@ -295,6 +296,15 @@ func shortVersion(tag string) string {
 	tag = tag[strings.LastIndexAny(tag, "/-")+1:]
 	tag, _, _ = strings.Cut(tag, "+")
 	return strings.TrimPrefix(tag, "v")
+}
+
+// version writes a tag as a version people recognize.
+func version(tag string) string {
+	s := shortVersion(tag)
+	if s != "" && s[0] >= '0' && s[0] <= '9' {
+		return "v" + s
+	}
+	return s
 }
 
 // megabytes writes a size as the desktops' file managers do, in powers of ten.

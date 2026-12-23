@@ -86,11 +86,17 @@ func newSource(version string) *fakeSource {
 
 func start(t *testing.T, src *fakeSource, game, locale string, opts ...nsgotest.Option) *nsgotest.App {
 	t.Helper()
+	return startEvery(t, 0, src, game, locale, opts...)
+}
+
+// startEvery starts the app looking for updates that often.
+func startEvery(t *testing.T, every time.Duration, src *fakeSource, game, locale string, opts ...nsgotest.Option) *nsgotest.App {
+	t.Helper()
 	cat, err := catalog.Builtin()
 	if err != nil {
 		t.Fatal(err)
 	}
-	d := deps{catalog: cat, source: src, cache: t.TempDir(), discover: func() (*client.Client, error) { return client.Open(game) }}
+	d := deps{catalog: cat, source: src, cache: t.TempDir(), every: every, discover: func() (*client.Client, error) { return client.Open(game) }}
 	return nsgotest.StartApp(t, App(d), append([]nsgotest.Option{nsgotest.Size(940, 600),
 		nsgotest.Environment(core.Environment{OS: core.OSMacOS, Idiom: core.IdiomDesktop, Locale: locale})}, opts...)...)
 }
@@ -273,7 +279,7 @@ func TestRelaunchKeepsReleases(t *testing.T) {
 	app.WaitFor("id:check-error", wait)
 }
 
-// TestGameOpen has a process that looks like the running game, then quits it.
+// TestGameOpen installs and undoes while a process that looks like the game runs, then quits it.
 func TestGameOpen(t *testing.T) {
 	if runtime.GOOS != "darwin" {
 		t.Skip("stands in for the game by its name in macOS's process list")
@@ -291,18 +297,93 @@ func TestGameOpen(t *testing.T) {
 	t.Cleanup(quit)
 
 	app := start(t, newSource("v1"), game, "zh-Hans")
-	app.WaitFor("id:running", wait)
 	waitText(t, app, "install-light", "安装")
-	app.Advance(time.Second)
-	app.Screenshot("running")
-	if app.Enabled("id:install-light") {
-		t.Fatal("offers to install while the game is open")
-	}
-
-	quit()
-	app.WaitForGone("id:running", wait)
 	app.Press("id:install-light")
 	app.WaitFor("id:current-light", wait)
+	app.WaitFor("text:在游戏里输入 /reload 生效", wait)
+	app.Advance(time.Second)
+	app.Screenshot("running")
+	if app.Exists("id:battlenet") {
+		t.Error("offers to open Battle.net while the game is open")
+	}
+	app.Press("id:nav-history")
+	app.Press("id:undo")
+	app.WaitFor("id:undo-all", wait)
+	app.Press("id:undo-addons")
+	app.WaitFor("text:已撤销", wait)
+
+	app.Press("id:nav-light")
+	waitText(t, app, "install-light", "安装")
+	app.Press("id:install-light")
+	app.WaitFor("id:current-light", wait)
+	quit()
+	app.WaitFor("id:battlenet", wait)
+}
+
+// TestTellsOfUpdates publishes a release while the app is open.
+func TestTellsOfUpdates(t *testing.T) {
+	src := newSource("v1")
+	app := startEvery(t, 200*time.Millisecond, src, newGame(t), "zh-Hans")
+	waitText(t, app, "install-light", "安装")
+	app.Press("id:install-light")
+	app.WaitFor("id:current-light", wait)
+	app.Press("id:nav-history")
+	src.version.Store("v2")
+	app.WaitFor("text:3 个插件有更新", wait)
+	app.Advance(time.Second)
+	app.Screenshot("told")
+	app.Press("text:查看详情")
+	waitText(t, app, "install-light", "更新")
+}
+
+func TestSettings(t *testing.T) {
+	game := newGame(t)
+	app := start(t, newSource("v1"), game, "zh-Hans")
+	waitText(t, app, "install-light", "安装")
+	app.Press("id:install-light")
+	app.WaitFor("id:current-light", wait)
+	app.Press("id:nav-settings")
+	app.WaitFor("id:language", wait)
+	app.Advance(time.Second)
+	app.WaitFor("text:/MB · 可以撤销最近 5 次安装$/", wait)
+	app.Screenshot("settings")
+
+	app.Press("id:appearance")
+	app.WaitFor("id:appearance-2", wait)
+	app.Press("id:appearance-2")
+	app.Advance(time.Second)
+	app.Screenshot("settings-dark")
+	app.Press("id:language")
+	app.WaitFor("id:language-2", wait)
+	app.Press("id:language-2")
+	app.WaitFor("text:Appearance", wait)
+	for key, want := range map[string]string{"locale": "en", "appearance": "dark"} {
+		if saved, _ := app.Storage().GetItem(key); !strings.Contains(saved, want) {
+			t.Errorf("%s is saved as %q, want %s", key, saved, want)
+		}
+	}
+	app.Press("id:nav-light")
+	app.WaitForGone("id:language", wait)
+	if texts := app.Texts(); !slices.Contains(texts, "Light") {
+		t.Errorf("shows %q in English", texts)
+	}
+}
+
+// TestClearDownloads frees the cache and leaves what is installed alone.
+func TestClearDownloads(t *testing.T) {
+	game := newGame(t)
+	app := start(t, newSource("v1"), game, "en-US")
+	waitText(t, app, "install-light", "Install")
+	app.Press("id:install-light")
+	app.WaitFor("id:current-light", wait)
+	app.Press("id:nav-settings")
+	app.WaitFor("id:clear", wait)
+	app.WaitUntil(wait, func() bool { return app.Enabled("id:clear") })
+	app.Press("id:clear")
+	app.WaitUntil(wait, func() bool { return !app.Enabled("id:clear") })
+	if left, err := os.ReadDir(filepath.Join(game, "Interface", "AddOns")); err != nil || len(left) != 3 {
+		t.Errorf("%d addons are left, %v", len(left), err)
+	}
 }
 
 func TestDark(t *testing.T) {

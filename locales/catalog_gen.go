@@ -72,6 +72,7 @@ var Parameters = map[string][]string{
 	"SwitchTitle":   {"name"},
 	"SwitchBody":    {"removed", "added"},
 	"Day":           {"at"},
+	"BackupInfo":    {"size", "count"},
 }
 
 // Translation is a language's messages another package supplies:
@@ -91,6 +92,7 @@ type Translation struct {
 	SwitchTitle   func(name string) string
 	SwitchBody    func(removed string, added string) string
 	Day           func(hc string, at time.Time) string
+	BackupInfo    func(size string, count string) string
 }
 
 var supplyMu sync.Mutex
@@ -144,7 +146,7 @@ const (
 	textNoBattleNet
 	textUndoneToast
 	textAllCurrent
-	textGameOpen
+	textReloadHint
 	textDetails
 	textClose
 	textReleaseNotes
@@ -157,6 +159,21 @@ const (
 	textLoading
 	textDismiss
 	textListSeparator
+	textSettings
+	textSettingsMenu
+	textGeneral
+	textLanguage
+	textAppearance
+	textFollowSystem
+	textLight
+	textDark
+	textGameSection
+	textGameFolder
+	textChange
+	textStorage
+	textDownloads
+	textClear
+	textBackups
 	numTexts
 )
 
@@ -208,7 +225,7 @@ var keyOfText = [numTexts]string{
 	"noBattleNet",
 	"undoneToast",
 	"allCurrent",
-	"gameOpen",
+	"reloadHint",
 	"details",
 	"close",
 	"releaseNotes",
@@ -221,24 +238,41 @@ var keyOfText = [numTexts]string{
 	"loading",
 	"dismiss",
 	"listSeparator",
+	"settings",
+	"settingsMenu",
+	"general",
+	"language",
+	"appearance",
+	"followSystem",
+	"light",
+	"dark",
+	"gameSection",
+	"gameFolder",
+	"change",
+	"storage",
+	"downloads",
+	"clear",
+	"backups",
 }
 
 // textsEn are the messages without arguments in en.
-var textsEn = i18n.NewTexts("FileEditWindowPacksManageInstalled AddonsHistoryWoW: ForeverWorld of Warcraft Forever was not foundChoose Folder…Change game folderToggle SidebarResize SidebarCheck for UpdatesInstalledLatestSizeInstallUpdateSwitch to This PackUp to DateInstalling…CancelFrom PacksmithOther AddonsNo addons installedNo installs yetUndoneUndo…Undo the last install?Your addons go back to how they were before it. Settings can go back too, losing changes made in the game since then.Addons OnlyAddons and SettingsTry AgainAn interrupted install was undone.Quit the game first, then try again.That folder has no WoW Forever client.GitHub is limiting requests. Try again in an hour.An addon in this pack has no release for WoW Forever.A download was damaged. Try again.ViewOpen Battle.netBattle.net is not installedYour earlier addons are backEverything is up to dateThe game is open. Quit it to install or undo.DetailsCloseRelease NotesShow in FolderAuthorReleasedFoldersSearchNo matching addonsLoadingDismiss, ",
+var textsEn = i18n.NewTexts("FileEditWindowPacksManageInstalled AddonsHistoryWoW: ForeverWorld of Warcraft Forever was not foundChoose Folder…Change game folderToggle SidebarResize SidebarCheck for UpdatesInstalledLatestSizeInstallUpdateSwitch to This PackUp to DateInstalling…CancelFrom PacksmithOther AddonsNo addons installedNo installs yetUndoneUndo…Undo the last install?Your addons go back to how they were before it. Settings can go back too, losing changes made in the game since then.Addons OnlyAddons and SettingsTry AgainAn interrupted install was undone.Quit the game before restoring settings: it writes over them when it closes.That folder has no WoW Forever client.GitHub is limiting requests. Try again in an hour.An addon in this pack has no release for WoW Forever.A download was damaged. Try again.ViewOpen Battle.netBattle.net is not installedYour earlier addons are backEverything is up to dateType /reload in the game to load the changeDetailsCloseRelease NotesShow in FolderAuthorReleasedFoldersSearchNo matching addonsLoadingDismiss, SettingsSettings…GeneralLanguageAppearanceFollow SystemLightDarkGameGame folderChange…StorageDownload cacheClearInstall backups",
 	[]uint16{
 		4, 4, 6, 5, 6, 16, 7, 12, 39, 16, 18, 14, 14, 17, 9, 6,
 		4, 7, 6, 19, 10, 13, 6, 14, 12, 19, 15, 6, 7, 22, 117, 11,
-		19, 9, 34, 36, 38, 50, 53, 34, 4, 15, 27, 28, 24, 45, 7, 5,
-		13, 14, 6, 8, 7, 6, 18, 7, 7, 2,
+		19, 9, 34, 76, 38, 50, 53, 34, 4, 15, 27, 28, 24, 43, 7, 5,
+		13, 14, 6, 8, 7, 6, 18, 7, 7, 2, 8, 11, 7, 8, 10, 13,
+		5, 4, 4, 11, 9, 7, 14, 5, 15,
 	})
 
 // textsZhHans are the messages without arguments in zh-Hans.
-var textsZhHans = i18n.NewTexts("文件编辑窗口整合包管理已安装插件安装记录魔兽世界：无限没有找到《魔兽世界：无限》选择文件夹…更改游戏文件夹显示或隐藏边栏调整边栏宽度检查更新已装版本最新版本大小安装更新换成这套已是最新正在安装…取消由 Packsmith 安装其他插件还没有安装插件还没有安装记录已撤销撤销…撤销上次安装？插件会恢复到安装之前的样子。界面设置也可以一起恢复，但之后在游戏里改过的设置会丢失。只恢复插件插件和设置重试上次安装中断了，已恢复原样。请先退出游戏再试。这个文件夹里没有《魔兽世界：无限》。GitHub 限制了请求次数，请一小时后再试。整合包里有插件还没有支持无限的版本。下载的文件已损坏，请重试。显示打开战网没有找到战网客户端已恢复到安装之前全部都是最新版本游戏正在运行，退出后才能安装或撤销。查看详情关闭更新说明在文件夹中显示作者发布日期文件夹搜索没有匹配的插件正在加载关闭、",
+var textsZhHans = i18n.NewTexts("文件编辑窗口整合包管理已安装插件安装记录魔兽世界：无限没有找到《魔兽世界：无限》选择文件夹…更改游戏文件夹显示或隐藏边栏调整边栏宽度检查更新已装版本最新版本大小安装更新换成这套已是最新正在安装…取消由 Packsmith 安装其他插件还没有安装插件还没有安装记录已撤销撤销…撤销上次安装？插件会恢复到安装之前的样子。界面设置也可以一起恢复，但之后在游戏里改过的设置会丢失。只恢复插件插件和设置重试上次安装中断了，已恢复原样。恢复设置前请先退出游戏，否则游戏退出时会把它们覆盖掉。这个文件夹里没有《魔兽世界：无限》。GitHub 限制了请求次数，请一小时后再试。整合包里有插件还没有支持无限的版本。下载的文件已损坏，请重试。显示打开战网没有找到战网客户端已恢复到安装之前全部都是最新版本在游戏里输入 /reload 生效查看详情关闭更新说明在文件夹中显示作者发布日期文件夹搜索没有匹配的插件正在加载关闭、设置设置…通用语言外观跟随系统浅色深色游戏游戏位置更改…存储空间下载缓存清除安装备份",
 	[]uint16{
 		6, 6, 6, 9, 6, 15, 12, 21, 39, 18, 21, 21, 18, 12, 12, 12,
 		6, 6, 6, 12, 12, 15, 6, 20, 12, 21, 21, 9, 9, 21, 126, 15,
-		15, 6, 42, 27, 54, 55, 54, 39, 6, 12, 27, 24, 24, 54, 12, 6,
-		12, 21, 6, 12, 9, 6, 21, 12, 6, 3,
+		15, 6, 42, 81, 54, 55, 54, 39, 6, 12, 27, 24, 24, 33, 12, 6,
+		12, 21, 6, 12, 9, 6, 21, 12, 6, 3, 6, 9, 6, 6, 6, 12,
+		6, 6, 6, 12, 9, 12, 12, 6, 12,
 	})
 
 // texts returns the messages without arguments in lang, nil for a
@@ -322,6 +356,7 @@ func init() {
 		i18n.MessageSpec{Key: "switchTitle", Params: []i18n.Param{{Name: "name", Kind: i18n.ParamString}}},
 		i18n.MessageSpec{Key: "switchBody", Params: []i18n.Param{{Name: "removed", Kind: i18n.ParamString}, {Name: "added", Kind: i18n.ParamString}}},
 		i18n.MessageSpec{Key: "day", Params: []i18n.Param{{Name: "at", Kind: i18n.ParamTime}}},
+		i18n.MessageSpec{Key: "backupInfo", Params: []i18n.Param{{Name: "size", Kind: i18n.ParamString}, {Name: "count", Kind: i18n.ParamString}}},
 	)
 }
 
@@ -387,6 +422,9 @@ func Supply(lang string, t Translation) {
 	}
 	if t.Day != nil {
 		s.Day = t.Day
+	}
+	if t.BackupInfo != nil {
+		s.BackupInfo = t.BackupInfo
 	}
 	next[lang] = s
 	supplied.Store(&next)
@@ -838,7 +876,7 @@ func Recovered(cx *core.Scope) string { return textFor(cx, textRecovered) }
 // Recovered is the package's Recovered in the language of msgs.
 func (msgs Messages) Recovered() string { return msgs.text(textRecovered) }
 
-// ErrGameRunning says "Quit the game first, then try again."
+// ErrGameRunning says "Quit the game before restoring settings: it writes over them when it closes."
 // in the language the app shows under cx.
 func ErrGameRunning(cx *core.Scope) string { return textFor(cx, textErrGameRunning) }
 
@@ -1095,12 +1133,12 @@ func (msgs Messages) Updates(count int) string {
 	}
 }
 
-// GameOpen says "The game is open. Quit it to install or undo."
+// ReloadHint says "Type /reload in the game to load the change"
 // in the language the app shows under cx.
-func GameOpen(cx *core.Scope) string { return textFor(cx, textGameOpen) }
+func ReloadHint(cx *core.Scope) string { return textFor(cx, textReloadHint) }
 
-// GameOpen is the package's GameOpen in the language of msgs.
-func (msgs Messages) GameOpen() string { return msgs.text(textGameOpen) }
+// ReloadHint is the package's ReloadHint in the language of msgs.
+func (msgs Messages) ReloadHint() string { return msgs.text(textReloadHint) }
 
 // SwitchTitle says "Switch to “{name}”?"
 // in the language the app shows under cx.
@@ -1316,6 +1354,156 @@ func ListSeparator(cx *core.Scope) string { return textFor(cx, textListSeparator
 
 // ListSeparator is the package's ListSeparator in the language of msgs.
 func (msgs Messages) ListSeparator() string { return msgs.text(textListSeparator) }
+
+// Settings says "Settings"
+// in the language the app shows under cx.
+func Settings(cx *core.Scope) string { return textFor(cx, textSettings) }
+
+// Settings is the package's Settings in the language of msgs.
+func (msgs Messages) Settings() string { return msgs.text(textSettings) }
+
+// SettingsMenu says "Settings…"
+// in the language the app shows under cx.
+func SettingsMenu(cx *core.Scope) string { return textFor(cx, textSettingsMenu) }
+
+// SettingsMenu is the package's SettingsMenu in the language of msgs.
+func (msgs Messages) SettingsMenu() string { return msgs.text(textSettingsMenu) }
+
+// General says "General"
+// in the language the app shows under cx.
+func General(cx *core.Scope) string { return textFor(cx, textGeneral) }
+
+// General is the package's General in the language of msgs.
+func (msgs Messages) General() string { return msgs.text(textGeneral) }
+
+// Language says "Language"
+// in the language the app shows under cx.
+func Language(cx *core.Scope) string { return textFor(cx, textLanguage) }
+
+// Language is the package's Language in the language of msgs.
+func (msgs Messages) Language() string { return msgs.text(textLanguage) }
+
+// Appearance says "Appearance"
+// in the language the app shows under cx.
+func Appearance(cx *core.Scope) string { return textFor(cx, textAppearance) }
+
+// Appearance is the package's Appearance in the language of msgs.
+func (msgs Messages) Appearance() string { return msgs.text(textAppearance) }
+
+// FollowSystem says "Follow System"
+// in the language the app shows under cx.
+func FollowSystem(cx *core.Scope) string { return textFor(cx, textFollowSystem) }
+
+// FollowSystem is the package's FollowSystem in the language of msgs.
+func (msgs Messages) FollowSystem() string { return msgs.text(textFollowSystem) }
+
+// Light says "Light"
+// in the language the app shows under cx.
+func Light(cx *core.Scope) string { return textFor(cx, textLight) }
+
+// Light is the package's Light in the language of msgs.
+func (msgs Messages) Light() string { return msgs.text(textLight) }
+
+// Dark says "Dark"
+// in the language the app shows under cx.
+func Dark(cx *core.Scope) string { return textFor(cx, textDark) }
+
+// Dark is the package's Dark in the language of msgs.
+func (msgs Messages) Dark() string { return msgs.text(textDark) }
+
+// GameSection says "Game"
+// in the language the app shows under cx.
+func GameSection(cx *core.Scope) string { return textFor(cx, textGameSection) }
+
+// GameSection is the package's GameSection in the language of msgs.
+func (msgs Messages) GameSection() string { return msgs.text(textGameSection) }
+
+// GameFolder says "Game folder"
+// in the language the app shows under cx.
+func GameFolder(cx *core.Scope) string { return textFor(cx, textGameFolder) }
+
+// GameFolder is the package's GameFolder in the language of msgs.
+func (msgs Messages) GameFolder() string { return msgs.text(textGameFolder) }
+
+// Change says "Change…"
+// in the language the app shows under cx.
+func Change(cx *core.Scope) string { return textFor(cx, textChange) }
+
+// Change is the package's Change in the language of msgs.
+func (msgs Messages) Change() string { return msgs.text(textChange) }
+
+// Storage says "Storage"
+// in the language the app shows under cx.
+func Storage(cx *core.Scope) string { return textFor(cx, textStorage) }
+
+// Storage is the package's Storage in the language of msgs.
+func (msgs Messages) Storage() string { return msgs.text(textStorage) }
+
+// Downloads says "Download cache"
+// in the language the app shows under cx.
+func Downloads(cx *core.Scope) string { return textFor(cx, textDownloads) }
+
+// Downloads is the package's Downloads in the language of msgs.
+func (msgs Messages) Downloads() string { return msgs.text(textDownloads) }
+
+// Clear says "Clear"
+// in the language the app shows under cx.
+func Clear(cx *core.Scope) string { return textFor(cx, textClear) }
+
+// Clear is the package's Clear in the language of msgs.
+func (msgs Messages) Clear() string { return msgs.text(textClear) }
+
+// Backups says "Install backups"
+// in the language the app shows under cx.
+func Backups(cx *core.Scope) string { return textFor(cx, textBackups) }
+
+// Backups is the package's Backups in the language of msgs.
+func (msgs Messages) Backups() string { return msgs.text(textBackups) }
+
+// BackupInfo says "{size} · the last {count} installs can be undone"
+// in the language the app shows under cx.
+func BackupInfo(cx *core.Scope, size string, count string) string {
+	return For(cx).BackupInfo(size, count)
+}
+
+// BackupInfo is the package's BackupInfo in the language of msgs.
+func (msgs Messages) BackupInfo(size string, count string) string {
+	if i18n.IsPseudo(msgs.lang) {
+		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.BackupInfo(size, count))
+	}
+	s := supplied.Load()
+	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "backupInfo", size, count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].BackupInfo; f != nil {
+					return f(size, count)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "backupInfo", size, count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].BackupInfo; f != nil {
+					return f(size, count)
+				}
+			}
+		}
+		switch lang {
+		case "", "en":
+			return msgs.arg(size) + " · the last " + msgs.arg(count) + " installs can be undone"
+		case "zh-Hans":
+			return size + " · 可以撤销最近 " + count + " 次安装"
+		}
+	}
+}
 
 // dated is lang with the hour cycle the user set, which times take.
 func (msgs Messages) dated(lang string) string {

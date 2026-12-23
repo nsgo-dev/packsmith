@@ -211,28 +211,36 @@ func TestInstallRefusesSharedFolders(t *testing.T) {
 	}
 }
 
-func TestRunningGameBlocks(t *testing.T) {
+// TestRunningGame changes addons while the game is open, but not the settings it would write over.
+func TestRunningGame(t *testing.T) {
 	c := newClient(t)
+	write(t, filepath.Join(c.settings(), "Config.wtf"), "old")
+	c.running = func(string) (bool, error) { return true, nil }
 	if err := c.Install("p", []Item{addon(t, "a", "Alpha", "1")}); err != nil {
 		t.Fatal(err)
 	}
-	c.running = func(string) (bool, error) { return true, nil }
-	if err := c.Install("p", nil); !errors.Is(err, ErrGameRunning) {
-		t.Errorf("install: got %v", err)
+	if err := c.Undo(true); !errors.Is(err, ErrGameRunning) {
+		t.Errorf("undo with settings: got %v", err)
 	}
-	if err := c.Undo(false); !errors.Is(err, ErrGameRunning) {
-		t.Errorf("undo: got %v", err)
+	if !exists(c.AddonDir("Alpha")) {
+		t.Error("the refused undo took the addon away")
+	}
+	if err := c.Undo(false); err != nil {
+		t.Fatal(err)
+	}
+	if exists(c.AddonDir("Alpha")) {
+		t.Error("the addon is still there")
 	}
 }
 
 func TestPrune(t *testing.T) {
 	c := newClient(t)
-	for range keepBackups + 2 {
+	for range KeepBackups + 2 {
 		if err := c.Install("p", []Item{addon(t, "a", "Alpha", "1")}); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if records, err := c.records(); err != nil || len(records) != keepBackups {
+	if records, err := c.records(); err != nil || len(records) != KeepBackups {
 		t.Fatalf("kept %d backups, %v", len(records), err)
 	}
 }

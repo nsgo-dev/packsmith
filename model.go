@@ -20,12 +20,13 @@ import (
 const (
 	pageInstalled = "/installed"
 	pageHistory   = "/history"
+	pageSettings  = "/settings"
 )
 
 // toastID is every toast's, so that a new one replaces the last instead of piling up.
 const toastID = "status"
 
-// freshFor is how long the releases read at one launch serve the next.
+// freshFor is how long a check of the releases serves, over launches too.
 const freshFor = 30 * time.Minute
 
 // checkedReleases are the newest releases as read at a time.
@@ -40,6 +41,7 @@ type deps struct {
 	source   setup.Source
 	discover func() (*client.Client, error)
 	cache    string
+	every    time.Duration // How often to look for updates.
 }
 
 // job is the work under way. The app does one at a time.
@@ -72,7 +74,13 @@ type model struct {
 	switching *core.Signal[string] // The pack to confirm switching to, or empty.
 	query     *core.Signal[string] // What the installed addons are searched for.
 	toaster   *ui.Toaster
-	looking   bool // look is at work.
+	sizes     *core.Signal[sizes]
+	// The language and appearance chosen in the settings, empty to follow the system.
+	locale     *core.Persisted[string]
+	appearance *core.Persisted[string]
+	looking    bool          // look is at work.
+	every      time.Duration // How old a check gets before the next.
+	told       []string      // The updates refresh told of last.
 	// The sidebar as the user left it, live and saved.
 	sidebarOpen  *core.Signal[bool]
 	sidebarWidth *core.Signal[core.Points]
@@ -106,6 +114,17 @@ func newModel(cx *core.Scope, d deps) *model {
 		savedOpen:  core.NewPersisted(cx, "sidebar.open", true, core.PersistOptions{}),
 		savedWidth: core.NewPersisted(cx, "sidebar.width", core.Points(0), core.PersistOptions{}),
 	}
+	m.every = d.every
+	m.sizes = core.NewSignal(cx, sizes{})
+	m.locale = core.NewPersisted(cx, "locale", "", core.PersistOptions{})
+	m.appearance = core.NewPersisted(cx, "appearance", "", core.PersistOptions{})
+	// Without a choice of its own the app leaves both to the system.
+	if l := m.locale.GetUntracked(); l != "" {
+		cx.SetLocale(l)
+	}
+	if a := m.appearance.GetUntracked(); a != "" {
+		cx.SetAppearance(looks[a])
+	}
 	m.sidebarOpen = core.NewSignal(cx, m.savedOpen.GetUntracked())
 	m.sidebarWidth = core.NewSignal(cx, m.savedWidth.GetUntracked())
 	c, err := client.Open(m.dir.GetUntracked())
@@ -120,12 +139,13 @@ func newModel(cx *core.Scope, d deps) *model {
 		}
 	}
 	// Launching again soon after shows the releases read then, which also spares GitHub's hourly limit.
-	if saved := m.releases.GetUntracked(); time.Since(saved.At) < freshFor && m.covers(saved.Latest) {
+	if saved := m.releases.GetUntracked(); time.Since(saved.At) < m.every && m.covers(saved.Latest) {
 		m.latest.Set(saved.Latest)
 		m.checked.Set(saved.At)
 	} else {
-		m.check(nil)
+		m.check(false, nil)
 	}
+	m.keepFresh()
 	return m
 }
 
@@ -174,7 +194,7 @@ func (m *model) open(c *client.Client) {
 			m.cx.Post(func() { m.recovered.Set(true) })
 		}
 		return err
-	}, m.look)
+	}, nil)
 }
 
 func (m *model) choose() {
@@ -197,8 +217,8 @@ func (m *model) choose() {
 	})
 }
 
-// check asks GitHub for the newest releases of every addon, then calls done if it is set.
-func (m *model) check(done func()) {
+// check asks GitHub for the newest releases of every addon, then calls done if it is set. A quiet one does not show a failure.
+func (m *model) check(quiet bool, done func()) {
 	if m.checking.GetUntracked() {
 		return
 	}
@@ -211,10 +231,13 @@ func (m *model) check(done func()) {
 		m.cx.Post(func() {
 			m.checking.Set(false)
 			if err != nil {
-				m.checkErr.Set(err)
+				if !quiet {
+					m.checkErr.Set(err)
+				}
 				return
 			}
-			now := time.Now()
+			// The wall clock alone, since the other stops while the computer sleeps.
+			now := time.Now().Round(0)
 			m.latest.Set(latest)
 			m.checked.Set(now)
 			// Without the saved copy the next launch only asks again.
@@ -249,15 +272,23 @@ func (m *model) install(p catalog.Pack) {
 			})
 		})
 	}, func() {
-		m.toaster.Show(ui.ToastContent{ID: toastID, Type: ui.ToastSuccess, Title: locales.InstalledPack(m.cx, p.Name.In(language(m.cx)))})
+		m.toaster.Show(ui.ToastContent{ID: toastID, Type: ui.ToastSuccess, Title: locales.InstalledPack(m.cx, p.Name.In(language(m.cx))), Description: m.reloadHint(), Duration: 10 * time.Second})
 	})
 }
 
 func (m *model) undo(settings bool) {
 	c := m.game.GetUntracked()
 	m.run(job{active: true}, func(context.Context) error { return c.Undo(settings) }, func() {
-		m.toaster.Show(ui.ToastContent{ID: toastID, Type: ui.ToastSuccess, Title: locales.UndoneToast(m.cx)})
+		m.toaster.Show(ui.ToastContent{ID: toastID, Type: ui.ToastSuccess, Title: locales.UndoneToast(m.cx), Description: m.reloadHint(), Duration: 10 * time.Second})
 	})
+}
+
+// reloadHint says how an open game takes up changed addons.
+func (m *model) reloadHint() string {
+	if m.running.GetUntracked() {
+		return locales.ReloadHint(m.cx)
+	}
+	return ""
 }
 
 // openBattleNet opens Blizzard's launcher, which starts the game signed in.
@@ -271,25 +302,69 @@ func (m *model) openBattleNet() {
 
 // checkNow checks as the user asks, and says what it found.
 func (m *model) checkNow() {
-	m.check(func() {
-		state, latest, updates := m.state.GetUntracked(), m.latest.GetUntracked(), 0
-		for id, in := range state.Addons {
-			if r, ok := latest[id]; ok && r.Version != in.Version {
-				updates++
-			}
-		}
+	m.check(false, func() {
 		title := locales.AllCurrent(m.cx)
-		if updates > 0 {
-			title = locales.Updates(m.cx, updates)
+		if n := len(m.updates()); n > 0 {
+			title = locales.Updates(m.cx, n)
 		}
 		m.toaster.Show(ui.ToastContent{ID: toastID, Type: ui.ToastInfo, Title: title})
 	})
+}
+
+// updates are the installed addons with a newer release, as id and version.
+func (m *model) updates() []string {
+	state, latest := m.state.GetUntracked(), m.latest.GetUntracked()
+	var out []string
+	for _, a := range m.catalog.Addons {
+		in, ok := state.Addons[a.ID]
+		if r, known := latest[a.ID]; ok && known && r.Version != in.Version {
+			out = append(out, a.ID+" "+r.Version)
+		}
+	}
+	return out
+}
+
+// refresh checks on its own once the last check is old, and tells of updates it has not told of before. A failure stays quiet, as nobody asked.
+func (m *model) refresh() {
+	if m.job.GetUntracked().active || time.Since(m.checked.GetUntracked()) < m.every {
+		return
+	}
+	m.check(true, func() {
+		found := m.updates()
+		if len(found) == 0 || slices.Equal(found, m.told) {
+			return
+		}
+		m.told = found
+		m.toaster.Show(ui.ToastContent{ID: toastID, Type: ui.ToastInfo, Title: locales.Updates(m.cx, len(found)), Duration: -1,
+			Action: locales.Details(m.cx), OnAction: func() { m.show(m.state.GetUntracked().Pack) }})
+	})
+}
+
+// keepFresh refreshes for as long as the app is open.
+func (m *model) keepFresh() {
+	var ctx context.Context
+	m.cx.Run(func() { ctx = m.cx.Context() })
+	go func() {
+		tick := time.NewTicker(m.every)
+		defer tick.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-tick.C:
+				m.cx.Post(m.refresh)
+			}
+		}
+	}()
 }
 
 // show goes to a page, leaving the details of the one before.
 func (m *model) show(page string) {
 	m.page.Set(page)
 	m.addon.Set("")
+	if page == pageSettings {
+		m.measure()
+	}
 }
 
 // setSidebar shows or hides the sidebar and setSidebarWidth sizes it. A save that fails loses the change only at the next launch.
@@ -334,16 +409,22 @@ func (m *model) run(j job, work func(context.Context) error, done func()) {
 		state, stateErr := c.State()
 		others, othersErr := c.Others()
 		history, historyErr := c.History()
+		// What to do next depends on whether the game is open now. Not knowing only leaves the hint out.
+		running := false
+		if done != nil {
+			running, _ = c.Running()
+		}
 		err = errors.Join(err, stateErr, othersErr, historyErr)
 		m.cx.Post(func() {
 			m.job.Set(job{})
+			if done != nil {
+				m.running.Set(running)
+			}
+			m.look()
 			m.state.Set(state)
 			m.others.Set(others)
 			m.history.Set(history)
 			m.err.Set(err)
-			if errors.Is(err, client.ErrGameRunning) {
-				m.look()
-			}
 			if finished && done != nil {
 				done()
 			}

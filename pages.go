@@ -6,7 +6,6 @@ import (
 	"strings"
 
 	"github.com/nsgo-dev/nsgo/core"
-	"github.com/nsgo-dev/nsgo/desktop"
 	"github.com/nsgo-dev/nsgo/icons/lucide"
 	"github.com/nsgo-dev/nsgo/ui"
 
@@ -55,11 +54,13 @@ func (m *model) packAction(cx *core.Scope, p catalog.Pack) core.Node {
 				core.Icon{SVG: lucide.CircleCheck(), Style: core.Style{Width: core.Pt(16), Height: core.Pt(16)}, StyleFunc: ui.Colored(colors.Up)},
 				core.Text{TestID: "current-" + p.ID, ContentFunc: func() string { return locales.UpToDate(cx) }, Style: ui.TypeBody, StyleFunc: ui.Colored(colors.Muted)},
 			),
-			ui.Button{TestID: "battlenet", TextFunc: func() string { return locales.OpenBattleNet(cx) }, OnPress: m.openBattleNet},
+			core.Show{When: func() bool { return !m.running.Get() }, Then: func(cx *core.Scope) core.Node {
+				return ui.Button{TestID: "battlenet", TextFunc: func() string { return locales.OpenBattleNet(cx) }, OnPress: m.openBattleNet}
+			}},
 		)
 	}, Else: func(cx *core.Scope) core.Node {
 		return ui.Button{TestID: "install-" + p.ID, Style: core.Style{MinWidth: core.Pt(96)}, OnPress: func() { m.request(p) },
-			Disabled: func() bool { return m.busy() || m.running.Get() || m.latest.Get() == nil },
+			Disabled: func() bool { return m.busy() || m.latest.Get() == nil },
 			TextFunc: func() string {
 				switch m.status(p) {
 				case outdated:
@@ -111,11 +112,7 @@ func (m *model) addonMenu(cx *core.Scope, a catalog.Addon) []core.Node {
 func openRepo(cx *core.Scope, a catalog.Addon) { cx.OpenURL("https://github.com/"+a.GitHub, nil) }
 
 func (m *model) reveal(cx *core.Scope, folder string) {
-	desktop.RevealFile(cx, m.game.GetUntracked().AddonDir(folder), func(err error) {
-		if err != nil {
-			m.err.Set(err)
-		}
-	})
+	m.revealPath(cx, m.game.GetUntracked().AddonDir(folder))
 }
 
 // version is an addon's version: the one installed, the one an update brings, or the one an install would.
@@ -126,7 +123,7 @@ func (m *model) version(cx *core.Scope, a catalog.Addon) core.Node {
 		Else: func(cx *core.Scope) core.Node {
 			update := func() (from, to string, ok bool) {
 				in, r := m.state.Get().Addons[a.ID], m.latest.Get()[a.ID]
-				return shortVersion(in.Version), shortVersion(r.Version), in.Version != "" && r.Version != "" && in.Version != r.Version
+				return version(in.Version), version(r.Version), in.Version != "" && r.Version != "" && in.Version != r.Version
 			}
 			return core.Show{When: func() bool { _, _, ok := update(); return ok },
 				Then: func(cx *core.Scope) core.Node {
@@ -165,8 +162,8 @@ func (m *model) details(cx *core.Scope) core.Node {
 				core.Text{Content: value, MaxLines: 1, Style: ui.TypeCaption.Merge(core.Style{FontVariant: core.FontTabularNums})}))
 		}
 	}
-	fact(locales.ColumnInstalled(cx), shortVersion(in.Version))
-	fact(locales.ColumnLatest(cx), shortVersion(r.Version))
+	fact(locales.ColumnInstalled(cx), version(in.Version))
+	fact(locales.ColumnLatest(cx), version(r.Version))
 	if !r.Published.IsZero() {
 		fact(locales.Released(cx), locales.Day(cx, r.Published.Local()))
 	}
@@ -264,7 +261,7 @@ func (m *model) installedLists(cx *core.Scope, state client.State, others []clie
 		if f.Name != f.Title {
 			folder = func() string { return f.Name }
 		}
-		rest = append(rest, ui.ContextMenu{Trigger: row(tile(cx, catalog.Addon{}, iconColumn), name(cx, f.Title, folder), figures(func() string { return f.Version }, colors.Muted)),
+		rest = append(rest, ui.ContextMenu{Trigger: row(tile(cx, catalog.Addon{}, iconColumn), name(cx, f.Title, folder), figures(func() string { return version(f.Version) }, colors.Muted)),
 			Children: []core.Node{ui.MenuItem{Text: locales.ShowFolder(cx), Icon: lucide.FolderOpen, OnSelect: func() { m.reveal(cx, f.Name) }}}})
 	}
 	if len(mine) > 0 {
@@ -300,7 +297,7 @@ func (m *model) historyPage(cx *core.Scope) []core.Node {
 			cells = append(cells, ui.Badge{Text: locales.Undone(cx), Style: core.Style{AlignSelf: core.AlignCenter}})
 		case i == last:
 			cells = append(cells, ui.Button{TestID: "undo", TextFunc: func() string { return locales.Undo(cx) }, Variant: ui.ButtonSecondary,
-				Disabled: func() bool { return m.busy() || m.running.Get() }, OnPress: func() { confirm.Set(true) }})
+				Disabled: m.busy, OnPress: func() { confirm.Set(true) }})
 		}
 		rows = append(rows, row(cells...))
 	}

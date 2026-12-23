@@ -37,7 +37,7 @@ undoAddons: 只恢复插件
 undoAll: 插件和设置
 retry: 重试
 recovered: 上次安装中断了，已恢复原样。
-errGameRunning: 请先退出游戏再试。
+errGameRunning: "恢复设置前请先退出游戏，否则游戏退出时会把它们覆盖掉。"
 errNotForever: 这个文件夹里没有《魔兽世界：无限》。
 errRateLimited: GitHub 限制了请求次数，请一小时后再试。
 errNoRelease: 整合包里有插件还没有支持无限的版本。
@@ -51,7 +51,7 @@ undoneToast: 已恢复到安装之前
 checkedAt: "{at, time, short} 检查过"
 allCurrent: 全部都是最新版本
 updates: "{count, plural, other {# 个插件有更新}}"
-gameOpen: 游戏正在运行，退出后才能安装或撤销。
+reloadHint: 在游戏里输入 /reload 生效
 switchTitle: 换成“{name}”？
 switchBody: 会移除 {removed}，安装 {added}。之后可以在“安装记录”里撤销。
 details: 查看详情
@@ -67,3 +67,19 @@ noMatches: 没有匹配的插件
 loading: 正在加载
 dismiss: 关闭
 listSeparator: 、
+settings: 设置
+settingsMenu: 设置…
+general: 通用
+language: 语言
+appearance: 外观
+followSystem: 跟随系统
+light: 浅色
+dark: 深色
+gameSection: 游戏
+gameFolder: 游戏位置
+change: 更改…
+storage: 存储空间
+downloads: 下载缓存
+clear: 清除
+backups: 安装备份
+backupInfo: "{size} · 可以撤销最近 {count} 次安装"

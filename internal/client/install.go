@@ -12,11 +12,11 @@ import (
 	"time"
 )
 
-// keepBackups is how many installs can be undone; older backups are deleted.
-const keepBackups = 5
+// KeepBackups is how many installs can be undone; older backups are deleted.
+const KeepBackups = 5
 
 var (
-	// ErrGameRunning means the game must be closed first.
+	// ErrGameRunning means the game must be closed first: it writes its settings when it quits, over any put back before.
 	ErrGameRunning = errors.New("the game is running")
 	// ErrNothingToUndo means no install is left to undo.
 	ErrNothingToUndo = errors.New("nothing to undo")
@@ -62,7 +62,10 @@ type record struct {
 }
 
 func (c *Client) statePath() string       { return filepath.Join(c.data(), "state.json") }
-func (c *Client) backup(id string) string { return filepath.Join(c.data(), "backups", id) }
+func (c *Client) backup(id string) string { return filepath.Join(c.Backups(), id) }
+
+// Backups is where what installs replaced is kept.
+func (c *Client) Backups() string { return filepath.Join(c.data(), "backups") }
 
 // State returns what this app has installed.
 func (c *Client) State() (State, error) {
@@ -75,8 +78,9 @@ func (c *Client) State() (State, error) {
 }
 
 // Install replaces the pack this app installed before with items. Folders it replaces and the game's settings are backed up, and a failure puts everything back.
+// The game may be open: it reads the new addons when its interface reloads.
 func (c *Client) Install(pack string, items []Item) (err error) {
-	if err := c.ready(); err != nil {
+	if _, err := c.Recover(); err != nil {
 		return err
 	}
 	previous, err := c.State()
@@ -140,10 +144,6 @@ func (c *Client) Install(pack string, items []Item) (err error) {
 		}
 		r.HasSettings = true
 	}
-	// Extracting and copying take a while, so look again before anything moves.
-	if err := c.closed(); err != nil {
-		return errors.Join(err, os.RemoveAll(backup))
-	}
 	if err := c.save(r); err != nil {
 		return err
 	}
@@ -178,7 +178,7 @@ func (c *Client) Install(pack string, items []Item) (err error) {
 
 // Undo puts back the addons from before the last install, and the game's settings from then with restoreSettings.
 func (c *Client) Undo(restoreSettings bool) error {
-	if err := c.ready(); err != nil {
+	if _, err := c.Recover(); err != nil {
 		return err
 	}
 	r, err := c.last()
@@ -186,6 +186,11 @@ func (c *Client) Undo(restoreSettings bool) error {
 		return err
 	}
 	r.Restore = restoreSettings && r.HasSettings
+	if r.Restore {
+		if err := c.closed(); err != nil {
+			return err
+		}
+	}
 	return c.undo(r)
 }
 
@@ -200,8 +205,10 @@ func (c *Client) Recover() (bool, error) {
 		if r.Status != pending && r.Status != undoing {
 			continue
 		}
-		if err := c.closed(); err != nil {
-			return recovered, err
+		if r.Restore {
+			if err := c.closed(); err != nil {
+				return recovered, err
+			}
 		}
 		if err := c.undo(r); err != nil {
 			return recovered, err
@@ -209,15 +216,6 @@ func (c *Client) Recover() (bool, error) {
 		recovered = true
 	}
 	return recovered, nil
-}
-
-// ready makes sure files may move: the game is closed and no earlier install is left halfway.
-func (c *Client) ready() error {
-	if err := c.closed(); err != nil {
-		return err
-	}
-	_, err := c.Recover()
-	return err
 }
 
 func (c *Client) closed() error {
@@ -304,7 +302,7 @@ func (c *Client) save(r record) error {
 
 // records returns every install, oldest first.
 func (c *Client) records() ([]record, error) {
-	entries, err := os.ReadDir(filepath.Join(c.data(), "backups"))
+	entries, err := os.ReadDir(c.Backups())
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil, nil
 	}
@@ -345,10 +343,10 @@ func (c *Client) last() (record, error) {
 
 func (c *Client) prune() error {
 	records, err := c.records()
-	if err != nil || len(records) <= keepBackups {
+	if err != nil || len(records) <= KeepBackups {
 		return err
 	}
-	for _, r := range records[:len(records)-keepBackups] {
+	for _, r := range records[:len(records)-KeepBackups] {
 		if err := os.RemoveAll(c.backup(r.ID)); err != nil {
 			return err
 		}
