@@ -13,6 +13,12 @@ import (
 	"github.com/houko/packsmith/locales"
 )
 
+// The pages beside the packs. Pack ids hold no slash, so these never meet one.
+const (
+	pageInstalled = "/installed"
+	pageHistory   = "/history"
+)
+
 // deps are what the app reaches outside itself, which tests replace.
 type deps struct {
 	catalog  catalog.Catalog
@@ -35,7 +41,9 @@ type model struct {
 	dir       *core.Persisted[string]
 	game      *core.Signal[*client.Client]
 	state     *core.Signal[client.State]
-	canUndo   *core.Signal[bool]
+	others    *core.Signal[[]client.Folder]
+	history   *core.Signal[[]client.Entry]
+	page      *core.Signal[string] // A pack's id, or one of the pages below.
 	latest    *core.Signal[map[string]source.Release]
 	job       *core.Signal[job]
 	err       *core.Signal[error] // What stopped the last job.
@@ -51,7 +59,9 @@ func newModel(cx *core.Scope, d deps) *model {
 		dir:       core.NewPersisted(cx, "game.dir", "", core.PersistOptions{}),
 		game:      core.NewSignal[*client.Client](cx, nil),
 		state:     core.NewSignalFunc(cx, client.State{}, nil),
-		canUndo:   core.NewSignal(cx, false),
+		others:    core.NewSignalFunc[[]client.Folder](cx, nil, nil),
+		history:   core.NewSignalFunc[[]client.Entry](cx, nil, nil),
+		page:      core.NewSignal(cx, d.catalog.Packs[0].ID),
 		latest:    core.NewSignalFunc[map[string]source.Release](cx, nil, nil),
 		job:       core.NewSignal(cx, job{}),
 		err:       core.NewSignalFunc[error](cx, nil, nil),
@@ -64,6 +74,10 @@ func newModel(cx *core.Scope, d deps) *model {
 	}
 	if err == nil {
 		m.open(c)
+		// Start on the pack in use.
+		if s, err := c.State(); err == nil && s.Pack != "" {
+			m.page.Set(s.Pack)
+		}
 	}
 	m.check()
 	return m
@@ -158,12 +172,14 @@ func (m *model) run(j job, work func(context.Context) error) {
 			err = nil
 		}
 		state, stateErr := c.State()
-		canUndo, undoErr := c.CanUndo()
-		err = errors.Join(err, stateErr, undoErr)
+		others, othersErr := c.Others()
+		history, historyErr := c.History()
+		err = errors.Join(err, stateErr, othersErr, historyErr)
 		m.cx.Post(func() {
 			m.job.Set(job{})
 			m.state.Set(state)
-			m.canUndo.Set(canUndo)
+			m.others.Set(others)
+			m.history.Set(history)
 			m.err.Set(err)
 		})
 	}()

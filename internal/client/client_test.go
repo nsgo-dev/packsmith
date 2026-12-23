@@ -244,3 +244,26 @@ func TestOpenRejectsOtherFlavors(t *testing.T) {
 		t.Fatalf("got %v, want ErrNotForever", err)
 	}
 }
+
+func TestOthersAndHistory(t *testing.T) {
+	c := newClient(t)
+	write(t, filepath.Join(c.addons(), "ElvUI", "ElvUI.toc"), "## Interface: 16001\r\n## Title: |cff1784d1ElvUI|r\r\n## Version: 16.01\r\n")
+	write(t, filepath.Join(c.addons(), "ElvUI_Options", "ElvUI_Options.toc"), "## Title: Options\n")
+	write(t, filepath.Join(c.addons(), "notes.txt"), "not an addon")
+	for _, pack := range []string{"one", "two"} {
+		if err := c.Install(pack, []Item{addon(t, "a", "Alpha", "1")}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	others, err := c.Others()
+	if want := (Folder{Name: "ElvUI", Title: "ElvUI", Version: "16.01"}); err != nil || len(others) != 1 || others[0] != want {
+		t.Fatalf("got %+v, %v", others, err)
+	}
+	if err := c.Undo(false); err != nil {
+		t.Fatal(err)
+	}
+	h, err := c.History()
+	if err != nil || len(h) != 2 || h[0].Pack != "two" || !h[0].Undone || h[1].Pack != "one" || h[1].Undone {
+		t.Fatalf("got %+v, %v", h, err)
+	}
+}

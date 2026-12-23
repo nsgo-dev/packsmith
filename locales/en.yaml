@@ -1,17 +1,39 @@
 file: File
 edit: Edit
 window: Window
+packs: Packs
+manage: Manage
+installedAddons: Installed Addons
+history: History
+game: "WoW: Forever"
 gameMissing: World of Warcraft Forever was not found
 chooseFolder: Choose Folder…
-changeFolder: Change…
+changeFolder: Change game folder
+toggleSidebar: Toggle Sidebar
+resizeSidebar: Resize Sidebar
+checkUpdates: Check for Updates
+packInfo: "{count, plural, one {# addon} other {# addons}} · {size}"
+packCount: "{count, plural, one {# addon} other {# addons}}"
+columnAddon: Addon
+columnInstalled: Installed
+columnLatest: Latest
+columnSize: Size
+columnVersion: Version
+openPage: Open {name} on GitHub
 install: Install
 update: Update
-switchPack: Switch to This
-upToDate: Up to date
+switchPack: Switch to This Pack
+upToDate: Up to Date
 downloading: Downloading {percent}%
 installing: Installing…
 cancel: Cancel
-undo: Undo Last Install…
+fromPack: From Packsmith
+others: Other Addons
+noAddons: No addons installed
+noHistory: No installs yet
+installTime: "{at, date, medium} {at, time, short}"
+undone: Undone
+undo: Undo…
 undoTitle: Undo the last install?
 undoBody: Your addons go back to how they were before it. Settings can go back too, losing changes made in the game since then.
 undoAddons: Addons Only

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -35,11 +36,11 @@ func (s *fakeSource) Latest(_ context.Context, repo string) (source.Release, err
 	if s.fail.Load() {
 		return source.Release{}, source.ErrRateLimited
 	}
-	return source.Release{Version: s.version.Load().(string), URL: repo, Size: 100}, nil
+	return source.Release{Version: s.version.Load().(string), URL: repo, Size: int64(len(repo)) * 1_400_000}, nil
 }
 
 func (s *fakeSource) Download(ctx context.Context, r source.Release, dir string, progress func(int64)) (string, error) {
-	progress(50)
+	progress(r.Size / 2)
 	if s.hold != nil {
 		select {
 		case <-s.hold:
@@ -47,7 +48,7 @@ func (s *fakeSource) Download(ctx context.Context, r source.Release, dir string,
 			return "", ctx.Err()
 		}
 	}
-	progress(100)
+	progress(r.Size)
 	_, name, _ := strings.Cut(r.URL, "/")
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return "", err
@@ -86,7 +87,7 @@ func start(t *testing.T, src *fakeSource, game, locale string) *nsgotest.App {
 		t.Fatal(err)
 	}
 	d := deps{catalog: cat, source: src, cache: t.TempDir(), discover: func() (*client.Client, error) { return client.Open(game) }}
-	return nsgotest.StartApp(t, App(d), nsgotest.Size(960, 640),
+	return nsgotest.StartApp(t, App(d), nsgotest.Size(940, 600),
 		nsgotest.Environment(core.Environment{OS: core.OSMacOS, Idiom: core.IdiomDesktop, Locale: locale}))
 }
 
@@ -109,44 +110,63 @@ func waitText(t *testing.T, app *nsgotest.App, id, want string) {
 }
 
 func TestInstallSwitchUndo(t *testing.T) {
-	game, src := newGame(t), newSource("v12.22.0")
-	app := start(t, src, game, "zh-Hans")
+	game := newGame(t)
+	own := filepath.Join(game, "Interface", "AddOns", "TomTom")
+	if err := errors.Join(os.MkdirAll(own, 0o755), os.WriteFile(filepath.Join(own, "TomTom.toc"), []byte("## Interface: 16001\n## Title: TomTom\n## Version: 4.4.0\n"), 0o644)); err != nil {
+		t.Fatal(err)
+	}
+	app := start(t, newSource("v12.22.0"), game, "zh-Hans")
 	waitText(t, app, "install-light", "安装")
 	app.Screenshot("start")
 	app.Press("id:install-light")
-	app.WaitFor("id:current-light", wait)
-	if got := installed(t, game); got != "Bartender4 Plater-Nameplates Questie" {
+	waitText(t, app, "install-light", "已是最新")
+	if got := installed(t, game); got != "Bartender4 Plater-Nameplates Questie TomTom" {
 		t.Fatalf("installed %q", got)
 	}
+	app.Press("id:nav-installed")
+	app.WaitFor("text:TomTom", wait)
 	app.Screenshot("installed")
+
+	app.Press("id:nav-full")
+	waitText(t, app, "install-full", "换成这套")
 	app.Press("id:install-full")
-	app.WaitFor("id:current-full", wait)
-	waitText(t, app, "install-light", "换成这个")
-	if got := installed(t, game); got != "BigWigs EllesmereUI Questie" {
+	waitText(t, app, "install-full", "已是最新")
+	if got := installed(t, game); got != "BigWigs EllesmereUI Questie TomTom" {
 		t.Fatalf("switched to %q", got)
 	}
+	app.Screenshot("current")
+
+	app.Press("id:nav-history")
 	app.Press("id:undo")
 	app.WaitFor("id:undo-addons", wait)
 	app.Advance(time.Second)
 	app.Screenshot("undo")
 	app.Press("id:undo-addons")
-	app.WaitFor("id:current-light", wait)
-	if got := installed(t, game); got != "Bartender4 Plater-Nameplates Questie" {
+	app.WaitFor("text:已撤销", wait)
+	app.Advance(time.Second)
+	app.Screenshot("history")
+	if got := installed(t, game); got != "Bartender4 Plater-Nameplates Questie TomTom" {
 		t.Fatalf("undone to %q", got)
 	}
+	app.Press("id:nav-light")
+	waitText(t, app, "install-light", "已是最新")
 }
 
 func TestUpdate(t *testing.T) {
 	game := newGame(t)
 	app := start(t, newSource("v1"), game, "en-US")
 	waitText(t, app, "install-light", "Install")
-	app.Press("id:install-light")
-	app.WaitFor("id:current-light", wait)
+	app.Press("id:nav-full")
+	waitText(t, app, "install-full", "Install")
+	app.Press("id:install-full")
+	waitText(t, app, "install-full", "Up to Date")
 
+	// The next launch opens on the pack in use.
 	app = start(t, newSource("v2"), game, "en-US")
-	waitText(t, app, "install-light", "Update")
-	app.Press("id:install-light")
-	app.WaitFor("id:current-light", wait)
+	waitText(t, app, "install-full", "Update")
+	app.Screenshot("update")
+	app.Press("id:install-full")
+	waitText(t, app, "install-full", "Up to Date")
 }
 
 func TestCancelDownload(t *testing.T) {
@@ -155,7 +175,7 @@ func TestCancelDownload(t *testing.T) {
 	app := start(t, src, game, "en-US")
 	waitText(t, app, "install-light", "Install")
 	app.Press("id:install-light")
-	app.WaitFor("text:Downloading 50%", wait)
+	app.WaitFor("text:/^Downloading (49|50)%$/", wait)
 	app.Screenshot("downloading")
 	app.Press("id:cancel")
 	waitText(t, app, "install-light", "Install")
@@ -164,6 +184,14 @@ func TestCancelDownload(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(game, "Interface")); !errors.Is(err, os.ErrNotExist) {
 		t.Fatalf("a cancel touched the game: %v", err)
+	}
+}
+
+func TestEmptyPages(t *testing.T) {
+	app := start(t, newSource("v1"), newGame(t), "en-US")
+	for _, page := range []struct{ nav, text string }{{"nav-installed", "No addons installed"}, {"nav-history", "No installs yet"}} {
+		app.Press("id:" + page.nav)
+		app.WaitFor("text:"+page.text, wait)
 	}
 }
 
@@ -192,9 +220,9 @@ func TestChooseFolder(t *testing.T) {
 	app.Screenshot("missing")
 	pick = game
 	app.Press("id:choose")
-	app.WaitFor("id:dir", wait)
-	if got := app.Find("id:dir").Text; got != game {
-		t.Fatalf("opened %q, want %q", got, game)
+	app.WaitFor("id:change", wait)
+	if texts := app.Texts(); !slices.Contains(texts, game) {
+		t.Fatalf("shows %q, want the folder %s", texts, game)
 	}
 }
 

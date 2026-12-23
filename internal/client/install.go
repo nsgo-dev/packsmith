@@ -176,15 +176,6 @@ func (c *Client) Install(pack string, items []Item) (err error) {
 	return nil
 }
 
-// CanUndo reports whether an install is left to undo.
-func (c *Client) CanUndo() (bool, error) {
-	_, err := c.last()
-	if errors.Is(err, ErrNothingToUndo) {
-		return false, nil
-	}
-	return err == nil, err
-}
-
 // Undo puts back the addons from before the last install, and the game's settings from then with restoreSettings.
 func (c *Client) Undo(restoreSettings bool) error {
 	if err := c.ready(); err != nil {

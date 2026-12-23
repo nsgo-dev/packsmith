@@ -7,8 +7,6 @@ single_instance: strict
 icon:
   png: assets/Icon.png
 
-appearance: dark
-
 dev:
   target: native
   hot_reload: true

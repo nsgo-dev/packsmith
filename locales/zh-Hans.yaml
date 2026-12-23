@@ -1,17 +1,39 @@
 file: 文件
 edit: 编辑
 window: 窗口
+packs: 整合包
+manage: 管理
+installedAddons: 已安装插件
+history: 安装记录
+game: 魔兽世界：无限
 gameMissing: 没有找到《魔兽世界：无限》
 chooseFolder: 选择文件夹…
-changeFolder: 更改…
+changeFolder: 更改游戏文件夹
+toggleSidebar: 显示或隐藏边栏
+resizeSidebar: 调整边栏宽度
+checkUpdates: 检查更新
+packInfo: "{count, plural, other {# 个插件}} · {size}"
+packCount: "{count, plural, other {# 个插件}}"
+columnAddon: 插件
+columnInstalled: 已装版本
+columnLatest: 最新版本
+columnSize: 大小
+columnVersion: 版本
+openPage: 在 GitHub 上打开 {name}
 install: 安装
 update: 更新
-switchPack: 换成这个
+switchPack: 换成这套
 upToDate: 已是最新
 downloading: 正在下载 {percent}%
 installing: 正在安装…
 cancel: 取消
-undo: 撤销上次安装…
+fromPack: 由 Packsmith 安装
+others: 其他插件
+noAddons: 还没有安装插件
+noHistory: 还没有安装记录
+installTime: "{at, date, medium} {at, time, short}"
+undone: 已撤销
+undo: 撤销…
 undoTitle: 撤销上次安装？
 undoBody: 插件会恢复到安装之前的样子。界面设置也可以一起恢复，但之后在游戏里改过的设置会丢失。
 undoAddons: 只恢复插件
