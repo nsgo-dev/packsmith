@@ -42,7 +42,7 @@ func TestLivePacks(t *testing.T) {
 			start := time.Now()
 			queries := map[string]source.Query{}
 			for _, a := range cat.AddonsOf(p) {
-				queries[a.ID] = source.Query{Repo: a.GitHub, Asset: a.Asset}
+				queries[a.ID] = source.Query{Repo: a.GitHub, Asset: a.Asset, Tukui: a.Tukui}
 			}
 			gh := source.Any{GitHub: source.GitHub{HTTP: network.New(network.Config{})}}
 			var wants []Want

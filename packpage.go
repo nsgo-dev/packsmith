@@ -131,7 +131,7 @@ func (m *model) packAction(cx *core.Scope, p pack) core.Node {
 		if active := m.state.Get().ActivePack; active != "" && active != p.id {
 			text = locales.SwitchPack(cx)
 		}
-		return hero(ui.Button{TestID: "pack-" + p.id, Text: text, Icon: lucide.Download, Style: core.Style{MinWidth: core.Pt(96)}, Busy: busy, Disabled: func() bool { return m.game.Get() == nil }, OnPress: func() { m.requestPack(p) }})
+		return hero(ui.Button{TestID: "pack-" + p.id, Text: text, Icon: lucide.Download, Style: core.Style{MinWidth: core.Pt(96)}, Busy: busy, Disabled: func() bool { return m.game.Get() == nil || m.busy() && !busy() }, OnPress: func() { m.requestPack(p) }})
 	})
 }
 

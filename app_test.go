@@ -216,6 +216,7 @@ func installPack(t *testing.T, app *nsgotest.App, id string) {
 	t.Helper()
 	visit(app, id)
 	app.WaitFor("id:pack-"+id, wait)
+	app.WaitUntil(wait, func() bool { return app.Enabled("id:pack-" + id) })
 	app.Press("id:pack-" + id)
 	app.WaitFor("id:current-"+id, wait)
 }

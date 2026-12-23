@@ -34,6 +34,7 @@ func TestPacks(t *testing.T) {
 	}
 	visit(app, "full")
 	app.WaitFor("id:pack-full", wait)
+	app.WaitUntil(wait, func() bool { return app.Enabled("id:pack-full") })
 	app.Press("id:pack-full")
 	app.WaitFor("id:switch", wait)
 	settle(app)
@@ -285,6 +286,7 @@ func TestOneFails(t *testing.T) {
 	app := start(t, src, game, "zh-Hans")
 	visit(app, "light")
 	app.WaitFor("id:pack-light", wait)
+	app.WaitUntil(wait, func() bool { return app.Enabled("id:pack-light") })
 	app.Press("id:pack-light")
 	app.WaitUntil(wait, func() bool { return on(t, game) == "plater questie" })
 	app.WaitForGone("id:progress-questie", wait)
@@ -304,6 +306,7 @@ func TestCancelDownload(t *testing.T) {
 	app := start(t, src, game, "en-US")
 	visit(app, "light")
 	app.WaitFor("id:pack-light", wait)
+	app.WaitUntil(wait, func() bool { return app.Enabled("id:pack-light") })
 	app.Press("id:pack-light")
 	app.WaitUntil(wait, func() bool { return app.Exists("label:Downloading 50%") })
 	settle(app)
@@ -500,6 +503,7 @@ func TestOwnPack(t *testing.T) {
 	app.Press("id:save-pack")
 	app.WaitFor("text:安装整套", wait)
 	settle(app)
+	app.WaitUntil(wait, func() bool { return app.Enabled("text:安装整套") })
 	app.Press("text:安装整套")
 	app.WaitUntil(wait, func() bool { return on(t, game) == "bartender4 plater questie" })
 }
@@ -676,4 +680,28 @@ func TestDark(t *testing.T) {
 	app.WaitFor("id:notes", wait)
 	settle(app)
 	app.Screenshot("dark")
+}
+
+// TestElvUI switches to the ElvUI pack, which turns off what does the same jobs, also what is not of a pack.
+func TestElvUI(t *testing.T) {
+	game := newGame(t)
+	app := start(t, newSource("v1"), game, "zh-Hans")
+	installPack(t, app, "light")
+	visit(app, "browse")
+	fill(app, "id:search", "betterbags")
+	app.WaitFor("id:install-betterbags", wait)
+	app.WaitUntil(wait, func() bool { return app.Enabled("id:install-betterbags") })
+	app.Press("id:install-betterbags")
+	app.WaitUntil(wait, func() bool { return strings.Contains(on(t, game), "betterbags") })
+	visit(app, "elvui-pack")
+	app.WaitFor("id:pack-elvui-pack", wait)
+	app.WaitUntil(wait, func() bool { return app.Enabled("id:pack-elvui-pack") })
+	app.Press("id:pack-elvui-pack")
+	app.WaitFor("id:switch", wait)
+	settle(app)
+	app.Press("id:switch")
+	app.WaitFor("id:current-elvui-pack", wait)
+	if got := on(t, game); got != "bigwigs elvui littlewigs questie" {
+		t.Fatalf("switched to %q", got)
+	}
 }
