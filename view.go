@@ -3,6 +3,7 @@ package main
 import (
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/nsgo-dev/nsgo/base"
 	"github.com/nsgo-dev/nsgo/core"
@@ -22,6 +23,7 @@ func language(cx *core.Scope) string {
 }
 
 func (m *model) view(cx *core.Scope) core.Node {
+	cx.SetTheme(theme(neutral))
 	return ui.PlainShell{Title: "Packsmith", Content: []core.Node{
 		core.Show{When: func() bool { return m.game.Get() != nil }, Then: m.main, Else: m.missing},
 	}}
@@ -29,9 +31,13 @@ func (m *model) view(cx *core.Scope) core.Node {
 
 // missing asks where the game is.
 func (m *model) missing(cx *core.Scope) core.Node {
-	return core.View{Style: core.Style{FlexGrow: 1, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, Gap: 16, Padding: core.All(24)}, Children: []core.Node{
-		core.Text{TestID: "missing", ContentFunc: func() string { return locales.GameMissing(cx) }, Style: ui.TypeTitle},
-		ui.Button{TestID: "choose", TextFunc: func() string { return locales.ChooseFolder(cx) }, OnPress: m.choose},
+	colors := ui.ColorsOf(cx)
+	return core.View{Style: core.Style{FlexGrow: 1, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, Gap: 20, Padding: core.All(24)}, Children: []core.Node{
+		core.View{Style: core.Style{Width: core.Pt(72), Height: core.Pt(72), CornerRadius: 20, BorderCurve: core.BorderCurveContinuous, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, BorderWidth: 1},
+			StyleFunc: func() core.Style { return core.Style{Background: colors.Surface(), BorderColor: colors.Border()} },
+			Children:  []core.Node{core.Icon{SVG: lucide.FolderOpen(), Style: core.Style{Width: core.Pt(30), Height: core.Pt(30)}, StyleFunc: ui.Colored(colors.Muted)}}},
+		core.Text{TestID: "missing", ContentFunc: func() string { return locales.GameMissing(cx) }, Style: ui.TypeHeading},
+		ui.Button{TestID: "choose", Size: ui.SizeLarge, TextFunc: func() string { return locales.ChooseFolder(cx) }, OnPress: m.choose},
 		m.notice(cx),
 	}}
 }
@@ -42,64 +48,104 @@ func (m *model) main(cx *core.Scope) core.Node {
 	busy := func() bool { return m.job.Get().active }
 	var cards []core.Node
 	for _, p := range m.catalog.Packs {
-		cards = append(cards, m.card(cx, p))
+		cards = append(cards, packCard{m, p})
 	}
 	return core.Scroll{Style: ui.FillRest, Children: []core.Node{
-		core.View{Style: core.Style{Padding: core.All(24), Gap: 16}, Children: []core.Node{
-			hstack(core.Style{Gap: 8},
+		core.View{Style: core.Style{Padding: core.Edges{Top: 8, Left: 28, Right: 28, Bottom: 20}, Gap: 16}, Children: []core.Node{
+			core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignStretch, Gap: 20}, Children: cards},
+			m.notice(cx),
+			hstack(core.Style{Gap: 8, MinHeight: core.Pt(32)},
+				core.Icon{SVG: lucide.Folder(), Style: core.Style{Width: core.Pt(14), Height: core.Pt(14)}, StyleFunc: ui.Colored(colors.Faint)},
 				core.Text{TestID: "dir", ContentFunc: func() string {
 					if c := m.game.Get(); c != nil {
 						return c.Dir
 					}
 					return ""
-				}, MaxLines: 1, Style: ui.TypeCaption.Merge(core.Style{FlexGrow: 1}), StyleFunc: ui.Colored(colors.Muted)},
-				ui.Button{TestID: "change", TextFunc: func() string { return locales.ChangeFolder(cx) }, Variant: ui.ButtonGhost, Disabled: busy, OnPress: m.choose},
+				}, MaxLines: 1, Style: ui.TypeCaption.Merge(core.Style{FlexShrink: core.Shrink(1)}), StyleFunc: ui.Colored(colors.Muted)},
+				ui.Button{TestID: "change", TextFunc: func() string { return locales.ChangeFolder(cx) }, Variant: ui.ButtonGhost, Size: ui.SizeSmall, Disabled: busy, OnPress: m.choose},
+				core.View{Style: core.Style{FlexGrow: 1}},
+				core.Show{When: m.canUndo.Get, Then: func(cx *core.Scope) core.Node {
+					return ui.Button{TestID: "undo", TextFunc: func() string { return locales.Undo(cx) }, Icon: lucide.Undo2, Variant: ui.ButtonGhost, Size: ui.SizeSmall,
+						Disabled: busy, OnPress: func() { confirm.Set(true) }}
+				}},
 			),
-			core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignStretch, Gap: 16}, Children: cards},
-			m.notice(cx),
-			core.Show{When: m.canUndo.Get, Then: func(cx *core.Scope) core.Node {
-				return ui.Button{TestID: "undo", TextFunc: func() string { return locales.Undo(cx) }, Icon: lucide.Undo2, Variant: ui.ButtonGhost,
-					Style: core.Style{AlignSelf: core.AlignStart}, Disabled: busy, OnPress: func() { confirm.Set(true) }}
-			}},
 			m.undoDialog(cx, confirm),
 		}},
 	}}
 }
 
-// card is a pack: its addons with their newest versions, and what can be done with it.
-func (m *model) card(cx *core.Scope, p catalog.Pack) core.Node {
+// packCard is a pack: a picture of the interface it makes, its addons with their newest versions, and what can be done with it. It shows in the pack's own color.
+type packCard struct {
+	*model
+	pack catalog.Pack
+}
+
+// Render implements core.Node.
+func (c packCard) Render(cx *core.Scope) core.Node {
+	m, p, tint := c.model, c.pack, tintOf(c.pack)
+	cx.SetTheme(theme(tint))
 	colors := ui.ColorsOf(cx)
-	mine := func() bool { return m.job.Get().pack == p.ID }
-	rows := []core.Node{core.Text{ContentFunc: func() string { return p.Name.In(language(cx)) }, Role: core.RoleHeader, Style: ui.TypeTitle}}
-	for _, a := range m.catalog.AddonsOf(p) {
-		rows = append(rows, vstack(core.Style{},
-			hstack(core.Style{Gap: 8},
-				core.Text{Content: a.Name, Style: ui.TypeLabel.Merge(core.Style{FlexGrow: 1})},
-				core.Text{ContentFunc: func() string { return shortVersion(m.latest.Get()[a.ID].Version) }, MaxLines: 1, Style: ui.TypeCaption, StyleFunc: ui.Colored(colors.Faint)},
-			),
-			core.Text{ContentFunc: func() string { return a.Summary.In(language(cx)) }, Style: ui.TypeCaption, StyleFunc: ui.Colored(colors.Muted)},
-		))
+	mine := func() bool { s := m.status(p); return s == current || s == outdated }
+	addons := m.catalog.AddonsOf(p)
+	body := []core.Node{core.Text{ContentFunc: func() string { return p.Name.In(language(cx)) }, Role: core.RoleHeader, Style: core.Style{FontSize: 22, LineHeight: 28, FontWeight: ui.Semibold}}}
+	for _, a := range addons {
+		body = append(body, m.addonRow(cx, a, tint))
 	}
-	rows = append(rows, core.View{Style: core.Style{FlexGrow: 1}}, core.Show{When: mine,
-		Then: func(cx *core.Scope) core.Node { return m.progress(cx) },
-		Else: func(cx *core.Scope) core.Node {
-			return ui.Button{TestID: "install-" + p.ID, Style: core.Style{Width: core.Pct(100)}, OnPress: func() { m.install(p) },
-				Disabled: func() bool { return m.job.Get().active || m.latest.Get() == nil || m.status(p) == current },
-				TextFunc: func() string {
-					switch m.status(p) {
-					case outdated:
-						return locales.Update(cx)
-					case current:
-						return locales.UpToDate(cx)
-					case other:
-						return locales.SwitchPack(cx)
-					}
-					return locales.Install(cx)
-				}}
+	body = append(body, core.View{Style: core.Style{FlexGrow: 1}}, core.View{Style: core.Style{MinHeight: core.Pt(44), JustifyContent: core.JustifyCenter}, Children: []core.Node{
+		core.Show{When: func() bool { return m.job.Get().pack == p.ID }, Then: m.progress, Else: func(cx *core.Scope) core.Node {
+			return core.Show{When: func() bool { return m.status(p) == current }, Then: func(cx *core.Scope) core.Node { return m.upToDate(cx, p) },
+				Else: func(cx *core.Scope) core.Node { return m.installButton(cx, p) }}
+		}},
+	}})
+	return core.View{TestID: "pack-" + p.ID, Style: core.Style{FlexGrow: 1, FlexBasis: core.Pt(0), CornerRadius: 18, BorderCurve: core.BorderCurveContinuous, BorderWidth: 1, Overflow: core.Hidden,
+		Transition: core.Transition{Duration: 200 * time.Millisecond, Easing: core.EaseOut}},
+		StyleFunc: func() core.Style {
+			if mine() {
+				return core.Style{Background: colors.Surface(), BorderColor: tint.Faded(0.7)}
+			}
+			return core.Style{Background: colors.Surface(), BorderColor: colors.Border()}
 		},
-	})
-	return core.View{TestID: "pack-" + p.ID, Style: core.Style{FlexGrow: 1, FlexBasis: core.Pt(0), Padding: core.All(16), Gap: 12, CornerRadius: 12, BorderWidth: 1},
-		StyleFunc: func() core.Style { return core.Style{Background: colors.Surface(), BorderColor: colors.Border()} }, Children: rows}
+		Children: []core.Node{
+			scene(tint, addons),
+			core.View{Style: core.Style{FlexGrow: 1, Padding: core.All(20), Gap: 14}, Children: body},
+		}}
+}
+
+func (m *model) installButton(cx *core.Scope, p catalog.Pack) core.Node {
+	return ui.Button{TestID: "install-" + p.ID, Size: ui.SizeLarge, Style: core.Style{Width: core.Pct(100), Height: core.Pt(42)}, OnPress: func() { m.install(p) },
+		Variant:  ui.ButtonPrimary,
+		Disabled: func() bool { return m.job.Get().active || m.latest.Get() == nil },
+		TextFunc: func() string {
+			switch m.status(p) {
+			case outdated:
+				return locales.Update(cx)
+			case other:
+				return locales.SwitchPack(cx)
+			}
+			return locales.Install(cx)
+		}}
+}
+
+// upToDate takes the button's place when there is nothing to do.
+func (m *model) upToDate(cx *core.Scope, p catalog.Pack) core.Node {
+	colors := ui.ColorsOf(cx)
+	return core.View{TestID: "current-" + p.ID, Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, Gap: 8}, Children: []core.Node{
+		core.Icon{SVG: lucide.CircleCheck(), Style: core.Style{Width: core.Pt(18), Height: core.Pt(18)}, StyleFunc: ui.Colored(colors.Accent)},
+		core.Text{ContentFunc: func() string { return locales.UpToDate(cx) }, Style: ui.TypeTitle, StyleFunc: ui.Colored(colors.Accent)},
+	}}
+}
+
+func (m *model) addonRow(cx *core.Scope, a catalog.Addon, tint core.Color) core.Node {
+	colors := ui.ColorsOf(cx)
+	return hstack(core.Style{Gap: 12},
+		core.View{Style: core.Style{Width: core.Pt(36), Height: core.Pt(36), CornerRadius: 10, BorderCurve: core.BorderCurveContinuous, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, Background: tint.Faded(0.14)},
+			Children: []core.Node{core.Icon{SVG: elementIcon(a.Shows[0]), Style: core.Style{Width: core.Pt(18), Height: core.Pt(18), Color: tint}}}},
+		vstack(core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), Gap: 1},
+			core.Text{Content: a.Name, Style: core.Style{FontSize: 14, LineHeight: 19, FontWeight: ui.Medium}},
+			core.Text{ContentFunc: func() string { return a.Summary.In(language(cx)) }, MaxLines: 1, Style: ui.TypeCaption, StyleFunc: ui.Colored(colors.Muted)},
+		),
+		core.Text{ContentFunc: func() string { return shortVersion(m.latest.Get()[a.ID].Version) }, MaxLines: 1, Style: ui.TypeCaption.Merge(core.Style{FontVariant: core.FontTabularNums}), StyleFunc: ui.Colored(colors.Faint)},
+	)
 }
 
 func (m *model) progress(cx *core.Scope) core.Node {
@@ -112,7 +158,7 @@ func (m *model) progress(cx *core.Scope) core.Node {
 	return hstack(core.Style{Gap: 12, MinHeight: core.Pt(32)},
 		vstack(core.Style{FlexGrow: 1, Gap: 6},
 			core.Text{TestID: "progress", ContentFunc: label, Style: ui.TypeCaption},
-			ui.Progress{LabelFunc: label, Value: func() float32 { return float32(m.job.Get().share * 100) }},
+			ui.Progress{TestID: "bar", LabelFunc: label, Value: func() float32 { return float32(m.job.Get().share * 100) }},
 		),
 		// Moving the folders takes a moment and must not stop halfway, so only the download can be cancelled.
 		core.Show{When: func() bool { return m.job.Get().share < 1 }, Then: func(cx *core.Scope) core.Node {

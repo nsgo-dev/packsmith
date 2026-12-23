@@ -1,3 +1,5 @@
+//go:generate go run ./cmd/genicon
+
 // Command packsmith installs World of Warcraft: Forever addon packs straight from their authors' releases, and undoes it.
 package main
 
@@ -20,7 +22,7 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	nsgo.Run(App(deps{catalog: cat, source: source.GitHub{}, discover: client.Discover}), nsgo.WindowSize(720, 480))
+	nsgo.Run(App(deps{catalog: cat, source: source.GitHub{}, discover: client.Discover}), nsgo.WindowSize(960, 640))
 }
 
 // App is the app over d: its menu and main window.
@@ -29,6 +31,7 @@ func App(d deps) func(*core.Scope) {
 		if d.cache == "" {
 			d.cache = filepath.Join(app.CacheDir(), "downloads")
 		}
+		app.SetAppearance(core.AppearanceDark)
 		app.Effect(func() { desktop.SetApplicationMenu(app, menu(app)) })
 		nsgo.SetMainView(app, func(cx *core.Scope) core.Node { return newModel(cx, d).view(cx) })
 	}

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2C3A52"/><stop offset="1" stop-color="#0D1118"/></linearGradient>
+    <linearGradient id="ember" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFC27A"/><stop offset="1" stop-color="#E8872B"/></linearGradient>
+    <linearGradient id="jade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#63E2C1"/><stop offset="1" stop-color="#27A585"/></linearGradient>
+  </defs>
+  <rect x="100" y="100" width="824" height="824" rx="186" fill="url(#tile)"/>
+  <rect x="264" y="264" width="232" height="232" rx="56" fill="url(#ember)"/>
+  <rect x="528" y="264" width="232" height="232" rx="56" fill="#41506A"/>
+  <rect x="264" y="528" width="232" height="232" rx="56" fill="#41506A"/>
+  <rect x="528" y="528" width="232" height="232" rx="56" fill="url(#jade)"/>
+</svg>

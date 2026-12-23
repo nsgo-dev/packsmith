@@ -4,6 +4,11 @@ version: 0.1.0
 # Two copies must never move the same addon folders.
 single_instance: strict
 
+icon:
+  png: assets/Icon.png
+
+appearance: dark
+
 dev:
   target: native
   hot_reload: true

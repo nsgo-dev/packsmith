@@ -86,7 +86,7 @@ func start(t *testing.T, src *fakeSource, game, locale string) *nsgotest.App {
 		t.Fatal(err)
 	}
 	d := deps{catalog: cat, source: src, cache: t.TempDir(), discover: func() (*client.Client, error) { return client.Open(game) }}
-	return nsgotest.StartApp(t, App(d), nsgotest.Size(720, 480),
+	return nsgotest.StartApp(t, App(d), nsgotest.Size(960, 640),
 		nsgotest.Environment(core.Environment{OS: core.OSMacOS, Idiom: core.IdiomDesktop, Locale: locale}))
 }
 
@@ -109,26 +109,28 @@ func waitText(t *testing.T, app *nsgotest.App, id, want string) {
 }
 
 func TestInstallSwitchUndo(t *testing.T) {
-	game, src := newGame(t), newSource("v1")
+	game, src := newGame(t), newSource("v12.22.0")
 	app := start(t, src, game, "zh-Hans")
 	waitText(t, app, "install-light", "安装")
+	app.Screenshot("start")
 	app.Press("id:install-light")
-	waitText(t, app, "install-light", "已是最新")
+	app.WaitFor("id:current-light", wait)
 	if got := installed(t, game); got != "Bartender4 Plater-Nameplates Questie" {
 		t.Fatalf("installed %q", got)
 	}
 	app.Screenshot("installed")
 	app.Press("id:install-full")
-	waitText(t, app, "install-full", "已是最新")
+	app.WaitFor("id:current-full", wait)
 	waitText(t, app, "install-light", "换成这个")
 	if got := installed(t, game); got != "BigWigs EllesmereUI Questie" {
 		t.Fatalf("switched to %q", got)
 	}
 	app.Press("id:undo")
 	app.WaitFor("id:undo-addons", wait)
+	app.Advance(time.Second)
 	app.Screenshot("undo")
 	app.Press("id:undo-addons")
-	waitText(t, app, "install-light", "已是最新")
+	app.WaitFor("id:current-light", wait)
 	if got := installed(t, game); got != "Bartender4 Plater-Nameplates Questie" {
 		t.Fatalf("undone to %q", got)
 	}
@@ -139,12 +141,12 @@ func TestUpdate(t *testing.T) {
 	app := start(t, newSource("v1"), game, "en-US")
 	waitText(t, app, "install-light", "Install")
 	app.Press("id:install-light")
-	waitText(t, app, "install-light", "Up to date")
+	app.WaitFor("id:current-light", wait)
 
 	app = start(t, newSource("v2"), game, "en-US")
 	waitText(t, app, "install-light", "Update")
 	app.Press("id:install-light")
-	waitText(t, app, "install-light", "Up to date")
+	app.WaitFor("id:current-light", wait)
 }
 
 func TestCancelDownload(t *testing.T) {

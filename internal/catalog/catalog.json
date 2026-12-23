@@ -1,14 +1,14 @@
 {
   "schema": 1,
   "addons": [
-    {"id": "questie", "name": "Questie", "github": "Questie/Questie", "summary": {"en": "Quest markers and tracker", "zh-Hans": "任务标记与追踪"}},
-    {"id": "bartender4", "name": "Bartender4", "github": "Nevcairiel/Bartender4", "summary": {"en": "Action bars", "zh-Hans": "动作条"}},
-    {"id": "plater", "name": "Plater", "github": "Tercioo/Plater-Nameplates", "summary": {"en": "Nameplates", "zh-Hans": "姓名板"}},
-    {"id": "ellesmereui", "name": "EllesmereUI", "github": "EllesmereGaming/EllesmereUI", "summary": {"en": "Full interface suite", "zh-Hans": "整套界面"}},
-    {"id": "bigwigs", "name": "BigWigs", "github": "BigWigsMods/BigWigs", "summary": {"en": "Boss timers", "zh-Hans": "首领计时"}}
+    {"id": "questie", "name": "Questie", "github": "Questie/Questie", "shows": ["quests"], "summary": {"en": "Quest markers and tracker", "zh-Hans": "任务标记与追踪"}},
+    {"id": "bartender4", "name": "Bartender4", "github": "Nevcairiel/Bartender4", "shows": ["bars"], "summary": {"en": "Action bars", "zh-Hans": "动作条"}},
+    {"id": "plater", "name": "Plater", "github": "Tercioo/Plater-Nameplates", "shows": ["nameplates"], "summary": {"en": "Nameplates", "zh-Hans": "姓名板"}},
+    {"id": "ellesmereui", "name": "EllesmereUI", "github": "EllesmereGaming/EllesmereUI", "shows": ["frames", "bars", "nameplates", "minimap"], "summary": {"en": "Unit frames, action bars, nameplates, minimap", "zh-Hans": "头像框、动作条、姓名板、小地图"}},
+    {"id": "bigwigs", "name": "BigWigs", "github": "BigWigsMods/BigWigs", "shows": ["timers"], "summary": {"en": "Boss timers", "zh-Hans": "首领计时"}}
   ],
   "packs": [
-    {"id": "light", "name": {"en": "Light", "zh-Hans": "轻量"}, "addons": ["questie", "bartender4", "plater"]},
-    {"id": "full", "name": {"en": "Full interface", "zh-Hans": "全套界面"}, "addons": ["ellesmereui", "questie", "bigwigs"]}
+    {"id": "light", "name": {"en": "Light", "zh-Hans": "轻量"}, "tint": "#3CC8A4", "addons": ["questie", "bartender4", "plater"]},
+    {"id": "full", "name": {"en": "Full interface", "zh-Hans": "全套界面"}, "tint": "#F2A24B", "addons": ["ellesmereui", "questie", "bigwigs"]}
   ]
 }
