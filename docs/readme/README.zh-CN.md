@@ -10,6 +10,10 @@
 </p>
 
 <p align="center">
+  <a href="../../LICENSE"><img alt="License" src="https://img.shields.io/badge/license-Apache--2.0-blue"></a>
+</p>
+
+<p align="center">
   《魔兽世界：无限》的插件盒子，支持 macOS 和 Windows，用 <a href="https://github.com/nsgo-dev/nsgo">NSGo</a> 编写。选一个整合包，一次装好，不满意可以撤销。
 </p>
 
@@ -71,6 +75,6 @@ go test -tags live -run TestLivePacks ./internal/setup
 
 ## 许可证
 
-还没有选定许可证，目前保留所有权利。
+Packsmith 使用 [Apache License 2.0](../../LICENSE) 许可证。`internal/catalog/icons` 里的插件图标，以及整合包封面里的插件标志，归各自的所有者所有，不在该许可证范围内。
 
 Packsmith 是玩家自制的项目，与暴雪娱乐没有关联，也未获其认可。“魔兽世界”是 Blizzard Entertainment, Inc. 的商标。

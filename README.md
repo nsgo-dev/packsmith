@@ -10,6 +10,10 @@
 </p>
 
 <p align="center">
+  <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/license-Apache--2.0-blue"></a>
+</p>
+
+<p align="center">
   An addon manager for World of Warcraft Forever on macOS and Windows, built with <a href="https://github.com/nsgo-dev/nsgo">NSGo</a>. Pick a ready-made pack, install it in one step, and undo it if you change your mind.
 </p>
 
@@ -71,6 +75,6 @@ A new pack also needs a cover and a scene, each in light and dark. The sources a
 
 ## License
 
-No license has been chosen yet, so all rights are reserved for now.
+Packsmith is licensed under the [Apache License 2.0](LICENSE). The license does not cover the pictures of addons in `internal/catalog/icons`, or addon logos in the pack artwork, which belong to their owners.
 
 Packsmith is a fan project. It is not affiliated with or endorsed by Blizzard Entertainment. World of Warcraft is a trademark of Blizzard Entertainment, Inc.
