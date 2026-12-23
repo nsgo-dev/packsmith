@@ -197,6 +197,8 @@ func TestSearch(t *testing.T) {
 		{"totalRP3", "", "en", "total-rp-3"},
 		{"SkillUpForever", "", "zh-Hans", "skillup-forever"},
 		{"what’s training", "", "en", "whats-training"},
+		{"elvui", "", "zh-Hans", "elvui"},
+		{"cell", "", "zh-Hans", "cell"},
 		{"no such addon", "", "en", ""},
 	} {
 		got := ids(c.Search(tt.query, tt.category, tt.lang))
@@ -226,7 +228,7 @@ func TestSearchRanksNamesFirst(t *testing.T) {
 
 func TestSearchUnavailable(t *testing.T) {
 	c := mustBuiltin(t)
-	for query, want := range map[string]string{"weakauras": "WeakAuras", "weak  auras": "WeakAuras", "omnicc": "OmniCC", "elvui": "ElvUI", "details": "Details!", "bagnon": "Bagnon", "atlasloot": "AtlasLoot", "auctionator": "Auctionator", "TOMTOM": "TomTom", "tsm": "TradeSkillMaster", "kui": "Kui Nameplates", "伤害统计": "Details!"} {
+	for query, want := range map[string]string{"weakauras": "WeakAuras", "weak  auras": "WeakAuras", "omnicc": "OmniCC", "details": "Details!", "bagnon": "Bagnon", "atlasloot": "AtlasLoot", "auctionator": "Auctionator", "TOMTOM": "TomTom", "tsm": "TradeSkillMaster", "kui": "Kui Nameplates", "伤害统计": "Details!"} {
 		got := c.SearchUnavailable(query)
 		if len(got) == 0 || got[0].Name != want || len(got[0].Use) == 0 {
 			t.Errorf("%q: got %v, want %s with an alternative", query, got, want)

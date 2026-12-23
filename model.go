@@ -359,7 +359,7 @@ func (m *model) info(id string) catalog.Addon {
 
 func (m *model) queryOf(id string) source.Query {
 	a := m.info(id)
-	return source.Query{Repo: a.GitHub, Asset: a.Asset}
+	return source.Query{Repo: a.GitHub, Asset: a.Asset, Tukui: a.Tukui}
 }
 
 // update returns the newer release of an installed addon, if there is one to offer.
@@ -528,7 +528,10 @@ func (m *model) showAddon(id string) {
 		list, err := src.Releases(ctx, q)
 		m.cx.Post(func() {
 			if err != nil {
-				m.learn(map[string]setup.Found{id: withErr(m.found.GetUntracked()[id], err)})
+				// Without the older versions the newest one known can still be installed.
+				if m.found.GetUntracked()[id].Release.URL == "" {
+					m.learn(map[string]setup.Found{id: withErr(m.found.GetUntracked()[id], err)})
+				}
 				return
 			}
 			all := maps.Clone(m.versions.GetUntracked())

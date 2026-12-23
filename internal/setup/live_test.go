@@ -44,7 +44,7 @@ func TestLivePacks(t *testing.T) {
 			for _, a := range cat.AddonsOf(p) {
 				queries[a.ID] = source.Query{Repo: a.GitHub, Asset: a.Asset}
 			}
-			gh := source.GitHub{HTTP: network.New(network.Config{})}
+			gh := source.Any{GitHub: source.GitHub{HTTP: network.New(network.Config{})}}
 			var wants []Want
 			for id, f := range Check(ctx, gh, queries, index) {
 				if f.Err != nil {

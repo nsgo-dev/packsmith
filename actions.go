@@ -79,7 +79,7 @@ func (m *model) start(o order) {
 	unknown, wants := map[string]source.Query{}, map[string]setup.Want{}
 	known := m.found.GetUntracked()
 	for _, id := range fetch {
-		w := setup.Want{ID: id, Name: m.info(id).Name, Release: o.releases[id]}
+		w := setup.Want{ID: id, Name: m.info(id).Name, Query: m.queryOf(id), Release: o.releases[id]}
 		if o.pack != nil {
 			w.Packs = []string{o.pack.id}
 		}

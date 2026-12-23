@@ -35,7 +35,7 @@ func (f *fake) Latest(_ context.Context, q source.Query) (source.Release, error)
 }
 func (f *fake) Releases(context.Context, source.Query) ([]source.Release, error) { return nil, nil }
 func (f *fake) Assets(context.Context, string) ([]source.Release, error)         { return nil, nil }
-func (f *fake) Tag(context.Context, string) (string, error)                      { return f.tag, nil }
+func (f *fake) Tag(context.Context, source.Query) (string, error)                { return f.tag, nil }
 func (f *fake) Download(_ context.Context, r source.Release, dir string, progress func(int64)) (string, error) {
 	if r.Repo == f.fail {
 		return "", source.ErrNetwork
@@ -99,6 +99,24 @@ func TestFetchGoesOnPastFailures(t *testing.T) {
 	items, failed := Fetch(t.Context(), src, wants, t.TempDir(), func(string, float64) {})
 	if len(items) != 1 || items[0].ID != "a" || !errors.Is(failed["bad"], source.ErrNetwork) {
 		t.Fatalf("got %+v, %v", items, failed)
+	}
+}
+
+// replaced has only the newest release, like tukui.org.
+type replaced struct{ *fake }
+
+func (r replaced) Download(ctx context.Context, rel source.Release, dir string, progress func(int64)) (string, error) {
+	if rel.Version != r.tag {
+		return "", source.ErrReplaced
+	}
+	return r.fake.Download(ctx, rel, dir, progress)
+}
+
+func TestFetchFollowsReplacedRelease(t *testing.T) {
+	want := Want{ID: "a", Query: source.Query{Repo: "o/a"}, Release: source.Release{Repo: "o/a", Version: "v1"}}
+	items, failed := Fetch(t.Context(), replaced{&fake{tag: "v2", folder: "A"}}, []Want{want}, t.TempDir(), func(string, float64) {})
+	if len(failed) != 0 || len(items) != 1 || items[0].Version != "v2" {
+		t.Errorf("got %+v, %v", items, failed)
 	}
 }
 

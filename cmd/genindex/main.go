@@ -32,11 +32,11 @@ func main() {
 	}
 	queries := map[string]source.Query{}
 	for _, a := range cat.Addons {
-		queries[a.ID] = source.Query{Repo: a.GitHub, Asset: a.Asset}
+		queries[a.ID] = source.Query{Repo: a.GitHub, Asset: a.Asset, Tukui: a.Tukui}
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
 	defer cancel()
-	found := setup.Check(ctx, source.GitHub{HTTP: &http.Client{Transport: withToken(os.Getenv("GITHUB_TOKEN"))}}, queries, nil)
+	found := setup.Check(ctx, source.Any{GitHub: source.GitHub{HTTP: &http.Client{Transport: withToken(os.Getenv("GITHUB_TOKEN"))}}}, queries, nil)
 	for id, f := range found {
 		if f.Err != nil {
 			log.Fatalf("%s: %v", id, f.Err)

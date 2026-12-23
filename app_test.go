@@ -72,8 +72,8 @@ func (s *fakeSource) Assets(context.Context, string) ([]source.Release, error) {
 	return nil, source.ErrNoRelease
 }
 
-func (s *fakeSource) Tag(_ context.Context, repo string) (string, error) {
-	if s.down(repo) {
+func (s *fakeSource) Tag(_ context.Context, q source.Query) (string, error) {
+	if s.down(q.Repo) {
 		return "", source.ErrRateLimited
 	}
 	return s.version.Load().(string), nil

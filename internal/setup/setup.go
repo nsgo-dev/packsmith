@@ -30,7 +30,7 @@ type Source interface {
 	Latest(ctx context.Context, q source.Query) (source.Release, error)
 	Releases(ctx context.Context, q source.Query) ([]source.Release, error)
 	Assets(ctx context.Context, repo string) ([]source.Release, error)
-	Tag(ctx context.Context, repo string) (string, error)
+	Tag(ctx context.Context, q source.Query) (string, error)
 	Download(ctx context.Context, r source.Release, dir string, progress func(int64)) (string, error)
 }
 
@@ -74,7 +74,7 @@ func Check(ctx context.Context, src Source, queries map[string]source.Query, kno
 func check(ctx context.Context, src Source, q source.Query, known Found) Found {
 	known.Err = nil
 	// Without the tag the releases still say what is newest.
-	tag, tagErr := src.Tag(ctx, q.Repo)
+	tag, tagErr := src.Tag(ctx, q)
 	if tagErr == nil && known.Release.URL != "" && known.Tag == tag && time.Since(known.At) < fullLook {
 		return known
 	}
@@ -104,6 +104,7 @@ func Missing(cat catalog.Catalog, ids, folders []string) []string {
 // Want is an addon to download.
 type Want struct {
 	ID, Name string
+	Query    source.Query // Where to look again if the release is gone.
 	Release  source.Release
 	Packs    []string
 }
@@ -114,9 +115,13 @@ func Fetch(ctx context.Context, src Source, wants []Want, cache string, progress
 	errs := make([]error, len(wants))
 	each(len(wants), func(i int) {
 		w := wants[i]
-		path, err := src.Download(ctx, w.Release, cache, func(n int64) {
-			progress(w.ID, min(1, float64(n)/float64(max(w.Release.Size, 1))))
-		})
+		report := func(n int64) { progress(w.ID, min(1, float64(n)/float64(max(w.Release.Size, 1)))) }
+		path, err := src.Download(ctx, w.Release, cache, report)
+		if errors.Is(err, source.ErrReplaced) {
+			if w.Release, err = src.Latest(ctx, w.Query); err == nil {
+				path, err = src.Download(ctx, w.Release, cache, report)
+			}
+		}
 		if err == nil {
 			err = Allowed(path)
 		}

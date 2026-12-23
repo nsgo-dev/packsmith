@@ -36,7 +36,7 @@ func main() {
 
 // connect reaches GitHub over the player's proxy, with a prefix for downloads.
 func connect(cfg network.Config, prefix string) setup.Source {
-	return source.GitHub{HTTP: network.New(cfg), Prefix: prefix}
+	return source.Any{GitHub: source.GitHub{HTTP: network.New(cfg), Prefix: prefix}}
 }
 
 // test tries the addresses the app needs.

@@ -33,7 +33,7 @@ func TestLiveCatalog(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	gh := source.GitHub{HTTP: &http.Client{Transport: withToken(os.Getenv("GITHUB_TOKEN"))}}
+	gh := source.Any{GitHub: source.GitHub{HTTP: &http.Client{Transport: withToken(os.Getenv("GITHUB_TOKEN"))}}}
 	slots := make(chan struct{}, 4)
 	for _, a := range cat.Addons {
 		t.Run(a.ID, func(t *testing.T) {
@@ -42,7 +42,7 @@ func TestLiveCatalog(t *testing.T) {
 			defer func() { <-slots }()
 			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
 			defer cancel()
-			r, err := gh.Latest(ctx, source.Query{Repo: a.GitHub, Asset: a.Asset})
+			r, err := gh.Latest(ctx, source.Query{Repo: a.GitHub, Asset: a.Asset, Tukui: a.Tukui})
 			if err != nil {
 				t.Fatal(err)
 			}

@@ -509,6 +509,12 @@ func TestRelaunchSparesGitHub(t *testing.T) {
 		t.Error("the launch read the releases again")
 	}
 	src.fail.Store("*")
+	app.Press("id:addon-questie")
+	app.WaitFor("id:uninstall", wait)
+	settle(app)
+	if slices.ContainsFunc(app.Texts(), func(s string) bool { return strings.Contains(s, "limiting requests") }) {
+		t.Error("an installed addon shows that its older versions could not be read, which looks like the uninstall failed")
+	}
 	app.WaitFor("id:check", wait)
 	app.WaitUntil(wait, func() bool { return app.Enabled("id:check") })
 	app.Press("id:check")

@@ -55,6 +55,7 @@ var (
 type Query struct {
 	Repo  string // owner/repo
 	Asset string // A regular expression for the file name, used only for a release without a release.json. The first match counts.
+	Tukui string // The addon's name on tukui.org, for one whose files are there instead of on GitHub. Only Any reads it.
 }
 
 // Release is one downloadable addon archive.

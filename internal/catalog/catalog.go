@@ -49,6 +49,7 @@ type Addon struct {
 	Conflicts []string `json:"conflicts,omitempty"` // Addons that do the same job, so only one of them should be on. Parse completes it in both directions.
 	Folders   []string `json:"folders"`             // What it puts in Interface/AddOns, the main folder first.
 	Asset     string   `json:"asset,omitempty"`     // A pattern for the whole file name, for authors who publish no release.json.
+	Tukui     string   `json:"tukui,omitempty"`     // Its name on tukui.org, if the author publishes the files there.
 	License   string   `json:"license,omitempty"`   // As the author states it, empty if nothing is stated.
 }
 
