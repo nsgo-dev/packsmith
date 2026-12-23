@@ -32,7 +32,7 @@ func TestPacks(t *testing.T) {
 	if got := installed(t, game); got != "Bartender4 Plater Questie TomTom" {
 		t.Fatalf("installed %q", got)
 	}
-	app.Press("id:nav-full")
+	visit(app, "full")
 	app.WaitFor("id:pack-full", wait)
 	app.Press("id:pack-full")
 	app.WaitFor("id:switch", wait)
@@ -43,7 +43,7 @@ func TestPacks(t *testing.T) {
 	if got := on(t, game); got != "bigwigs ellesmereui littlewigs questie" {
 		t.Fatalf("switched to %q", got)
 	}
-	app.Press("id:nav-history")
+	visit(app, "history")
 	app.WaitFor("id:undo", wait)
 	app.Press("id:undo")
 	app.WaitFor("id:undo-addons", wait)
@@ -62,6 +62,7 @@ func TestPacks(t *testing.T) {
 func TestBrowse(t *testing.T) {
 	game := newGame(t)
 	app := start(t, newSource("v1"), game, "zh-Hans")
+	visit(app, "browse")
 	app.WaitFor("id:addon-questie", wait)
 	settle(app)
 	app.Screenshot("library")
@@ -78,10 +79,102 @@ func TestBrowse(t *testing.T) {
 	app.WaitFor("text:没有匹配的插件", wait)
 }
 
+// TestFindsWay goes from the home page to a category, a search and an addon, and back again.
+func TestFindsWay(t *testing.T) {
+	app := start(t, newSource("v1"), newGame(t), "zh-Hans")
+	app.WaitFor("id:tile-bags", wait)
+	app.Press("id:tile-bags")
+	app.WaitFor("id:addon-betterbags", wait)
+	if app.Exists("id:addon-questie") {
+		t.Fatal("the bags show a quest addon")
+	}
+	app.Press("id:nav-home")
+	app.WaitFor("id:shelf", wait)
+	fill(app, "id:search", "questie")
+	app.WaitFor("id:addon-questie", wait)
+	app.Press("id:addon-questie")
+	app.WaitFor("id:back", wait)
+	settle(app)
+	app.Press("id:back")
+	app.WaitForGone("id:details", wait)
+	if got := app.Find("id:page-title").Text; got != "“questie”" {
+		t.Fatalf("went back to %q", got)
+	}
+	app.Press("id:clear-search")
+	app.WaitUntil(wait, func() bool { return app.Find("id:page-title").Text == "全部" })
+	visit(app, "healer")
+	app.WaitFor("id:back", wait)
+	app.Press("id:back")
+	app.WaitFor("id:shelf", wait)
+}
+
+// TestKeepsPlace goes to an addon and back, turns one off by keyboard and resizes the window, none of which may lose the place.
+func TestKeepsPlace(t *testing.T) {
+	game := newGame(t)
+	app := start(t, newSource("v1"), game, "zh-Hans", nsgotest.Size(860, 560))
+	bar := func() core.Color { return app.Find("id:navigation").Style.Background }
+	visit(app, "dungeon")
+	app.WaitFor("id:pack-dungeon", wait)
+	settle(app)
+	app.Scroll("id:page", 290)
+	if bar() == 0 {
+		t.Fatal("the navigation has no ground over a scrolled page")
+	}
+	app.Press("id:addon-bigwigs")
+	app.WaitFor("id:details", wait)
+	if bar() != 0 {
+		t.Error("the navigation has a ground over the addon's scene")
+	}
+	app.Key("Escape")
+	app.WaitForGone("id:details", wait)
+	if bar() == 0 {
+		t.Error("back on the scrolled page the navigation has no ground")
+	}
+	app.Key("Escape")
+	app.WaitFor("id:shelf", wait)
+
+	installPack(t, app, "light")
+	visit(app, "installed")
+	app.WaitFor("id:switch-questie", wait)
+	app.WaitUntil(wait, func() bool { return app.Enabled("id:switch-questie") })
+	app.Focus("id:switch-questie")
+	app.Key("Space")
+	app.WaitUntil(wait, func() bool { return on(t, game) == "bartender4 plater" })
+	app.WaitUntil(wait, func() bool { return app.Enabled("id:switch-questie") })
+	settle(app)
+	if app.Find("id:switch-questie").Style.Outline.Width != 2 {
+		t.Error("turning an addon off by keyboard loses its place")
+	}
+}
+
+// TestBannerMakesRoom shows a banner above a page's buttons, not over them.
+func TestBannerMakesRoom(t *testing.T) {
+	app := start(t, newSource("v1"), newGame(t), "zh-Hans")
+	visit(app, "browse")
+	app.WaitFor("id:add", wait)
+	bad := filepath.Join(t.TempDir(), "bad.zip")
+	if err := writeZip(bad, "BiaoGe", "1"); err != nil {
+		t.Fatal(err)
+	}
+	app.DropFiles("id:shell", "file://"+bad)
+	app.WaitFor("id:error", wait)
+	settle(app)
+	for _, page := range []string{"browse", "installed", "checkup"} {
+		visit(app, page)
+		settle(app)
+		title, banner := app.Find("id:page-title").Bounds(), app.Find("id:error").Bounds()
+		if title.Origin.Y < banner.Origin.Y+banner.Size.Height {
+			t.Errorf("%s: the banner at %v covers the title at %v", page, banner, title)
+		}
+	}
+	app.Screenshot("banner")
+}
+
 // TestConflict asks before two addons do the same job.
 func TestConflict(t *testing.T) {
 	game := newGame(t)
 	app := start(t, newSource("v1"), game, "zh-Hans")
+	visit(app, "browse")
 	app.WaitFor("id:addon-questie", wait)
 	for _, id := range []string{"bartender4", "dominos"} {
 		fill(app, "id:search", id)
@@ -109,8 +202,8 @@ func TestManage(t *testing.T) {
 	src.version.Store("v2")
 	write(t, filepath.Join(game, "Interface", "AddOns", "Plater", "Plater.toc"), "changed")
 
-	// With addons in the game the next launch opens on them.
 	app := start(t, src, game, "zh-Hans")
+	visit(app, "installed")
 	app.WaitFor("id:update-questie", wait)
 	app.WaitFor("id:repair-plater", wait)
 	settle(app)
@@ -144,6 +237,7 @@ func TestManage(t *testing.T) {
 func TestNeeded(t *testing.T) {
 	game := newGame(t)
 	app := start(t, newSource("v1"), game, "en-US")
+	visit(app, "browse")
 	app.WaitFor("id:addon-questie", wait)
 	fill(app, "id:search", "guidelime")
 	app.WaitFor("id:install-guidelime", wait)
@@ -189,7 +283,7 @@ func TestOneFails(t *testing.T) {
 		}
 	}
 	app := start(t, src, game, "zh-Hans")
-	app.Press("id:nav-light")
+	visit(app, "light")
 	app.WaitFor("id:pack-light", wait)
 	app.Press("id:pack-light")
 	app.WaitUntil(wait, func() bool { return on(t, game) == "plater questie" })
@@ -208,16 +302,15 @@ func TestCancelDownload(t *testing.T) {
 	game, src := newGame(t), newSource("v1")
 	src.hold = make(chan struct{})
 	app := start(t, src, game, "en-US")
-	app.Press("id:nav-light")
+	visit(app, "light")
 	app.WaitFor("id:pack-light", wait)
 	app.Press("id:pack-light")
-	app.WaitUntil(wait, func() bool {
-		return app.Exists("id:progress-questie") && strings.HasSuffix(app.Find("id:progress-questie").Text, "50%")
-	})
+	app.WaitUntil(wait, func() bool { return app.Exists("label:Downloading 50%") })
 	settle(app)
 	app.Screenshot("downloading")
 	app.Press("id:cancel-questie")
-	app.WaitFor("id:install-questie", wait)
+	app.WaitForGone("id:progress-questie", wait)
+	app.WaitUntil(wait, func() bool { return app.Enabled("id:pack-light") })
 	if app.Exists("id:error") {
 		t.Fatalf("a cancel shows %q", app.Find("id:error").Text)
 	}
@@ -258,8 +351,8 @@ func TestCheckup(t *testing.T) {
 	putAddon(t, game, "Old", "## Interface: 11507\n## Title: Old\n")
 	putAddon(t, game, "Needy", "## Interface: 16001\n## Title: Needy\n## Dependencies: Questie\n")
 	app := start(t, newSource("v1"), game, "zh-Hans")
-	app.WaitFor("id:problem-count", wait)
-	app.Press("id:nav-checkup")
+	app.WaitFor("id:manage-count", wait)
+	visit(app, "checkup")
 	app.WaitFor("id:fix-banned-BiaoGe", wait)
 	settle(app)
 	app.Screenshot("checkup")
@@ -282,7 +375,7 @@ func TestBackups(t *testing.T) {
 	write(t, lua("Ann"), "ann")
 	write(t, lua("Bob"), "bob")
 	app := start(t, newSource("v1"), game, "zh-Hans")
-	app.Press("id:nav-backups")
+	visit(app, "backups")
 	app.WaitFor("id:back-up", wait)
 	app.WaitUntil(wait, func() bool { return app.Enabled("id:back-up") })
 	app.Press("id:back-up")
@@ -348,6 +441,7 @@ func TestDropZip(t *testing.T) {
 func TestAddFromGitHub(t *testing.T) {
 	game := newGame(t)
 	app := start(t, newSource("v1"), game, "zh-Hans")
+	visit(app, "browse")
 	app.WaitFor("id:add", wait)
 	app.Press("id:add")
 	app.WaitFor("id:address", wait)
@@ -417,7 +511,7 @@ func TestNetwork(t *testing.T) {
 		tried = cfg
 		return []network.Result{{URL: "https://api.github.com", Err: network.ErrProxy}}
 	}}, src, newGame(t), "zh-Hans", nsgotest.Size(940, 900))
-	app.Press("id:nav-settings")
+	visit(app, "settings")
 	app.WaitFor("id:proxy-mode", wait)
 	app.Press("id:proxy-mode")
 	app.WaitFor("id:proxy-mode-1", wait)
@@ -439,13 +533,11 @@ func TestSettings(t *testing.T) {
 	game := newGame(t)
 	app := start(t, newSource("v1"), game, "zh-Hans")
 	installPack(t, app, "light")
-	app.Press("id:nav-settings")
+	visit(app, "settings")
 	app.WaitFor("id:language", wait)
 	settle(app)
 	app.Screenshot("settings")
-	app.Press("id:appearance")
-	app.WaitFor("id:appearance-2", wait)
-	app.Press("id:appearance-2")
+	app.Press("id:appearance-dark")
 	settle(app)
 	app.Screenshot("settings-dark")
 	app.Press("id:language")
@@ -476,7 +568,9 @@ func TestChooseFolder(t *testing.T) {
 	app.Screenshot("missing")
 	pick = game
 	app.Press("id:choose")
-	app.WaitFor("id:addon-questie", wait)
+	app.WaitForGone("id:missing", wait)
+	visit(app, "installed")
+	app.WaitFor("id:open-folder", wait)
 	if texts := app.Texts(); !slices.Contains(texts, game) {
 		t.Fatalf("shows %q, want the folder %s", texts, game)
 	}
@@ -485,7 +579,7 @@ func TestChooseFolder(t *testing.T) {
 func TestEmptyPages(t *testing.T) {
 	app := start(t, newSource("v1"), newGame(t), "en-US")
 	for _, page := range []struct{ nav, text string }{{"installed", "No addons installed"}, {"history", "Nothing changed yet"}, {"backups", "No settings backups yet"}, {"checkup", "No problems found"}} {
-		app.Press("id:nav-" + page.nav)
+		visit(app, page.nav)
 		app.WaitFor("text:"+page.text, wait)
 		settle(app)
 		app.Screenshot("empty-" + page.nav)
@@ -503,6 +597,7 @@ func TestRelaunchSparesGitHub(t *testing.T) {
 	}
 	looks := src.looks.Load()
 	app = start(t, src, game, "en-US", nsgotest.Storage(map[string]string{"found": saved}))
+	visit(app, "installed")
 	app.WaitFor("id:addon-questie", wait)
 	settle(app)
 	if src.looks.Load() != looks {
@@ -528,7 +623,7 @@ func TestTellsOfUpdates(t *testing.T) {
 	src := newSource("v1")
 	app := startWith(t, deps{every: 200 * time.Millisecond}, src, newGame(t), "zh-Hans")
 	installPack(t, app, "light")
-	app.Press("id:nav-history")
+	visit(app, "history")
 	src.version.Store("v2")
 	app.WaitFor("text:3 个插件有更新", wait)
 	settle(app)
@@ -568,12 +663,13 @@ func TestGameOpen(t *testing.T) {
 	write(t, filepath.Join(game, "WTF", "Config.wtf"), "SET y")
 	quit()
 	app.WaitFor("id:battlenet", wait)
-	app.Press("id:nav-backups")
+	visit(app, "backups")
 	app.WaitFor("text:退出游戏后自动备份", wait)
 }
 
 func TestDark(t *testing.T) {
 	app := start(t, newSource("v1"), newGame(t), "zh-Hans", nsgotest.Environment(core.Environment{OS: core.OSMacOS, Idiom: core.IdiomDesktop, Locale: "zh-Hans", Dark: true}))
+	visit(app, "browse")
 	app.WaitFor("id:addon-questie", wait)
 	app.Press("id:addon-questie")
 	app.WaitFor("id:details", wait)

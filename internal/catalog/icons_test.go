@@ -12,6 +12,9 @@ func TestPictures(t *testing.T) {
 		if _, ok := c.Addon(id); !ok {
 			t.Errorf("%s.png belongs to no addon", id)
 		}
+		if _, ok := InfoOf(id); !ok {
+			t.Errorf("icons.json lacks %s: run cmd/genicons", id)
+		}
 		im, err := png.DecodeConfig(bytes.NewReader(Picture(id)))
 		if err != nil || im.Width != im.Height || im.Width > 160 {
 			t.Errorf("%s.png: %+v, %v", id, im, err)

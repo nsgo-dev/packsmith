@@ -178,7 +178,7 @@ func startWith(t *testing.T, d deps, src *fakeSource, game, locale string, opts 
 		return src
 	}
 	d.discover = func() (*client.Client, error) { return client.Open(game) }
-	return nsgotest.StartApp(t, App(d), append([]nsgotest.Option{nsgotest.Size(940, 600),
+	return nsgotest.StartApp(t, App(d), append([]nsgotest.Option{nsgotest.Size(1180, 760),
 		nsgotest.Environment(core.Environment{OS: core.OSMacOS, Idiom: core.IdiomDesktop, Locale: locale})}, opts...)...)
 }
 
@@ -191,11 +191,23 @@ func fill(app *nsgotest.App, field, text string) {
 	app.Type(field, text)
 }
 
+// visit goes to a page or a pack as a user does: a pack stands on the home page and the sections of the manage page beside each other.
+func visit(app *nsgotest.App, page string) {
+	switch page {
+	case "checkup", "backups", "history", "settings":
+		app.Press("id:nav-manage")
+	case "home", "browse", "installed":
+	default:
+		app.Press("id:nav-home")
+	}
+	app.WaitFor("id:nav-"+page, wait)
+	app.Press("id:nav-" + page)
+}
+
 // installPack installs a pack from its page.
 func installPack(t *testing.T, app *nsgotest.App, id string) {
 	t.Helper()
-	app.WaitFor("id:nav-"+id, wait)
-	app.Press("id:nav-" + id)
+	visit(app, id)
 	app.WaitFor("id:pack-"+id, wait)
 	app.Press("id:pack-" + id)
 	app.WaitFor("id:current-"+id, wait)

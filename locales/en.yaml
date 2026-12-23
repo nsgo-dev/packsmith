@@ -3,14 +3,11 @@ edit: Edit
 window: Window
 packs: Packs
 manage: Manage
-installedAddons: Installed Addons
+installedAddons: Installed
 history: History
 game: "WoW: Forever"
 gameMissing: World of Warcraft Forever was not found
 chooseFolder: Choose Folder…
-changeFolder: Change game folder
-toggleSidebar: Toggle Sidebar
-resizeSidebar: Resize Sidebar
 checkUpdates: Check for Updates
 packInfo: "{count, plural, one {# addon} other {# addons}} · {size}"
 columnInstalled: Installed
@@ -51,7 +48,6 @@ reloadHint: Type /reload in the game to load the change
 switchTitle: Switch to “{name}”?
 switchBody: "Turns off {names}. Nothing is deleted."
 details: Details
-close: Close
 releaseNotes: Release Notes
 showFolder: Show in Folder
 author: Author
@@ -77,13 +73,10 @@ storage: Storage
 downloads: Download cache
 clear: Clear
 backups: Backups and originals
-addons: Addons
 library: Library
 checkup: Checkup
 settingsBackups: Settings Backups
 searchLibrary: "Search {count} addons"
-category: Category
-allCategories: All Categories
 useInstead: "Use instead:"
 addAddon: Add Addon…
 installed: Installed
@@ -233,3 +226,23 @@ errNetwork: GitHub cannot be reached. Check the network settings.
 errNewerPack: This pack was made by a newer Packsmith.
 errPack: The pack code or file is damaged.
 someFailed: "{count, plural, one {# addon could not be installed} other {# addons could not be installed}}"
+home: Home
+back: Back
+updateTo: "Update to {version}"
+willTurnOff: Turns off
+problems: "{count, plural, one {# problem} other {# problems}}"
+backupCount: "{count, plural, one {# backup} other {# backups}}"
+gameRunning: Game running
+checkBanned: Banned
+checkFiles: Files
+checkNeeds: Dependencies
+checkPlace: Folders
+checkGame: Game version
+checkRivals: Overlaps
+checkSettings: Settings files
+categories: Categories
+allAddons: All
+clearSearch: Clear search
+updateNamed: "Update {name}"
+repairNamed: "Repair {name}"
+openPack: View Pack

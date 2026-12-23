@@ -30,8 +30,8 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	nsgo.Run(App(deps{catalog: cat, index: index, connect: connect, test: test, discover: client.Discover}), nsgo.WindowSize(940, 600),
-		nsgo.WindowConstraints(core.WindowConstraints{MinWidth: 760, MinHeight: 480}), nsgo.WindowMaterial(core.WindowMaterialSidebar))
+	nsgo.Run(App(deps{catalog: cat, index: index, connect: connect, test: test, discover: client.Discover}), nsgo.WindowSize(1180, 760),
+		nsgo.WindowConstraints(core.WindowConstraints{MinWidth: 860, MinHeight: 560}))
 }
 
 // connect reaches GitHub over the player's proxy, with a prefix for downloads.
@@ -67,13 +67,14 @@ func (m *model) menu(cx *core.Scope) []desktop.MenuItem {
 	page := func(label, id string) {
 		view = append(view, desktop.MenuItem{Label: label, Shortcut: "mod+" + strconv.Itoa(len(view)+1), Checkable: true, Checked: m.page.Get() == id, OnSelect: func() { m.show(id) }})
 	}
+	page(locales.Home(cx), pageHome)
 	page(locales.Library(cx), pageBrowse)
 	page(locales.InstalledAddons(cx), pageInstalled)
-	page(locales.SettingsBackups(cx), pageBackups)
 	page(locales.Checkup(cx), pageCheckup)
+	page(locales.SettingsBackups(cx), pageBackups)
 	page(locales.History(cx), pageHistory)
 	view = append(view, desktop.MenuItem{Separator: true},
-		desktop.MenuItem{Label: locales.ToggleSidebar(cx), Shortcut: "mod+b", OnSelect: func() { m.setSidebar(!m.sidebarOpen.GetUntracked()) }})
+		desktop.MenuItem{Label: locales.Back(cx), Shortcut: "mod+[", Disabled: !m.canGoBack(), OnSelect: m.back})
 	return []desktop.MenuItem{
 		{Label: "Packsmith", Items: []desktop.MenuItem{
 			{Role: desktop.MenuAbout}, {Separator: true},
@@ -90,7 +91,8 @@ func (m *model) menu(cx *core.Scope) []desktop.MenuItem {
 		}},
 		{Label: locales.Edit(cx), Items: []desktop.MenuItem{
 			{Role: desktop.MenuUndo}, {Role: desktop.MenuRedo}, {Separator: true},
-			{Role: desktop.MenuCut}, {Role: desktop.MenuCopy}, {Role: desktop.MenuPaste}, {Role: desktop.MenuSelectAll},
+			{Role: desktop.MenuCut}, {Role: desktop.MenuCopy}, {Role: desktop.MenuPaste}, {Role: desktop.MenuSelectAll}, {Separator: true},
+			{Label: locales.Search(cx), Shortcut: "mod+f", OnSelect: func() { m.field.Focus() }},
 		}},
 		{Label: locales.View(cx), Items: view},
 		{Label: locales.Window(cx), Items: []desktop.MenuItem{{Role: desktop.MenuMinimize}, {Role: desktop.MenuZoom}}},

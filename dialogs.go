@@ -51,7 +51,7 @@ func (m *model) questionDialog(cx *core.Scope) core.Node {
 			}
 			actions = append(actions, ui.AlertAction{TestID: c.id, Text: c.text, Variant: variant, Default: c.main, OnPress: c.run})
 		}
-		return ui.AlertDialog{Open: m.asking.Get, OnOpenChange: func(open bool, _ base.Reason) { m.asking.Set(open) }, Title: q.title, Description: q.body, Actions: actions}
+		return ui.AlertDialog{Open: m.asking.Get, OnOpenChange: func(open bool, _ base.Reason) { m.asking.Set(open) }, Title: q.title, Description: q.body, Actions: actions, StyleFunc: popped(cx)}
 	})
 }
 
@@ -74,7 +74,7 @@ func (m *model) sheetDialog(cx *core.Scope) core.Node {
 		if s.body == nil {
 			return core.View{}
 		}
-		return ui.Dialog{Open: m.sheetOpen.Get, OnOpenChange: func(open bool, _ base.Reason) { m.sheetOpen.Set(open) }, Title: s.title,
+		return ui.Dialog{Open: m.sheetOpen.Get, OnOpenChange: func(open bool, _ base.Reason) { m.sheetOpen.Set(open) }, Title: s.title, StyleFunc: popped(cx),
 			Children: []core.Node{core.View{TestID: "sheet", Style: core.Style{Width: core.Pct(100), Gap: 14}, Children: s.body(cx)}}}
 	})
 }
@@ -165,7 +165,7 @@ func (m *model) addSheet() {
 		}
 		return []core.Node{
 			field(cx, locales.RepoAddress(cx), hstack(core.Style{Gap: 8},
-				ui.Input{TestID: "address", Value: address.Get, OnChange: address.Set, OnSubmit: func(string) { find() }, Placeholder: "https://github.com/…", Label: locales.RepoAddress(cx), AutoFocus: true, Style: core.Style{FlexGrow: 1, FlexBasis: core.Pt(0)}},
+				entry(cx, ui.Input{TestID: "address", Value: address.Get, OnChange: address.Set, OnSubmit: func(string) { find() }, Placeholder: "https://github.com/…", Label: locales.RepoAddress(cx), AutoFocus: true, Style: core.Style{FlexGrow: 1, FlexBasis: core.Pt(0)}}),
 				ui.Button{TestID: "find", Text: locales.Find(cx), Busy: finding.Get, Disabled: func() bool { return strings.TrimSpace(address.Get()) == "" }, OnPress: find})),
 			core.Show{When: func() bool { return problem.Get() != "" }, Then: func(cx *core.Scope) core.Node {
 				return core.Text{TestID: "sheet-error", ContentFunc: problem.Get, Style: ui.TypeCaption, StyleFunc: ui.Colored(colors.Danger)}
@@ -264,7 +264,7 @@ func (m *model) review(in client.Inspection, repo string, install func()) {
 		}
 		var rows []core.Node
 		for _, f := range in.Folders {
-			rows = append(rows, hstack(core.Style{Height: core.Pt(34), Gap: 12}, core.Text{Content: f.Title, MaxLines: 1, Style: ui.TypeBody.Merge(core.Style{FlexGrow: 1, FlexBasis: core.Pt(0)})}, figures(func() string { return version(f.Version) }, colors.Muted)))
+			rows = append(rows, hstack(core.Style{Height: core.Pt(34), Gap: 12}, core.Text{Content: f.Title, MaxLines: 1, Style: ui.TypeBody.Merge(core.Style{FlexGrow: 1, FlexBasis: core.Pt(0)})}, text(version(f.Version), typeMeta, colors.Muted)))
 		}
 		body := []core.Node{
 			core.Text{TestID: "review-from", Content: from, Style: ui.TypeBody, StyleFunc: ui.Colored(colors.Muted)},
@@ -294,7 +294,7 @@ func (m *model) newPackSheet() {
 		slices.Sort(ids)
 		on, list := ticks(cx, ids, func(id string) string { return m.info(id).Name })
 		body := []core.Node{
-			field(cx, locales.PackName(cx), ui.Input{TestID: "pack-name", Value: title.Get, OnChange: title.Set, Label: locales.PackName(cx), AutoFocus: true, MaxLength: 80}),
+			field(cx, locales.PackName(cx), entry(cx, ui.Input{TestID: "pack-name", Value: title.Get, OnChange: title.Set, Label: locales.PackName(cx), AutoFocus: true, MaxLength: 80})),
 			field(cx, locales.InstalledAddons(cx), list),
 		}
 		if left > 0 {
@@ -320,7 +320,7 @@ func (m *model) importSheet() {
 			m.reviewPack(p)
 		}
 		return []core.Node{
-			field(cx, locales.PackCode(cx), ui.Input{TestID: "pack-code", Value: code.Get, OnChange: code.Set, Placeholder: "PSM1:…", Label: locales.PackCode(cx), Multiline: true, AutoFocus: true, Style: core.Style{Height: core.Pt(96)}}),
+			field(cx, locales.PackCode(cx), entry(cx, ui.Input{TestID: "pack-code", Value: code.Get, OnChange: code.Set, Placeholder: "PSM1:…", Label: locales.PackCode(cx), Multiline: true, AutoFocus: true, Style: core.Style{Height: core.Pt(96)}})),
 			core.Show{When: func() bool { return problem.Get() != "" }, Then: func(cx *core.Scope) core.Node {
 				return core.Text{TestID: "sheet-error", ContentFunc: problem.Get, Style: ui.TypeCaption, StyleFunc: ui.Colored(colors.Danger)}
 			}},
@@ -376,7 +376,7 @@ func (m *model) renameSheet(p pack) {
 	m.openSheet(strings.TrimSuffix(locales.RenamePack(m.cx), "…"), func(cx *core.Scope) []core.Node {
 		title := core.NewSignal(cx, p.name)
 		return []core.Node{
-			field(cx, locales.PackName(cx), ui.Input{TestID: "pack-name", Value: title.Get, OnChange: title.Set, Label: locales.PackName(cx), AutoFocus: true, MaxLength: 80}),
+			field(cx, locales.PackName(cx), entry(cx, ui.Input{TestID: "pack-name", Value: title.Get, OnChange: title.Set, Label: locales.PackName(cx), AutoFocus: true, MaxLength: 80})),
 			m.buttons(cx, ui.Button{TestID: "save-pack", Text: locales.Save(cx), Disabled: func() bool { return strings.TrimSpace(title.Get()) == "" }, OnPress: func() {
 				m.closeSheet()
 				if err := m.store().Rename(p.id, strings.TrimSpace(title.GetUntracked())); err != nil {
