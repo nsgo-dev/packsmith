@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/nsgo-dev/nsgo/base"
 	"github.com/nsgo-dev/nsgo/core"
@@ -186,41 +188,34 @@ func pageTitle(text func() string) core.Node {
 	return core.Text{TestID: "page-title", ContentFunc: text, Role: core.RoleHeader, Style: core.Style{FontSize: 24, LineHeight: 30, FontWeight: ui.Bold}}
 }
 
-// glyphs stand for the addons whose authors publish no picture.
-var glyphs = map[string]struct {
-	icon  func() *core.SVG
-	color core.Color
-}{
-	"bartender4": {lucide.RectangleEllipsis, core.RGB(0x4F6BED)},
-	"plater":     {lucide.HeartPulse, core.RGB(0xD9485F)},
+// categoryColors tell the addons without a picture apart. White text is readable on each.
+var categoryColors = map[string]core.Color{
+	"quests": core.RGB(0xA16207), "map": core.RGB(0x15803D), "full-interface": core.RGB(0x4338CA), "action-bars": core.RGB(0x1D4ED8), "unit-frames": core.RGB(0x0E7490), "raid-frames": core.RGB(0x0F766E),
+	"nameplates": core.RGB(0xBE123C), "bags": core.RGB(0x92400E), "combat": core.RGB(0xB91C1C), "dungeons-raids": core.RGB(0x7E22CE), "class": core.RGB(0xA21CAF), "tooltips": core.RGB(0x4D7C0F),
+	"professions": core.RGB(0xC2410C), "auction-mail": core.RGB(0x854D0E), "chat": core.RGB(0x0369A1), "utility": core.RGB(0x475569),
 }
 
-// categoryGlyphs stand for what the other addons without a picture do.
-var categoryGlyphs = map[string]func() *core.SVG{
-	"quests": lucide.ScrollText, "map": lucide.Map, "full-interface": lucide.LayoutDashboard, "action-bars": lucide.RectangleEllipsis, "unit-frames": lucide.IdCard, "raid-frames": lucide.Grid3x3,
-	"nameplates": lucide.HeartPulse, "bags": lucide.Backpack, "combat": lucide.Swords, "dungeons-raids": lucide.Castle, "class": lucide.WandSparkles, "tooltips": lucide.MessageSquareText,
-	"professions": lucide.Hammer, "auction-mail": lucide.Mail, "chat": lucide.MessagesSquare, "utility": lucide.Wrench,
-}
-
-// tile is an addon's picture, or a glyph where its author publishes none.
+// tile is an addon's picture, or its first letter on the color of its category where there is none.
 func tile(cx *core.Scope, a catalog.Addon, size core.Points) core.Node {
 	colors := ui.ColorsOf(cx)
 	box := core.Style{Width: core.Pt(size), Height: core.Pt(size), CornerRadius: size * 0.22, BorderCurve: core.BorderCurveContinuous, Overflow: core.Hidden, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter}
-	glyphBox := core.Style{Width: core.Pt(size * 0.58), Height: core.Pt(size * 0.58)}
-	if g, ok := glyphs[a.ID]; ok {
-		box.Background, glyphBox.Color = g.color, core.RGB(0xFFFFFF)
-		return core.View{Style: box, Children: []core.Node{core.Icon{SVG: g.icon(), Style: glyphBox}}}
+	if data := catalog.Picture(a.ID); data != nil {
+		return core.View{Style: box, StyleFunc: func() core.Style { return core.Style{Background: colors.Inset()} }, Children: []core.Node{
+			core.Image{Source: core.ImageSource{Data: data}, ElementsHidden: true, Style: core.Style{Width: core.Pt(size), Height: core.Pt(size)}},
+		}}
 	}
-	glyph, ok := categoryGlyphs[a.Category]
+	color, ok := categoryColors[a.Category]
 	if !ok {
-		glyph = lucide.Puzzle
+		color = categoryColors["utility"]
 	}
-	children := []core.Node{core.Icon{SVG: glyph(), Style: glyphBox, StyleFunc: ui.Colored(colors.Muted)}}
-	if a.Icon != "" {
-		// The glyph shows until the picture covers it, and stays without a network.
-		children = append(children, core.Image{Source: core.Src(a.Icon), ElementsHidden: true, Style: core.Style{Position: core.Absolute, Top: core.Pt(0), Left: core.Pt(0), Width: core.Pt(size), Height: core.Pt(size)}})
+	box.Background = color
+	letter, _ := utf8.DecodeRuneInString(strings.TrimLeftFunc(a.Name, func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) }))
+	if letter == utf8.RuneError {
+		letter = '?'
 	}
-	return core.View{Style: box, StyleFunc: func() core.Style { return core.Style{Background: colors.Inset()} }, Children: children}
+	return core.View{Style: box, AccessibilityElementsHidden: func() bool { return true }, Children: []core.Node{
+		core.Text{Content: string(unicode.ToUpper(letter)), Style: core.Style{FontSize: size * 0.5, LineHeight: size * 0.6, FontWeight: ui.Bold, Color: core.RGB(0xFFFFFF)}},
+	}}
 }
 
 // table is a card of rows that start with an icon.

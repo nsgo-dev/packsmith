@@ -44,7 +44,7 @@ type Addon struct {
 	Category  string   `json:"category"`
 	Summary   Text     `json:"summary"`
 	Note      Text     `json:"note,omitempty"`      // What a player must know before installing it.
-	Icon      string   `json:"icon,omitempty"`      // The address of the addon's own picture on GitHub, if it has one.
+	Icon      string   `json:"icon,omitempty"`      // The address of a picture on GitHub for cmd/genicons, for an addon whose archive holds none.
 	Requires  []string `json:"requires,omitempty"`  // Addons it cannot run without.
 	Conflicts []string `json:"conflicts,omitempty"` // Addons that do the same job, so only one of them should be on. Parse completes it in both directions.
 	Folders   []string `json:"folders"`             // What it puts in Interface/AddOns, the main folder first.
