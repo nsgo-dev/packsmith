@@ -13,7 +13,7 @@ func TestScreens(t *testing.T) {
 		name, locale string
 		width, high  core.Points
 		look         string
-	}{{"dark", "zh-Hans", 1180, 760, "dark"}, {"light", "zh-Hans", 1180, 760, "light"}, {"narrow", "zh-Hans", 860, 560, "dark"}, {"english", "en", 1180, 760, "dark"}} {
+	}{{"dark", "zh-Hans", 1180, 760, "dark"}, {"light", "zh-Hans", 1180, 760, "light"}, {"narrow", "zh-Hans", 860, 560, "dark"}, {"english", "en", 1180, 760, "dark"}, {"english-narrow", "en", 860, 560, "light"}} {
 		t.Run(tt.name, func(t *testing.T) {
 			game, src := newGame(t), newSource("v1.0")
 			putAddon(t, game, "TellMeWhen", "## Interface: 16001\n## Title: TellMeWhen\n## Version: 12.0\n")

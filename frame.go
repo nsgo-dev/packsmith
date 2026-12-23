@@ -186,7 +186,7 @@ func (m *model) navigation() core.Node {
 				}
 				return id == "home" && m.isPack(page)
 			}
-			children := []core.Node{core.Text{ContentFunc: func() string { return label(cx) }, Style: heroText, StyleFunc: func() core.Style {
+			children := []core.Node{core.Text{ContentFunc: func() string { return label(cx) }, Style: navText, StyleFunc: func() core.Style {
 				if selected() {
 					return core.Style{Color: colors.Text()}
 				}
@@ -197,11 +197,11 @@ func (m *model) navigation() core.Node {
 			}
 			return ringed(cx, -2, core.View{TestID: "nav-" + id, Role: core.RoleButton, OnPress: func(core.PressEvent) { m.query.Set(""); m.show(pages[0]) },
 				Selected: selected,
-				Style:    core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 7, Height: core.Pt(32), CornerRadius: 9, BorderCurve: core.BorderCurveContinuous, Cursor: core.CursorPointer},
+				Style:    core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 7, Height: core.Pt(40), CornerRadius: 11, BorderCurve: core.BorderCurveContinuous, Cursor: core.CursorPointer},
 				StyleFunc: func() core.Style {
-					s := core.Style{Padding: core.Symmetric(0, 13), Hover: &core.Style{Background: colors.Hover()}}
+					s := core.Style{Padding: core.Symmetric(0, 20), Hover: &core.Style{Background: colors.Hover()}}
 					if narrow(cx) {
-						s.Padding = core.Symmetric(0, 9)
+						s.Padding = core.Symmetric(0, 13)
 					}
 					if selected() {
 						s.Background, s.Hover = colors.Pressed(), nil
@@ -218,7 +218,7 @@ func (m *model) navigation() core.Node {
 				}
 				return s
 			}, Children: []core.Node{
-				core.View{Style: core.Style{Direction: core.Row, Gap: 2, FlexShrink: core.NoShrink}, Children: []core.Node{
+				core.View{Style: core.Style{Direction: core.Row, Gap: 4, FlexShrink: core.NoShrink}, Children: []core.Node{
 					item("home", locales.Home, nil, 0, pageHome),
 					item("browse", locales.Library, nil, 0, pageBrowse),
 					item("installed", locales.InstalledAddons, func() int { return len(m.updates()) }, ember, pageInstalled),
@@ -245,6 +245,8 @@ func (m *model) navigation() core.Node {
 	})
 }
 
+var navText = core.Style{FontSize: 15, LineHeight: 20, FontWeight: ui.Semibold}
+
 // badgeRed counts problems.
 var badgeRed = core.RGB(0xFF8272)
 
@@ -267,7 +269,12 @@ func (m *model) searchField(cx *core.Scope) core.Node {
 		}
 		return core.Style{Width: core.Pt(264)}
 	}, Children: []core.Node{
-		entry(cx, ui.Input{Ref: m.field, TestID: "search", Value: m.query.Get, OnChange: m.search, Placeholder: locales.SearchLibrary(cx, strconv.Itoa(len(m.catalog.Addons))), Label: locales.Search(cx),
+		entry(cx, ui.Input{Ref: m.field, TestID: "search", Value: m.query.Get, OnChange: m.search, PlaceholderFunc: func() string {
+			if narrow(cx) {
+				return locales.Search(cx)
+			}
+			return locales.SearchLibrary(cx, strconv.Itoa(len(m.catalog.Addons)))
+		}, Label: locales.Search(cx),
 			Style: core.Style{Height: core.Pt(32), CornerRadius: 9, BorderWidth: 0, Padding: core.Edges{Left: 32, Right: 30}}}),
 		core.View{Style: at(10, 8, 16, 16).Merge(core.Style{PointerEvents: core.PointerEventsNone}), Children: []core.Node{glyph(lucide.Search, 15, colors.Faint)}},
 		core.Show{When: func() bool { return m.query.Get() != "" }, Then: func(cx *core.Scope) core.Node {
