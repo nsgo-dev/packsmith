@@ -242,7 +242,6 @@ checkPlace: Folders
 checkGame: Game version
 checkRivals: Overlaps
 checkSettings: Settings files
-categories: Categories
 allAddons: All
 clearSearch: Clear search
 updateNamed: "Update {name}"

@@ -81,11 +81,12 @@ func TestBrowse(t *testing.T) {
 	app.WaitFor("text:没有匹配的插件", wait)
 }
 
-// TestFindsWay goes from the home page to a category, a search and an addon, and back again.
+// TestFindsWay goes to a category, a search and an addon, and back again.
 func TestFindsWay(t *testing.T) {
 	app := start(t, newSource("v1"), newGame(t), "zh-Hans")
-	app.WaitFor("id:tile-bags", wait)
-	app.Press("id:tile-bags")
+	visit(app, "browse")
+	app.WaitFor("id:category-bags", wait)
+	app.Press("id:category-bags")
 	app.WaitFor("id:addon-betterbags", wait)
 	if app.Exists("id:addon-questie") {
 		t.Fatal("the bags show a quest addon")

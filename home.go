@@ -2,7 +2,6 @@ package main
 
 import (
 	"slices"
-	"strconv"
 	"time"
 	"unicode/utf8"
 
@@ -37,7 +36,7 @@ func (m *model) homePage(cx *core.Scope) core.Node {
 			return core.View{}
 		}
 		return core.View{Style: ui.FillRest, Children: []core.Node{m.scene(p), m.homeCopy(p), m.updatesPanel(p)}}
-	}), m.shelf(cx), m.categoryTiles(cx))
+	}), m.shelf(cx))
 }
 
 // homeCopy is what the scene says of the pack.
@@ -213,35 +212,6 @@ func (m *model) bookButton(cx *core.Scope, p pack, width core.Points) core.Node 
 	return ringed(cx, 2, core.View{TestID: "nav-" + p.id, Tooltip: hint(p.name, 12), Role: core.RoleButton, Label: p.name, OnPress: func(core.PressEvent) { m.show(p.id) },
 		Style:    core.Style{FlexShrink: core.NoShrink, Cursor: core.CursorPointer, CornerRadii: coverCorners, Transition: core.Transition{Duration: 180 * time.Millisecond, Easing: core.EaseOut, Properties: core.TransitionTransform}, Hover: &core.Style{Transform: core.Transform{TranslateY: -4}}},
 		Children: []core.Node{m.cover(cx, p, width)}})
-}
-
-// categoryTiles lead into the library.
-func (m *model) categoryTiles(cx *core.Scope) core.Node {
-	counts := map[string]int{}
-	for _, a := range m.catalog.Addons {
-		counts[a.Category]++
-	}
-	var tiles []core.Node
-	for _, c := range m.catalog.Categories {
-		colors, title := ui.ColorsOf(cx), c.Name.In(language(cx))
-		tiles = append(tiles, ringed(cx, 2, core.View{TestID: "tile-" + c.ID, Role: core.RoleButton, Label: title, OnPress: func(core.PressEvent) { m.category.Set(c.ID); m.show(pageBrowse) },
-			Style:     core.Style{Height: core.Pt(60), CornerRadius: 10, BorderCurve: core.BorderCurveContinuous, Overflow: core.Hidden, Padding: core.Symmetric(9, 11), Cursor: core.CursorPointer},
-			StyleFunc: pressable(cx), Children: []core.Node{
-				core.View{Style: core.Style{Position: core.Absolute, Right: core.Pt(11), Bottom: core.Pt(9)}, Children: []core.Node{glyph(categoryIcon(c.ID), 18, colors.Faint)}},
-				text(title, buttonText, colors.Text), text(strconv.Itoa(counts[c.ID]), typeMeta, colors.Muted),
-			}}))
-	}
-	return core.View{Style: core.Style{Gap: 14, FlexShrink: core.NoShrink}, StyleFunc: func() core.Style {
-		return core.Style{Padding: core.Edges{Left: margin(cx), Right: margin(cx), Bottom: 32}}
-	}, Children: []core.Node{
-		sectionTitle(locales.Categories(cx)),
-		grid(func() core.GridTracks {
-			if narrow(cx) {
-				return columns(4)
-			}
-			return columns(8)
-		}, 8, tiles...),
-	}}
 }
 
 // startPage asks for the game, with the packs that wait for it below.
