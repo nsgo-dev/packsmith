@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="inside" gradientUnits="userSpaceOnUse" x1="0" y1="265" x2="0" y2="598"><stop offset="0" stop-color="#3A2413"/><stop offset="1" stop-color="#B4581A"/></linearGradient>
+  </defs>
+  <path d="M184.6 434.9Q190.4 425.5 202.1 419.6L488.7 276.3Q500.4 270.5 512.0 270.5Q523.6 270.5 535.3 276.3L821.9 419.6Q833.6 425.5 839.4 434.9L512.0 597.9Z" fill="url(#inside)"/>
+</svg>
