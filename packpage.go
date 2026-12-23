@@ -127,11 +127,19 @@ func (m *model) packAction(cx *core.Scope, p pack) core.Node {
 				m.updateAddons(newer)
 			}})
 		}
-		text := locales.InstallPack(cx)
-		if active := m.state.Get().ActivePack; active != "" && active != p.id {
+		ready := func() bool { return m.game.Get() != nil && (!m.busy() || busy()) }
+		text, inUse := locales.InstallPack(cx), m.state.Get().ActivePack
+		other := inUse != "" && inUse != p.id
+		if other {
 			text = locales.SwitchPack(cx)
 		}
-		return hero(ui.Button{TestID: "pack-" + p.id, Text: text, Icon: lucide.Download, Style: core.Style{MinWidth: core.Pt(96)}, Busy: busy, Disabled: func() bool { return m.game.Get() == nil || m.busy() && !busy() }, OnPress: func() { m.requestPack(p) }})
+		install := hero(ui.Button{TestID: "pack-" + p.id, Text: text, Icon: lucide.Download, Style: core.Style{MinWidth: core.Pt(96)}, Busy: busy, Disabled: func() bool { return !ready() }, OnPress: func() { m.requestPack(p) }})
+		if !other {
+			return install
+		}
+		return core.Group{install, core.Show{When: func() bool { absent, off := m.missing(p); return len(absent)+len(off) > 0 }, Then: func(cx *core.Scope) core.Node {
+			return hero(ui.Button{TestID: "add-pack", Text: locales.AddPack(cx), Icon: lucide.Plus, Variant: ui.ButtonSecondary, Disabled: func() bool { return !ready() || busy() }, OnPress: func() { m.addPack(p) }})
+		}}}
 	})
 }
 

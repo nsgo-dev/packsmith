@@ -17,6 +17,8 @@ openPage: Open {name} on GitHub
 install: Install
 update: Update
 switchPack: Switch to This Pack
+addPack: Add to Current
+addTitle: Add “{name}”?
 downloading: Downloading {percent}%
 installing: Installing…
 cancel: Cancel
@@ -229,7 +231,7 @@ someFailed: "{count, plural, one {# addon could not be installed} other {# addon
 home: Home
 back: Back
 updateTo: "Update to {version}"
-willTurnOff: Turns off
+willTurnOff: Switching turns off
 problems: "{count, plural, one {# problem} other {# problems}}"
 backupCount: "{count, plural, one {# backup} other {# backups}}"
 gameRunning: Game running

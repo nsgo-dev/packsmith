@@ -30,6 +30,7 @@ type order struct {
 	releases map[string]source.Release // Versions other than the newest.
 	pin      bool                      // Stay on those versions.
 	disable  []string                  // Turn off with it, such as an addon that does the same job.
+	enable   []string                  // Turn on with it.
 }
 
 func (m *model) setTasks(change func(map[string]task)) {
@@ -129,7 +130,7 @@ func (m *model) start(o order) {
 		var result client.Result
 		var err error
 		applied := false
-		if ctx.Err() == nil && (len(items) > 0 || o.pack != nil && len(errs) == 0) {
+		if ctx.Err() == nil && (len(items) > 0 || (o.pack != nil || len(o.enable) > 0) && len(errs) == 0) {
 			m.cx.Post(func() {
 				m.setTasks(func(t map[string]task) {
 					for _, it := range items {
@@ -171,7 +172,7 @@ func (m *model) start(o order) {
 
 // apply puts the downloaded addons into the game.
 func (m *model) apply(c *client.Client, o order, items []client.Item) (client.Result, error) {
-	change := client.Change{Kind: o.kind, Label: o.label, Put: items}
+	change := client.Change{Kind: o.kind, Label: o.label, Put: items, Enable: o.enable}
 	state, err := c.State()
 	if err != nil {
 		return client.Result{}, err
@@ -447,6 +448,37 @@ func (m *model) requestPack(p pack) {
 	m.ask(question{title: locales.SwitchTitle(m.cx, p.name), body: locales.SwitchBody(m.cx, m.list(off)), choices: []choice{{id: "switch", text: locales.SwitchPack(m.cx), main: true, run: func() {
 		m.start(order{ids: p.members, kind: client.KindPack, label: p.name, pack: &p, disable: rivals})
 	}}}})
+}
+
+// missing are the members of a pack that are not on, split into those to install and those to turn on.
+func (m *model) missing(p pack) (absent, off []string) {
+	state := m.state.Get()
+	for _, id := range p.members {
+		if in, ok := state.Addons[id]; !ok {
+			absent = append(absent, id)
+		} else if in.Disabled {
+			off = append(off, id)
+		}
+	}
+	return absent, off
+}
+
+// addPack puts the addons of a pack next to those in use, which stay on unless they do the same job. They count as added one by one, so a later switch to another pack keeps them.
+func (m *model) addPack(p pack) {
+	absent, off := m.missing(p)
+	o := order{ids: absent, enable: off, kind: client.KindInstall, label: p.name}
+	var names []string
+	for id, in := range m.state.GetUntracked().Addons {
+		if !in.Disabled && !slices.Contains(p.members, id) && slices.ContainsFunc(p.members, func(member string) bool { return slices.Contains(m.info(member).Conflicts, id) }) {
+			o.disable, names = append(o.disable, id), append(names, in.Name)
+		}
+	}
+	if len(names) == 0 {
+		m.start(o)
+		return
+	}
+	slices.Sort(names)
+	m.ask(question{title: locales.AddTitle(m.cx, p.name), body: locales.SwitchBody(m.cx, m.list(names)), choices: []choice{{id: "add", text: locales.AddPack(m.cx), main: true, run: func() { m.start(o) }}}})
 }
 
 func (m *model) undo(settings bool) {

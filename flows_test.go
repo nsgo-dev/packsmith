@@ -16,6 +16,7 @@ import (
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/nsgotest"
 
+	"github.com/houko/packsmith/internal/catalog"
 	"github.com/houko/packsmith/internal/client"
 	"github.com/houko/packsmith/internal/network"
 	"github.com/houko/packsmith/internal/packs"
@@ -109,13 +110,85 @@ func TestFindsWay(t *testing.T) {
 	app.WaitFor("id:shelf", wait)
 }
 
+// TestAddPack puts a pack next to the one in use, which turns off nothing but an addon that does the same job, and then switches, which keeps what was added.
+func TestAddPack(t *testing.T) {
+	game := newGame(t)
+	app := start(t, newSource("v1"), game, "zh-Hans")
+	add := func(id string) {
+		visit(app, id)
+		app.WaitFor("id:add-pack", wait)
+		app.WaitUntil(wait, func() bool { return app.Enabled("id:add-pack") })
+		app.Press("id:add-pack")
+	}
+	installPack(t, app, "light")
+	add("tank")
+	app.WaitFor("id:add", wait)
+	settle(app)
+	app.Screenshot("add-pack")
+	app.Press("id:add")
+	app.WaitForGone("id:add-pack", wait)
+	if got := on(t, game); got != "bartender4 bigwigs littlewigs mini-overshields quartz questie threat-plates threatclassic2" {
+		t.Fatalf("after adding the tank's: %q", got)
+	}
+	visit(app, "home")
+	app.WaitFor("id:current-light", wait)
+
+	// What is there already but off is only turned on.
+	visit(app, "installed")
+	app.WaitFor("id:switch-quartz", wait)
+	app.WaitUntil(wait, func() bool { return app.Enabled("id:switch-quartz") })
+	app.Press("id:switch-quartz")
+	app.WaitUntil(wait, func() bool { return !strings.Contains(on(t, game), "quartz") })
+	add("tank")
+	app.WaitForGone("id:add-pack", wait)
+	if got := on(t, game); !strings.Contains(got, "quartz") {
+		t.Fatalf("quartz stayed off: %q", got)
+	}
+
+	visit(app, "leveling")
+	app.WaitFor("id:pack-leveling", wait)
+	app.WaitUntil(wait, func() bool { return app.Enabled("id:pack-leveling") })
+	app.Press("id:pack-leveling")
+	app.WaitFor("id:switch", wait)
+	settle(app)
+	app.Press("id:switch")
+	app.WaitFor("id:current-leveling", wait)
+	if got := on(t, game); strings.Contains(got, "bartender4") || !strings.Contains(got, "threat-plates") {
+		t.Fatalf("after the switch: %q", got)
+	}
+}
+
+// TestShelf checks that every pack is on the home page without scrolling sideways, however wide the window is.
+func TestShelf(t *testing.T) {
+	c, err := catalog.Builtin()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, width := range []core.Points{860, 1180, 1720} {
+		app := start(t, newSource("v1"), newGame(t), "zh-Hans", nsgotest.Size(width, 760))
+		app.WaitFor("id:shelf", wait)
+		settle(app)
+		var right core.Points
+		for _, p := range c.Packs {
+			b := app.Find("id:nav-" + p.ID).Bounds()
+			if b.Origin.X < 24 || b.Origin.X+b.Size.Width > width-24 {
+				t.Errorf("at %v the book of %s is at %v", width, p.ID, b)
+			}
+			right = max(right, b.Origin.X+b.Size.Width)
+		}
+		if right < width-48 {
+			t.Errorf("at %v the rows end at %v", width, right)
+		}
+	}
+}
+
 // TestKeepsPlace goes to an addon and back, turns one off by keyboard and resizes the window, none of which may lose the place.
 func TestKeepsPlace(t *testing.T) {
 	game := newGame(t)
 	app := start(t, newSource("v1"), game, "zh-Hans", nsgotest.Size(860, 560))
 	bar := func() core.Color { return app.Find("id:navigation").Style.Background }
-	visit(app, "dungeon")
-	app.WaitFor("id:pack-dungeon", wait)
+	visit(app, "full")
+	app.WaitFor("id:pack-full", wait)
 	settle(app)
 	app.Scroll("id:page", 290)
 	if bar() == 0 {

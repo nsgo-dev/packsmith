@@ -17,6 +17,8 @@ openPage: 在 GitHub 上打开 {name}
 install: 安装
 update: 更新
 switchPack: 换成这套
+addPack: 加到现有插件
+addTitle: 加入“{name}”？
 downloading: 正在下载 {percent}%
 installing: 正在安装…
 cancel: 取消
@@ -229,7 +231,7 @@ someFailed: "{count, plural, other {# 个插件没有装上}}"
 home: 首页
 back: 返回
 updateTo: "更新到 {version}"
-willTurnOff: 会关闭
+willTurnOff: 换成这套会关闭
 problems: "{count, plural, other {# 个问题}}"
 backupCount: "{count, plural, other {# 份备份}}"
 gameRunning: 游戏运行中
