@@ -158,14 +158,22 @@ func (m *model) updatesPanel(p pack) core.Node {
 	}}
 }
 
-// shelf shows every pack as a book. It scrolls sideways once the books do not fit.
+// shelf shows every pack as a book, in as many rows as they need.
 func (m *model) shelf(cx *core.Scope) core.Node {
-	const gap, narrowGap = 20, 16
-	width := core.NewMemo(cx, func() core.Points {
+	gap := func() core.Points {
 		if narrow(cx) {
-			return 138
+			return 16
 		}
-		return min(200, max(160, (cx.Env().Window().Width-2*margin(cx)-5*gap)/6))
+		return 20
+	}
+	// The books take the whole width, so that every row ends where the page does.
+	width := core.NewMemo(cx, func() core.Points {
+		least, room := core.Points(160), cx.Env().Window().Width-2*margin(cx)
+		if narrow(cx) {
+			least = 138
+		}
+		n := max(1, core.Points(int((room+gap())/(least+gap()))))
+		return core.Points(int((room - (n-1)*gap()) / n))
 	})
 	active := core.NewMemo(cx, func() string { return m.state.Get().ActivePack })
 	return vstack(core.Style{FlexShrink: core.NoShrink},
@@ -176,31 +184,28 @@ func (m *model) shelf(cx *core.Scope) core.Node {
 			big(ui.Button{TestID: "import-pack", Text: locales.ImportPack(cx), Icon: lucide.Import, Variant: ui.ButtonSecondary, OnPress: m.importSheet}),
 			big(ui.Button{TestID: "new-pack", Text: locales.NewPack(cx), Icon: lucide.PackagePlus, Variant: ui.ButtonSecondary, Disabled: func() bool { return len(m.state.Get().Addons) == 0 }, OnPress: m.newPackSheet}),
 		}},
-		// The shadows need the room around the books.
-		core.Scroll{TestID: "shelf", Horizontal: true, HideIndicator: true, NoShrink: true, Style: core.Style{Margin: core.Edges{Bottom: -20}}, Children: []core.Node{core.Dynamic(func(cx *core.Scope) core.Node {
+		core.Dynamic(func(cx *core.Scope) core.Node {
 			w, active := width.Get(), active.Get()
-			all := m.allPacks()
-			slices.SortStableFunc(all, func(a, b pack) int {
+			// The pack in use comes first, then the player's own.
+			rank := func(p pack) int {
 				switch {
-				case a.id == active:
-					return -1
-				case b.id == active:
+				case p.id == active:
+					return 0
+				case p.mine:
 					return 1
 				}
-				return 0
-			})
+				return 2
+			}
+			all := m.allPacks()
+			slices.SortStableFunc(all, func(a, b pack) int { return rank(a) - rank(b) })
 			var books []core.Node
 			for _, p := range all {
 				books = append(books, m.bookButton(cx, p, w))
 			}
-			return core.View{Style: core.Style{Direction: core.Row}, StyleFunc: func() core.Style {
-				s := core.Style{Gap: gap, Padding: core.Edges{Top: 14, Bottom: 56, Left: margin(cx), Right: margin(cx)}}
-				if narrow(cx) {
-					s.Gap = narrowGap
-				}
-				return s
+			return core.View{TestID: "shelf", Style: core.Style{Direction: core.Row, Wrap: core.Wrap}, StyleFunc: func() core.Style {
+				return core.Style{Gap: gap(), Padding: core.Edges{Top: 14, Bottom: 36, Left: margin(cx), Right: margin(cx)}}
 			}, Children: books}
-		})}})
+		}))
 }
 
 // bookButton is a cover that opens its pack.
@@ -222,7 +227,7 @@ func (m *model) categoryTiles(cx *core.Scope) core.Node {
 		tiles = append(tiles, ringed(cx, 2, core.View{TestID: "tile-" + c.ID, Role: core.RoleButton, Label: title, OnPress: func(core.PressEvent) { m.category.Set(c.ID); m.show(pageBrowse) },
 			Style:     core.Style{Height: core.Pt(60), CornerRadius: 10, BorderCurve: core.BorderCurveContinuous, Overflow: core.Hidden, Padding: core.Symmetric(9, 11), Cursor: core.CursorPointer},
 			StyleFunc: pressable(cx), Children: []core.Node{
-				core.View{Style: core.Style{Position: core.Absolute, Right: core.Pt(11), Top: core.Pt(20)}, Children: []core.Node{glyph(categoryIcon(c.ID), 20, colors.Faint)}},
+				core.View{Style: core.Style{Position: core.Absolute, Right: core.Pt(11), Bottom: core.Pt(9)}, Children: []core.Node{glyph(categoryIcon(c.ID), 18, colors.Faint)}},
 				text(title, buttonText, colors.Text), text(strconv.Itoa(counts[c.ID]), typeMeta, colors.Muted),
 			}}))
 	}

@@ -1,12 +1,21 @@
-package look
+package look_test
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/houko/packsmith/internal/catalog"
+	"github.com/houko/packsmith/internal/look"
+)
 
 func TestArt(t *testing.T) {
-	for _, id := range []string{"dungeon", "leveling", "full", "elvui-pack", "light", "healer"} {
+	c, err := catalog.Builtin()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range c.Packs {
 		for _, dark := range []bool{false, true} {
-			if Cover(id, dark) == nil || Scene(id, dark) == nil {
-				t.Errorf("%s has no artwork, dark %v", id, dark)
+			if look.Cover(p.ID, dark) == nil || look.Scene(p.ID, dark) == nil {
+				t.Errorf("%s has no artwork, dark %v", p.ID, dark)
 			}
 		}
 	}
