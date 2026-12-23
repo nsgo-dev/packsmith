@@ -1,0 +1,26 @@
+file: 文件
+edit: 编辑
+window: 窗口
+gameMissing: 没有找到《魔兽世界：无限》
+chooseFolder: 选择文件夹…
+changeFolder: 更改…
+install: 安装
+update: 更新
+switchPack: 换成这个
+upToDate: 已是最新
+downloading: 正在下载 {percent}%
+installing: 正在安装…
+cancel: 取消
+undo: 撤销上次安装…
+undoTitle: 撤销上次安装？
+undoBody: 插件会恢复到安装之前的样子。界面设置也可以一起恢复，但之后在游戏里改过的设置会丢失。
+undoAddons: 只恢复插件
+undoAll: 插件和设置
+retry: 重试
+recovered: 上次安装中断了，已恢复原样。
+errGameRunning: 请先退出游戏再试。
+errNotForever: 这个文件夹里没有《魔兽世界：无限》。
+errRateLimited: GitHub 限制了请求次数，请一小时后再试。
+errNoRelease: 整合包里有插件还没有支持无限的版本。
+errChecksum: 下载的文件已损坏，请重试。
+errOther: 出错了：{detail}
