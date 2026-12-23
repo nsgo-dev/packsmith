@@ -1,0 +1,11 @@
+[
+  {"folder": "BiaoGeUpdater", "region": "cn", "source": "https://wow.blizzard.cn/news/trr/20261029/43039_1318123.html", "date": "2026-10-29", "official": true},
+  {"folder": "BiaoGeX", "region": "cn", "source": "https://wow.blizzard.cn/news/trr/20261029/43039_1318123.html", "date": "2026-10-29", "official": true},
+  {"folder": "BiaoGe", "region": "cn", "source": "https://wow.blizzard.cn/news/trr/20261029/43039_1318123.html", "date": "2026-10-29", "official": true},
+  {"folder": "ZongLan", "region": "cn", "source": "https://wow.blizzard.cn/news/trr/20261029/43039_1318123.html", "date": "2026-10-29", "official": true},
+  {"folder": "TuanJian", "region": "cn", "source": "https://wow.blizzard.cn/news/trr/20261029/43039_1318123.html", "date": "2026-10-29", "official": true},
+  {"folder": "HanHua", "region": "cn", "source": "https://wow.blizzard.cn/news/trr/20261029/43039_1318123.html", "date": "2026-10-29", "official": true},
+  {"folder": "BiaoGeVIP", "region": "cn", "source": "https://www.ithome.com/0/981/716.htm", "date": "2026-07-26", "official": false},
+  {"folder": "BiaoGeAI", "region": "cn", "source": "https://www.ithome.com/0/981/716.htm", "date": "2026-07-26", "official": false},
+  {"folder": "NinjaWatcher", "region": "cn", "source": "https://post.smzdm.com/p/a5rpxlwk/", "date": "2026-11-14", "official": false}
+]
