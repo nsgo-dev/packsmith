@@ -440,7 +440,8 @@ func (m *model) checkNow() {
 
 // refresh checks on its own once the last check is old, and tells of updates it has not told of before.
 func (m *model) refresh() {
-	if m.checking.GetUntracked() || len(m.tasks.GetUntracked()) > 0 || time.Since(m.checked.GetUntracked()) < m.every {
+	// Until the game is read there is nothing to check, which must not count as a check.
+	if len(m.state.GetUntracked().Addons) == 0 || m.checking.GetUntracked() || len(m.tasks.GetUntracked()) > 0 || time.Since(m.checked.GetUntracked()) < m.every {
 		return
 	}
 	m.checkInstalled(func() {

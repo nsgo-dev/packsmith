@@ -143,7 +143,7 @@ func (m *model) start(o order) {
 			applied = err == nil
 		}
 		_ = source.Prune(m.cache, archives(c), cacheLimit)
-		show := m.read(c)
+		show, cancelled := m.read(c), ctx.Err() != nil
 		m.cx.Post(func() {
 			m.setTasks(func(t map[string]task) {
 				for _, id := range fetch {
@@ -153,7 +153,7 @@ func (m *model) start(o order) {
 			})
 			m.learn(found)
 			show()
-			if ctx.Err() == nil {
+			if !cancelled {
 				m.fail(errs)
 			}
 			if err != nil {
