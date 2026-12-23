@@ -36,7 +36,7 @@ func pressable(cx *core.Scope) func() core.Style {
 	base := surface(cx)
 	return func() core.Style {
 		s := base()
-		hover := core.RGB(0xFFFCFA)
+		hover := core.RGB(0xFAFAFB)
 		if cx.Dark() {
 			hover = ui.White(.05).Over(s.Background)
 		}
@@ -229,12 +229,12 @@ func (m *model) action(cx *core.Scope, id string) core.Node {
 			}
 			return button("install-"+id, icon, locales.InstallNamed(cx, title), colors.Text, func() bool { return m.game.Get() == nil }, func() { m.install(id) })
 		case actionUpdate:
-			return button("update-"+id, lucide.ArrowUp, locales.UpdateNamed(cx, title), emberText(cx), nil, func() { m.updateAddons([]string{id}) })
+			return button("update-"+id, lucide.ArrowUp, locales.UpdateNamed(cx, title), colors.Text, nil, func() { m.updateAddons([]string{id}) })
 		case actionRepair:
 			return button("repair-"+id, lucide.Wrench, locales.RepairNamed(cx, title), colors.Danger, func() bool { return m.queryOf(id).Repo == "" }, func() { m.repair(id) })
 		}
 		return core.View{TestID: "installed-" + id, Style: center.Merge(core.Style{Width: core.Pt(32), Height: core.Pt(32)}), Children: []core.Node{
-			core.Icon{SVG: lucide.Check(), Label: locales.Installed(cx), Style: core.Style{Width: core.Pt(17), Height: core.Pt(17)}, StyleFunc: ui.Colored(colors.Up)}}}
+			core.Icon{SVG: lucide.Check(), Label: locales.Installed(cx), Style: core.Style{Width: core.Pt(17), Height: core.Pt(17)}, StyleFunc: ui.Colored(colors.Faint)}}}
 	})
 }
 
@@ -246,6 +246,6 @@ func (m *model) versionLine(cx *core.Scope, id string) core.Node {
 		core.Show{When: func() bool { return m.state.Get().Addons[id].Pin != "" }, Then: func(*core.Scope) core.Node { return glyph(lucide.Lock, 12, colors.Faint) }},
 		textFunc(installed, typeSmall.Merge(core.Style{FontVariant: core.FontTabularNums, FlexShrink: core.Shrink(1)}), colors.Faint),
 		core.Show{When: func() bool { _, ok := m.update(id); return ok }, Then: func(cx *core.Scope) core.Node {
-			return core.Group{glyph(lucide.ArrowRight, 12, colors.Faint), textFunc(func() string { return version(m.found.Get()[id].Release.Version) }, typeSmall.Merge(core.Style{FontVariant: core.FontTabularNums, FontWeight: ui.Semibold}), emberText(cx))}
+			return core.Group{glyph(lucide.ArrowRight, 12, colors.Faint), textFunc(func() string { return version(m.found.Get()[id].Release.Version) }, typeSmall.Merge(core.Style{FontVariant: core.FontTabularNums, FontWeight: ui.Semibold}), colors.Text)}
 		}})
 }

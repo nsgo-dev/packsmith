@@ -14,7 +14,6 @@ import (
 	"github.com/nsgo-dev/nsgo/icons/lucide"
 	"github.com/nsgo-dev/nsgo/ui"
 
-	"github.com/houko/packsmith/internal/look"
 	"github.com/houko/packsmith/internal/network"
 	"github.com/houko/packsmith/internal/source"
 	"github.com/houko/packsmith/locales"
@@ -150,7 +149,7 @@ func setting(cells ...core.Node) core.Node {
 // lookChoice shows each appearance as a small window.
 func (m *model) lookChoice(cx *core.Scope) core.Node {
 	colors := ui.ColorsOf(cx)
-	light, dark := look.Worlds["dungeon"].Light.Ground, look.Worlds["dungeon"].Dark.Ground
+	light, dark := core.RGB(0xF3F3F4), core.RGB(0x131314)
 	option := func(id, value, title string, left, right core.Color) core.Node {
 		on := func() bool { return m.appearance.Get() == value }
 		block := func(x core.Points, c uint32) core.Node {
@@ -159,15 +158,15 @@ func (m *model) lookChoice(cx *core.Scope) core.Node {
 			return core.View{Style: s}
 		}
 		scene := at(0, 0, 112, 32)
-		scene.Gradients = []core.Gradient{{Kind: core.GradientLinear, Angle: 90, Stops: []core.ColorStop{stop(core.RGB(0x3D1220), core.Pct(0)), stop(core.RGB(0xA9362B), core.Pct(45)), stop(core.RGB(0xFF9A45), core.Pct(55)), stop(core.RGB(0xA9362B), core.Pct(65)), stop(core.RGB(0x3D1220), core.Pct(100))}}}
+		scene.Background = core.RGB(0x333337)
 		return ringed(cx, 2, core.View{TestID: "appearance-" + id, Role: core.RoleRadio, Label: title, Checked: on, OnPress: func(core.PressEvent) { m.setLook(value) }, Style: core.Style{Gap: 4, AlignItems: core.AlignCenter, Cursor: core.CursorPointer}, Children: []core.Node{
 			core.View{Style: core.Style{Padding: core.All(2), BorderWidth: 2, CornerRadius: 12}, StyleFunc: func() core.Style {
 				if on() {
-					return core.Style{BorderColor: ember}
+					return core.Style{BorderColor: colors.Text()}
 				}
-				return core.Style{BorderColor: ember.Faded(0)}
+				return core.Style{BorderColor: colors.Text().Faded(0)}
 			}, Children: []core.Node{core.View{Style: core.Style{Width: core.Pt(112), Height: core.Pt(66), CornerRadius: 8, Overflow: core.Hidden, Background: left}, Children: []core.Node{
-				core.View{Style: at(56, 0, 56, 66).Merge(core.Style{Background: right})}, core.View{Style: scene}, block(12, 0x13807A), block(44, 0xFFCB1F), block(76, 0xE9546F),
+				core.View{Style: at(56, 0, 56, 66).Merge(core.Style{Background: right})}, core.View{Style: scene}, block(12, 0xFF9E3D), block(44, 0x7A7A82), block(76, 0x7A7A82),
 			}}}},
 			core.Text{Content: title, Style: typeSmall.Merge(core.Style{FontWeight: ui.Semibold}), StyleFunc: func() core.Style {
 				if on() {

@@ -10,7 +10,6 @@ import (
 	"github.com/nsgo-dev/nsgo/icons/lucide"
 	"github.com/nsgo-dev/nsgo/ui"
 
-	"github.com/houko/packsmith/internal/look"
 	"github.com/houko/packsmith/locales"
 )
 
@@ -43,13 +42,13 @@ func (m *model) homePage(cx *core.Scope) core.Node {
 
 // homeCopy is what the scene says of the pack.
 func (m *model) homeCopy(p pack) core.Node {
-	k := m.inkOf(p.id)
-	return themed(k.theme, func(cx *core.Scope) core.Node {
+	return themed(sceneTheme, func(cx *core.Scope) core.Node {
 		colors := ui.ColorsOf(cx)
+		updates := core.NewMemo(cx, func() bool { return len(m.updates()) > 0 })
 		body := []core.Node{
 			core.Show{When: func() bool { return m.state.Get().ActivePack == p.id }, Then: func(cx *core.Scope) core.Node {
 				return core.View{TestID: "current-" + p.id, Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 6, Margin: core.Edges{Bottom: 4}}, Children: []core.Node{
-					glyph(lucide.Check, 14, colors.Up), text(locales.InUse(cx), buttonText, colors.Up)}}
+					glyph(lucide.Check, 14, colors.Text), text(locales.InUse(cx), buttonText, colors.Text)}}
 			}},
 			heroTitle(cx, p.name),
 		}
@@ -59,7 +58,14 @@ func (m *model) homeCopy(p pack) core.Node {
 		body = append(body, hstack(core.Style{Gap: 8, Margin: core.Edges{Top: 20}},
 			core.Show{When: func() bool { return m.state.Get().ActivePack == p.id }, Then: func(cx *core.Scope) core.Node {
 				return core.Show{When: m.running.Get, Then: m.playButton, Else: func(cx *core.Scope) core.Node {
-					return hero(ui.Button{TestID: "battlenet", Text: locales.OpenBattleNet(cx), Icon: lucide.Play, OnPress: m.openBattleNet})
+					// Updates come before playing, and only one button is the next thing to do.
+					return core.Dynamic(func(cx *core.Scope) core.Node {
+						b := ui.Button{TestID: "battlenet", Text: locales.OpenBattleNet(cx), Icon: lucide.Play, OnPress: m.openBattleNet}
+						if updates.Get() {
+							b.Variant = ui.ButtonSecondary
+						}
+						return hero(b)
+					})
 				}}
 			}},
 			core.Dynamic(func(cx *core.Scope) core.Node {
@@ -94,9 +100,8 @@ func heroTitle(cx *core.Scope, title string) core.Node {
 // updatesPanel lists the updates over the scene, or what the pack holds when there are none.
 func (m *model) updatesPanel(p pack) core.Node {
 	const most = 3
-	ground := m.inkOf(p.id).panel
 	return core.Show{When: func() bool { return len(m.state.Get().Addons) > 0 }, Then: func(*core.Scope) core.Node {
-		return themed(func() *core.Theme { return panelTheme(ground) }, func(cx *core.Scope) core.Node {
+		return themed(sceneTheme, func(cx *core.Scope) core.Node {
 			colors := ui.ColorsOf(cx)
 			ids := core.NewMemoFunc(cx, func() []string {
 				list := m.updates()
@@ -109,7 +114,7 @@ func (m *model) updatesPanel(p pack) core.Node {
 				}
 				return list
 			}, slices.Equal[[]string])
-			return core.View{Style: core.Style{Position: core.Absolute, CornerRadius: 14, BorderCurve: core.BorderCurveContinuous, BorderWidth: 1, BorderColor: core.RGBA(0xFFDCC8, .1), Padding: core.Edges{Top: 14, Left: 8, Right: 8, Bottom: 8}, Background: ground, BackdropFilters: []core.Filter{core.Blur(24)}, Shadows: []core.BoxShadow{ui.Shadow(0, 16, 40, 0, ui.Black(.35))}},
+			return core.View{Style: core.Style{Position: core.Absolute, CornerRadius: 14, BorderCurve: core.BorderCurveContinuous, BorderWidth: 1, BorderColor: ui.White(.1), Padding: core.Edges{Top: 14, Left: 8, Right: 8, Bottom: 8}, Background: sceneShade, BackdropFilters: []core.Filter{core.Blur(24)}, Shadows: []core.BoxShadow{ui.Shadow(0, 16, 40, 0, ui.Black(.35))}},
 				StyleFunc: func() core.Style {
 					s := core.Style{Right: core.Pt(margin(cx)), Bottom: core.Pt(36), Width: core.Pt(324), Color: colors.Text()}
 					if narrow(cx) {
@@ -213,14 +218,11 @@ func (m *model) categoryTiles(cx *core.Scope) core.Node {
 	}
 	var tiles []core.Node
 	for _, c := range m.catalog.Categories {
-		colors, hue, title := ui.ColorsOf(cx), categoryHue(c.ID), c.Name.In(language(cx))
+		colors, title := ui.ColorsOf(cx), c.Name.In(language(cx))
 		tiles = append(tiles, ringed(cx, 2, core.View{TestID: "tile-" + c.ID, Role: core.RoleButton, Label: title, OnPress: func(core.PressEvent) { m.category.Set(c.ID); m.show(pageBrowse) },
-			Style: core.Style{Height: core.Pt(60), CornerRadius: 10, BorderCurve: core.BorderCurveContinuous, Overflow: core.Hidden, Padding: core.Symmetric(9, 11), Cursor: core.CursorPointer},
-			StyleFunc: func() core.Style {
-				bg := look.CategoryTile(hue, cx.Dark())
-				return core.Style{Background: bg, Hover: &core.Style{Background: colors.Hover().Over(bg)}}
-			}, Children: []core.Node{
-				core.Icon{SVG: categoryIcon(c.ID)(), Style: core.Style{Position: core.Absolute, Right: core.Pt(-4), Bottom: core.Pt(-9), Width: core.Pt(42), Height: core.Pt(42)}, StyleFunc: func() core.Style { return core.Style{Color: look.CategorySign(hue, cx.Dark()).Faded(.62)} }},
+			Style:     core.Style{Height: core.Pt(60), CornerRadius: 10, BorderCurve: core.BorderCurveContinuous, Overflow: core.Hidden, Padding: core.Symmetric(9, 11), Cursor: core.CursorPointer},
+			StyleFunc: pressable(cx), Children: []core.Node{
+				core.View{Style: core.Style{Position: core.Absolute, Right: core.Pt(11), Top: core.Pt(20)}, Children: []core.Node{glyph(categoryIcon(c.ID), 20, colors.Faint)}},
 				text(title, buttonText, colors.Text), text(strconv.Itoa(counts[c.ID]), typeMeta, colors.Muted),
 			}}))
 	}
@@ -245,16 +247,14 @@ func (m *model) startPage(cx *core.Scope) core.Node {
 		}
 		return 392
 	}
-	return m.scenePage("page", m.passed, height, themed(m.inkOf("").theme, func(cx *core.Scope) core.Node {
+	return m.scenePage("page", m.passed, height, themed(sceneTheme, func(cx *core.Scope) core.Node {
 		piece := func(top, bottom uint32) core.Node {
 			return core.View{Style: core.Style{Width: core.Pt(51), Height: core.Pt(51), CornerRadius: 13, BorderCurve: core.BorderCurveContinuous, Gradients: []core.Gradient{{Kind: core.GradientLinear, Angle: 180, Stops: []core.ColorStop{stop(core.RGB(top), core.Pct(0)), stop(core.RGB(bottom), core.Pct(100))}}}}}
 		}
-		return core.View{Style: ui.FillRest.Merge(center).Merge(core.Style{Gradients: []core.Gradient{radial(50, 34, core.RGB(0x2C3A52), core.RGB(0x0D1118))}}), StyleFunc: func() core.Style { return core.Style{Padding: core.Edges{Top: navHeight + m.room()}} }, Children: []core.Node{
-			core.View{Style: core.Style{Direction: core.Row, Wrap: core.Wrap, Gap: 9, Width: core.Pt(112)}, Children: []core.Node{piece(0xFFC27A, 0xE8872B), piece(0x41506A, 0x41506A), piece(0x41506A, 0x41506A), piece(0x63E2C1, 0x27A585)}},
+		return core.View{Style: ui.FillRest.Merge(center).Merge(core.Style{Gradients: []core.Gradient{radial(50, 34, core.RGB(0x2E2E32), core.RGB(0x141415))}}), StyleFunc: func() core.Style { return core.Style{Padding: core.Edges{Top: navHeight + m.room()}} }, Children: []core.Node{
+			core.View{Style: core.Style{Direction: core.Row, Wrap: core.Wrap, Gap: 9, Width: core.Pt(112)}, Children: []core.Node{piece(0xFFC27A, 0xE8872B), piece(0x4A4A50, 0x4A4A50), piece(0x4A4A50, 0x4A4A50), piece(0x7A7A82, 0x5C5C64)}},
 			core.Text{TestID: "missing", Content: locales.GameMissing(cx), Style: core.Style{FontSize: 28, LineHeight: 38, FontWeight: ui.Bold, Margin: core.Edges{Top: 26, Bottom: 20}}, StyleFunc: ui.Colored(ui.ColorsOf(cx).Text)},
-			themed(func() *core.Theme { return themeOf(look.Worlds[""]) }, func(cx *core.Scope) core.Node {
-				return hero(ui.Button{TestID: "choose", Text: locales.ChooseFolder(cx), Icon: lucide.FolderOpen, OnPress: m.choose})
-			}),
+			hero(ui.Button{TestID: "choose", Text: locales.ChooseFolder(cx), Icon: lucide.FolderOpen, OnPress: m.choose}),
 		}}
 	}), m.shelf(cx))
 }

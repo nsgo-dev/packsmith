@@ -55,8 +55,7 @@ func (m *model) packPage(cx *core.Scope, id string) core.Node {
 }
 
 func (m *model) packCopy(p pack) core.Node {
-	k := m.inkOf(p.id)
-	return themed(k.theme, func(cx *core.Scope) core.Node {
+	return themed(sceneTheme, func(cx *core.Scope) core.Node {
 		colors := ui.ColorsOf(cx)
 		round := func(b ui.Button) ui.Button {
 			b.Variant, b.IconSize = ui.ButtonSecondary, 17
@@ -78,11 +77,11 @@ func (m *model) packCopy(p pack) core.Node {
 			core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 8}, StyleFunc: below(cx, 20, 12), Children: []core.Node{m.packAction(cx, p),
 				round(ui.Button{TestID: "share", Icon: lucide.Share2, Label: locales.CopyCode(cx), OnPress: func() { m.sharePack(p) }}),
 				// The menu opens over the scene but looks as everywhere.
-				themed(m.theme, func(cx *core.Scope) core.Node {
+				themed(calm, func(cx *core.Scope) core.Node {
 					b := round(ui.Button{Icon: lucide.Ellipsis, Label: locales.More(cx)})
-					b.Tint = func() core.Color { return k.text }
+					b.Tint = func() core.Color { return core.RGB(0xF4F4F5) }
 					b.Variant = ui.ButtonGhost
-					return core.View{Style: core.Style{CornerRadius: 10, Background: k.fill}, Children: []core.Node{ui.Menu{TestID: "pack-menu", Trigger: b, Children: menu}}}
+					return core.View{Style: core.Style{CornerRadius: 10, Background: ui.White(.1)}, Children: []core.Node{ui.Menu{TestID: "pack-menu", Trigger: b, Children: menu}}}
 				})}},
 			core.Text{TestID: "pack-info", ContentFunc: func() string {
 				var size int64
@@ -116,7 +115,7 @@ func (m *model) packAction(cx *core.Scope, p pack) core.Node {
 		switch status.Get() {
 		case current:
 			return core.View{TestID: "current-" + p.id, Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 7, Height: core.Pt(40), Margin: core.Edges{Right: 8}}, Children: []core.Node{
-				glyph(lucide.Check, 16, colors.Up), text(locales.InUse(cx), heroText, colors.Up)}}
+				glyph(lucide.Check, 16, colors.Text), text(locales.InUse(cx), heroText, colors.Text)}}
 		case outdated:
 			return hero(ui.Button{TestID: "pack-" + p.id, Text: locales.Update(cx), Icon: lucide.ArrowUp, Style: core.Style{MinWidth: core.Pt(96)}, Busy: busy, OnPress: func() {
 				var newer []string
@@ -155,7 +154,7 @@ func (m *model) memberCard(cx *core.Scope, id string) core.Node {
 			hstack(core.Style{Gap: 8, Margin: core.Edges{Top: 12}},
 				core.Show{When: func() bool { _, ok := m.state.Get().Addons[id]; return ok }, Then: func(cx *core.Scope) core.Node {
 					return core.Show{When: func() bool { _, ok := m.update(id); return ok }, Then: func(cx *core.Scope) core.Node { return m.versionLine(cx, id) }, Else: func(cx *core.Scope) core.Node {
-						return hstack(core.Style{Gap: 4}, glyph(lucide.Check, 13, colors.Up), text(locales.Installed(cx), typeMeta.Merge(core.Style{FontWeight: ui.Semibold}), colors.Up))
+						return hstack(core.Style{Gap: 4}, glyph(lucide.Check, 13, colors.Faint), text(locales.Installed(cx), typeMeta, colors.Faint))
 					}}
 				}, Else: func(*core.Scope) core.Node {
 					return textFunc(func() string { return version(m.found.Get()[id].Release.Version) }, typeMeta.Merge(core.Style{FlexShrink: core.Shrink(1)}), colors.Faint)

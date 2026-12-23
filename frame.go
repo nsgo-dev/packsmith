@@ -8,7 +8,6 @@ import (
 	"github.com/nsgo-dev/nsgo/icons/lucide"
 	"github.com/nsgo-dev/nsgo/ui"
 
-	"github.com/houko/packsmith/internal/look"
 	"github.com/houko/packsmith/locales"
 )
 
@@ -61,7 +60,7 @@ func (m *model) view(cx *core.Scope) core.Node {
 			m.refresh()
 		}
 	})
-	return core.View{Style: ui.FillRest, OnFileDrop: m.drop, Children: []core.Node{themed(m.theme, func(cx *core.Scope) core.Node {
+	return core.View{Style: ui.FillRest, OnFileDrop: m.drop, Children: []core.Node{themed(calm, func(cx *core.Scope) core.Node {
 		return core.View{TestID: "shell", Style: ui.FillRest, StyleFunc: func() core.Style { return core.Style{Color: ui.ColorsOf(cx).Text()} }, Children: []core.Node{
 			// It comes first for the keyboard and for screen readers.
 			m.navigation(),
@@ -87,29 +86,10 @@ func (m *model) view(cx *core.Scope) core.Node {
 	})}}
 }
 
-// theme colors everything but a scene: by the addon shown, the pack shown or the pack in use.
-func (m *model) theme() *core.Theme {
-	if id := m.addon.Get(); id != "" {
-		return themeOf(m.toneOfID(id).World())
-	}
-	if id := m.page.Get(); m.isPack(id) {
-		return themeOf(m.worldOf(id))
-	}
-	if m.game.Get() == nil {
-		return themeOf(look.Worlds[""])
-	}
-	return themeOf(m.worldOf(m.state.Get().ActivePack))
-}
-
 func (m *model) isPack(page string) bool { return page != "" && page[0] != '/' }
 
-// ground is the page's color with a glow at the top.
 func ground(cx *core.Scope, children ...core.Node) core.Node {
-	return core.View{Style: ui.FillRest, StyleFunc: func() core.Style {
-		glow, bg := role(cx, "glow"), ui.ColorsOf(cx).Background()
-		return core.Style{Background: bg, Gradients: []core.Gradient{{Kind: core.GradientRadial, Center: core.ObjectPosition{X: core.PositionAxis{Offset: core.Pct(12)}, Y: core.PositionAxis{Offset: core.Pt(-60)}},
-			Stops: []core.ColorStop{stop(glow, core.Pct(0)), stop(glow.Faded(0), core.Pct(58))}}}}
-	}, Children: children}
+	return core.View{Style: ui.FillRest, StyleFunc: ui.Filled(ui.ColorsOf(cx).Background), Children: children}
 }
 
 func (m *model) content(cx *core.Scope) core.Node {
@@ -148,35 +128,25 @@ func (m *model) past() bool {
 	return m.passed.Get()
 }
 
-// onScene is the ink the navigation is written in while a scene lies under it.
-func (m *model) onScene() (ink, bool) {
-	if m.past() {
-		return ink{}, false
+// onScene reports whether a scene lies under the navigation.
+func (m *model) onScene() bool {
+	if m.past() || m.addon.Get() != "" {
+		return false
 	}
-	if id := m.addon.Get(); id != "" {
-		return m.addonInk(id), true
-	}
-	switch page := m.page.Get(); {
-	case m.isPack(page):
-		return m.inkOf(page), true
-	case m.game.Get() == nil && page != pageSettings && page != pageBrowse:
-		return m.inkOf(""), true
-	case page == pageHome:
-		return m.inkOf(m.state.Get().ActivePack), true
-	}
-	return ink{}, false
+	page := m.page.Get()
+	return m.isPack(page) || page == pageHome || m.game.Get() == nil && page != pageSettings && page != pageBrowse
 }
 
 // navigation is the bar over every page. Its empty part drags the window.
 func (m *model) navigation() core.Node {
 	return themed(func() *core.Theme {
-		if k, ok := m.onScene(); ok {
-			return k.theme()
+		if m.onScene() {
+			return sceneTheme()
 		}
-		return m.theme()
+		return calm()
 	}, func(cx *core.Scope) core.Node {
 		colors := ui.ColorsOf(cx)
-		item := func(id string, label func(*core.Scope) string, count func() int, badge core.Color, pages ...string) core.Node {
+		item := func(id string, label func(*core.Scope) string, count func() int, problem bool, pages ...string) core.Node {
 			selected := func() bool {
 				page := m.page.Get()
 				for _, p := range pages {
@@ -193,7 +163,7 @@ func (m *model) navigation() core.Node {
 				return core.Style{Color: colors.Muted()}
 			}}}
 			if count != nil {
-				children = append(children, core.Show{When: func() bool { return count() > 0 }, Then: func(*core.Scope) core.Node { return pill(id+"-count", count, badge) }})
+				children = append(children, core.Show{When: func() bool { return count() > 0 }, Then: func(*core.Scope) core.Node { return pill(id+"-count", count, problem) }})
 			}
 			return ringed(cx, -2, core.View{TestID: "nav-" + id, Role: core.RoleButton, OnPress: func(core.PressEvent) { m.query.Set(""); m.show(pages[0]) },
 				Selected: selected,
@@ -219,10 +189,10 @@ func (m *model) navigation() core.Node {
 				return s
 			}, Children: []core.Node{
 				core.View{Style: core.Style{Direction: core.Row, Gap: 4, FlexShrink: core.NoShrink}, Children: []core.Node{
-					item("home", locales.Home, nil, 0, pageHome),
-					item("browse", locales.Library, nil, 0, pageBrowse),
-					item("installed", locales.InstalledAddons, func() int { return len(m.updates()) }, ember, pageInstalled),
-					item("manage", locales.Manage, func() int { return len(m.findings()) }, badgeRed, pageCheckup, pageBackups, pageHistory, pageSettings),
+					item("home", locales.Home, nil, false, pageHome),
+					item("browse", locales.Library, nil, false, pageBrowse),
+					item("installed", locales.InstalledAddons, func() int { return len(m.updates()) }, false, pageInstalled),
+					item("manage", locales.Manage, func() int { return len(m.findings()) }, true, pageCheckup, pageBackups, pageHistory, pageSettings),
 				}},
 				core.View{Style: core.Style{FlexGrow: 1}},
 				m.searchField(cx),
@@ -247,17 +217,22 @@ func (m *model) navigation() core.Node {
 
 var navText = core.Style{FontSize: 15, LineHeight: 20, FontWeight: ui.Semibold}
 
-// badgeRed counts problems.
-var badgeRed = core.RGB(0xFF8272)
-
-// pill is a count on a badge.
-func pill(id string, count func() int, ground core.Color) core.Node {
-	ink := emberInk
-	if ground == badgeRed {
-		ink = core.RGB(0x330A05)
-	}
-	return core.View{Style: center.Merge(core.Style{Height: core.Pt(18), MinWidth: core.Pt(18), CornerRadius: 9, Padding: core.Symmetric(0, 5), Background: ground, FlexShrink: core.NoShrink}), Children: []core.Node{
-		core.Text{TestID: id, ContentFunc: func() string { return strconv.Itoa(count()) }, Style: typeBadge.Merge(core.Style{Color: ink})}}}
+// pill is a count on a badge, red for problems.
+func pill(id string, count func() int, problem bool) core.Node {
+	return core.Func(func(cx *core.Scope) core.Node {
+		colors := ui.ColorsOf(cx)
+		return core.View{Style: center.Merge(core.Style{Height: core.Pt(18), MinWidth: core.Pt(18), CornerRadius: 9, Padding: core.Symmetric(0, 5), FlexShrink: core.NoShrink}), StyleFunc: func() core.Style {
+			if problem {
+				return core.Style{Background: core.RGB(0xFF8272)}
+			}
+			return core.Style{Background: colors.Pressed()}
+		}, Children: []core.Node{core.Text{TestID: id, ContentFunc: func() string { return strconv.Itoa(count()) }, Style: typeBadge, StyleFunc: func() core.Style {
+			if problem {
+				return core.Style{Color: core.RGB(0x330A05)}
+			}
+			return core.Style{Color: colors.Text()}
+		}}}}
+	})
 }
 
 // searchField searches the library from every page.

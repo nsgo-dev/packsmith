@@ -8,7 +8,6 @@ import (
 	"github.com/nsgo-dev/nsgo/ui"
 
 	"github.com/houko/packsmith/internal/catalog"
-	"github.com/houko/packsmith/internal/look"
 	"github.com/houko/packsmith/locales"
 )
 
@@ -63,7 +62,7 @@ func (m *model) categoryColumn(cx *core.Scope) core.Node {
 	return core.Dynamic(func(cx *core.Scope) core.Node {
 		items := []core.Node{item("", locales.AllAddons(cx), lucide.LayoutGrid, colors.Muted)}
 		for _, c := range m.catalog.Categories {
-			items = append(items, item(c.ID, c.Name.In(language(cx)), categoryIcon(c.ID), func() core.Color { return look.CategorySign(categoryHue(c.ID), cx.Dark()) }))
+			items = append(items, item(c.ID, c.Name.In(language(cx)), categoryIcon(c.ID), colors.Muted))
 		}
 		width := core.Points(194)
 		if narrow(cx) {

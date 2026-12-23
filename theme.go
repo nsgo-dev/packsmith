@@ -6,7 +6,6 @@ import (
 	"github.com/nsgo-dev/nsgo/ui"
 
 	"github.com/houko/packsmith/internal/catalog"
-	"github.com/houko/packsmith/internal/look"
 )
 
 // The one color that asks for action, with what is written on it.
@@ -32,79 +31,46 @@ var (
 	typeBadge   = core.Style{FontSize: 11, LineHeight: 18, FontWeight: ui.Bold, FontVariant: core.FontTabularNums}
 )
 
-// themeOf colors ordinary pages in w.
-func themeOf(w look.World) *core.Theme {
+// calm is the theme of every page. It is gray, so that the ember is left for the one thing to do next, and the only other colors are the addons' pictures and what a pack's drawing is about.
+func calm() *core.Theme {
 	t := core.DefaultTheme()
-	t.Dark = palette(w.Dark, inks{
-		text: core.RGB(0xF6F3F1), soft: core.RGB(0xB4AEAD), faint: core.RGB(0xA09A99), hair: ui.White(.085), fill: ui.White(.085), fill2: ui.White(.14),
-		danger: core.RGB(0xFF8272), good: core.RGB(0x4FD3AE), focus: ember, track: core.RGB(0x57504F), on: core.RGB(0x2E9678), pop: core.RGB(0x2B2324)})
-	t.Light = palette(w.Light, inks{
-		text: core.RGB(0x1B1716), soft: core.RGB(0x554E4C), faint: core.RGB(0x645C5A), hair: core.RGBA(0x280F0A, .09), fill: core.RGBA(0x32140C, .07), fill2: core.RGBA(0x32140C, .12),
-		danger: core.RGB(0xA52014), good: core.RGB(0x0B7A5E), focus: core.RGB(0xC2590A), track: core.RGB(0xA89F9C), on: core.RGB(0x0B7A5E), pop: core.RGB(0xFFFFFF)})
+	t.Dark = palette(core.RGB(0x131314), core.RGB(0x1D1D1F), inks{
+		text: core.RGB(0xF4F4F5), soft: core.RGB(0xB0B0B6), faint: core.RGB(0x9B9BA2), hair: ui.White(.085), fill: ui.White(.075), fill2: ui.White(.14),
+		danger: core.RGB(0xFF8272), good: core.RGB(0x4FD3AE), track: core.RGB(0x414147), on: core.RGB(0x8E8E96), pop: core.RGB(0x29292C)})
+	t.Light = palette(core.RGB(0xF3F3F4), core.RGB(0xFFFFFF), inks{
+		text: core.RGB(0x18181B), soft: core.RGB(0x515157), faint: core.RGB(0x616168), hair: ui.Black(.09), fill: ui.Black(.055), fill2: ui.Black(.1),
+		danger: core.RGB(0xA52014), good: core.RGB(0x0B7A5E), track: core.RGB(0xBDBDC3), on: core.RGB(0x45454C), pop: core.RGB(0xFFFFFF)})
 	return t
 }
 
 type inks struct {
-	text, soft, faint, hair, fill, fill2, danger, good, focus, track, on, pop core.Color
+	text, soft, faint, hair, fill, fill2, danger, good, track, on, pop core.Color
 }
 
-func palette(s look.Shade, k inks) core.Palette {
+func palette(ground, card core.Color, k inks) core.Palette {
 	return core.Palette{
-		Background: s.Ground, Surface: s.Card, SurfaceHover: k.fill, SurfacePressed: k.fill2, Border: k.hair, Text: k.text, TextMuted: k.soft,
+		Background: ground, Surface: card, SurfaceHover: k.fill, SurfacePressed: k.fill2, Border: k.hair, Text: k.text, TextMuted: k.soft,
 		Accent: ember, AccentHover: emberHover, AccentPressed: emberPressed, AccentText: emberInk,
-		Danger: k.danger, Warning: k.danger, Success: k.good, Selection: ember.Faded(.3), Focus: k.focus, Scrollbar: k.text.Faded(.3),
-		// The accent fills switches and marks, which only tell a state, so it is green.
+		Danger: k.danger, Warning: k.danger, Success: k.good, Selection: ember.Faded(.3), Focus: k.text.Faded(.75), Scrollbar: k.text.Faded(.3),
+		// The accent fills switches and marks, which only tell a state, so it is gray.
 		Colors: map[string]core.Color{
 			"inset": k.fill, "raised": k.pop, "field": k.fill, "fieldBorder": k.hair, "line": k.hair, "faint": k.faint, "accentFill": k.on,
-			"light": k.text, "onLight": s.Ground, "track": k.track, "knob": core.RGB(0xFFFFFF), "code": k.text, "info": k.focus, "down": k.danger,
-			"glow": s.Glow, "pop": k.pop,
+			"light": k.text, "onLight": ground, "track": k.track, "knob": core.RGB(0xFFFFFF), "code": k.text, "info": k.text.Faded(.75), "down": k.danger,
+			"pop": k.pop,
 		},
 	}
 }
 
-// ink is what is written on a scene, which looks the same in both appearances.
-type ink struct {
-	text, soft, faint, fill, fill2 core.Color
-	solid, onSolid                 core.Color // The main button.
-	good                           core.Color
-	panel                          core.Color // The ground of a panel over the scene, always dark.
-	light                          bool       // The ink is light, as on a dark scene.
-}
-
-func lightInk(panel core.Color) ink {
-	return ink{text: core.RGB(0xFFF6F0), soft: core.RGBA(0xFFF0E8, .82), faint: core.RGBA(0xFFF0E8, .72), fill: core.RGBA(0xFFEBE1, .13), fill2: core.RGBA(0xFFEBE1, .2),
-		solid: core.RGB(0xFFF3EA), onSolid: core.RGB(0x2B0D12), good: core.RGB(0x6FE3C3), panel: panel, light: true}
-}
-
-// sceneInks are the built-in packs'.
-var sceneInks = map[string]ink{
-	"dungeon": lightInk(core.RGBA(0x18080D, .78)),
-	"full":    lightInk(core.RGBA(0x05181C, .78)),
-	"leveling": {text: core.RGB(0x10291F), soft: core.RGBA(0x0C281D, .84), faint: core.RGBA(0x0C281D, .78), fill: core.RGBA(0x0C281D, .09), fill2: core.RGBA(0x0C281D, .14),
-		solid: core.RGB(0x10291F), onSolid: core.RGB(0xFFF9E8), good: core.RGB(0x10291F), panel: core.RGBA(0x081E16, .82)},
-	"light": {text: core.RGB(0x1B1A17), soft: core.RGBA(0x1B1A17, .86), faint: core.RGBA(0x1B1A17, .8), fill: core.RGBA(0x1B1A17, .1), fill2: core.RGBA(0x1B1A17, .16),
-		solid: core.RGB(0x1B1A17), onSolid: core.RGB(0xFFF9E8), good: core.RGB(0x1B1A17), panel: core.RGBA(0x1A1812, .9)},
-	"healer": {text: core.RGB(0x33040F), soft: core.RGBA(0x2D030D, .94), faint: core.RGBA(0x2D030D, .92), fill: core.RGBA(0xFFECEE, .24), fill2: core.RGBA(0xFFECEE, .36),
-		solid: core.RGB(0x33040F), onSolid: core.RGB(0xFFF9E8), good: core.RGB(0x33040F), panel: core.RGBA(0x300816, .84)},
-}
-
-// theme writes in k on a scene, where the main button is k's solid one.
-func (k ink) theme() *core.Theme {
-	t := core.DefaultTheme()
-	p := palette(look.Shade{Ground: k.panel, Card: k.fill, Glow: 0}, inks{text: k.text, soft: k.soft, faint: k.faint, hair: k.fill, fill: k.fill, fill2: k.fill2, danger: core.RGB(0xFF8272), good: k.good,
-		focus: k.text, track: k.fill2, on: core.RGB(0x2E9678), pop: core.RGB(0x2B2324)})
-	p.Accent, p.AccentHover, p.AccentPressed, p.AccentText = k.solid, k.solid.Faded(.92), k.solid.Faded(.84), k.onSolid
-	t.Dark, t.Light = p, p
-	return t
-}
-
-// panelTheme writes on a panel over a scene, whose ground is dark whatever the scene is.
-func panelTheme(ground core.Color) *core.Theme {
-	t := themeOf(look.Worlds[""])
-	t.Dark.Background = ground
+// sceneTheme is that of what is written on a scene, which is dark in both appearances.
+func sceneTheme() *core.Theme {
+	t := calm()
+	t.Dark.TextMuted = core.RGB(0xC9C9CE)
 	t.Light = t.Dark
 	return t
 }
+
+// sceneShade is the ground of a panel over a scene.
+var sceneShade = core.RGBA(0x18181A, .86)
 
 // themed builds children in the theme t gives, following it in place.
 func themed(t func() *core.Theme, build func(cx *core.Scope) core.Node) core.Node {
@@ -113,16 +79,6 @@ func themed(t func() *core.Theme, build func(cx *core.Scope) core.Node) core.Nod
 		cx.Effect(func() { cx.SetTheme(t()) })
 		return build(cx)
 	})
-}
-
-// emberText is the ember for text and icons, dark enough to read on light ground.
-func emberText(cx *core.Scope) func() core.Color {
-	return func() core.Color {
-		if ui.ColorsOf(cx).Text().Dark() {
-			return core.RGB(0x9A4700)
-		}
-		return core.RGB(0xFFB260)
-	}
 }
 
 // popped is the ground of what opens over the pages, which the toolkit would give the page's own color.
@@ -187,52 +143,16 @@ func entry(cx *core.Scope, in ui.Input) core.Node {
 
 func role(cx *core.Scope, name string) core.Color { return cx.Palette().Colors[name] }
 
-// worldOf is what a pack lends the pages: the built-in ones have their own, the player's take the color of a member.
-func (m *model) worldOf(id string) look.World {
-	if w, ok := look.Worlds[id]; ok {
-		return w
-	}
-	if p, ok := m.pack(id); ok {
-		return look.OwnWorld(m.packHue(p))
-	}
-	return look.Worlds[""]
-}
-
-func (m *model) inkOf(id string) ink {
-	if k, ok := sceneInks[id]; ok {
-		return k
-	}
-	if p, ok := m.pack(id); ok {
-		return lightInk(look.OwnColors(m.packHue(p)).Panel.Faded(.8))
-	}
-	return lightInk(core.RGBA(0x11141A, .8))
-}
-
-// packHue is that of the member with the most vivid picture, or of the first one's letter.
-func (m *model) packHue(p pack) float64 {
-	hue, most := 260.0, -1.0
-	for i, id := range p.members {
+// lead is the member whose picture a pack of the player's own shows large: the most vivid one.
+func lead(p pack) string {
+	best, most := "", -1.0
+	for _, id := range p.members {
 		if info, ok := catalog.InfoOf(id); ok && info.Chroma > most {
-			hue, most = look.Hue(info.Hue), info.Chroma
-		} else if i == 0 && !ok {
-			hue = m.toneOfID(id).Hue
+			best, most = id, info.Chroma
 		}
 	}
-	return hue
-}
-
-func (m *model) toneOfID(id string) look.Tone {
-	a, ok := m.catalog.Addon(id)
-	if !ok {
-		a.ID = id
+	if best == "" && len(p.members) > 0 {
+		best = p.members[0]
 	}
-	return m.toneOf(a)
-}
-
-// toneOf is the color of an addon's picture, or of its letter.
-func (m *model) toneOf(a catalog.Addon) look.Tone {
-	if info, ok := catalog.InfoOf(a.ID); ok {
-		return look.Tone{Hue: look.Hue(info.Hue), Amount: min(1, info.Chroma/.06)}
-	}
-	return look.Tone{Hue: look.LetterHue(categoryHue(a.Category), a.ID), Amount: 1}
+	return best
 }

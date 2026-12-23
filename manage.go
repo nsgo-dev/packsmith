@@ -15,48 +15,39 @@ import (
 	"github.com/houko/packsmith/locales"
 )
 
-// managePage puts a section's cover and the spines of all four beside the section.
+// managePage puts the four sections beside the one shown.
 func (m *model) managePage(cx *core.Scope, page string) core.Node {
 	sections := []struct {
 		page, id string
 		title    string
 		icon     func() *core.SVG
-		hue      float64
 	}{
-		{pageCheckup, "checkup", locales.Checkup(cx), lucide.Stethoscope, 55}, {pageBackups, "backups", locales.SettingsBackups(cx), lucide.Archive, 205},
-		{pageHistory, "history", locales.History(cx), lucide.Clock, 150}, {pageSettings, "settings", locales.Settings(cx), lucide.Settings, 295},
+		{pageCheckup, "checkup", locales.Checkup(cx), lucide.Stethoscope}, {pageBackups, "backups", locales.SettingsBackups(cx), lucide.Archive},
+		{pageHistory, "history", locales.History(cx), lucide.Clock}, {pageSettings, "settings", locales.Settings(cx), lucide.Settings},
 	}
 	colors := ui.ColorsOf(cx)
 	var spines []core.Node
-	var stand core.Node
 	for _, s := range sections {
 		on := s.page == page
-		if on {
-			stand = core.Dynamic(func(cx *core.Scope) core.Node {
-				return book(cx, drawing(look.Cover(s.id)), s.title, coverInks[s.id], standWidth(cx))
-			})
-		}
 		color := colors.Muted
 		if on {
 			color = colors.Text
 		}
-		sign := func() core.Color { return look.CategorySign(s.hue, cx.Dark()) }
 		cells := []core.Node{
-			core.View{Style: at(0, 0, 4, 44), StyleFunc: ui.Filled(sign)},
-			glyph(s.icon, 18, sign), core.Text{Content: s.title, MaxLines: 1, Style: grow.Merge(heroText), StyleFunc: ui.Colored(color)},
+			glyph(s.icon, 18, color), core.Text{Content: s.title, MaxLines: 1, Style: grow.Merge(heroText), StyleFunc: ui.Colored(color)},
 		}
 		if s.page == pageCheckup {
 			cells = append(cells, core.Show{When: func() bool { return len(m.findings()) > 0 }, Then: func(*core.Scope) core.Node {
-				return pill("problem-count", func() int { return len(m.findings()) }, badgeRed)
+				return pill("problem-count", func() int { return len(m.findings()) }, true)
 			}})
 		}
 		spines = append(spines, ringed(cx, 2, core.View{TestID: "nav-" + s.id, Role: core.RoleButton, Label: s.title, Selected: func() bool { return on }, OnPress: func(core.PressEvent) { m.show(s.page) },
-			Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 12, Height: core.Pt(44), Padding: core.Edges{Left: 20, Right: 14}, Overflow: core.Hidden, CornerRadii: core.Corners{TopLeft: 4, TopRight: 9, BottomRight: 9, BottomLeft: 4}, Cursor: core.CursorPointer},
+			Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 12, Height: core.Pt(44), Padding: core.Symmetric(0, 14), CornerRadius: 10, BorderCurve: core.BorderCurveContinuous, Cursor: core.CursorPointer},
 			StyleFunc: func() core.Style {
 				if on {
 					return core.Style{Background: colors.Pressed()}
 				}
-				return core.Style{Background: colors.Hover(), Hover: &core.Style{Background: colors.Pressed()}}
+				return core.Style{Hover: &core.Style{Background: colors.Hover()}}
 			}, Children: cells}))
 	}
 	var body []core.Node
@@ -70,7 +61,7 @@ func (m *model) managePage(cx *core.Scope, page string) core.Node {
 	case pageSettings:
 		body = m.settingsPage(cx)
 	}
-	return m.twoColumns(cx, vstack(core.Style{Gap: 18}, stand, vstack(core.Style{Gap: 6}, spines...)), body...)
+	return m.twoColumns(cx, vstack(core.Style{Gap: 4}, spines...), body...)
 }
 
 func (m *model) checkupPage(cx *core.Scope) []core.Node {
@@ -121,7 +112,7 @@ func (m *model) checkupPage(cx *core.Scope) []core.Node {
 				core.Show{When: bad, Then: func(*core.Scope) core.Node {
 					return hstack(core.Style{JustifyContent: core.JustifySpaceBetween}, glyph(c.icon, 18, colors.Danger), textFunc(func() string { return strconv.Itoa(count(c.check)) }, heroText.Merge(core.Style{FontWeight: ui.Bold}), colors.Danger))
 				}, Else: func(*core.Scope) core.Node {
-					return hstack(core.Style{JustifyContent: core.JustifySpaceBetween}, glyph(c.icon, 18, colors.Muted), glyph(lucide.Check, 15, colors.Up))
+					return hstack(core.Style{JustifyContent: core.JustifySpaceBetween}, glyph(c.icon, 18, colors.Muted), glyph(lucide.Check, 15, colors.Faint))
 				}},
 				text(c.title, buttonText, colors.Text),
 			}}))
