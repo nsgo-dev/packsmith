@@ -130,7 +130,21 @@ func write(t *testing.T, path, text string) {
 
 func newGame(t *testing.T) string {
 	t.Helper()
-	dir := filepath.Join(t.TempDir(), "_forever_")
+	root, err := os.MkdirTemp("", "packsmith-test-")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The app still reads and writes for a moment after a test has seen enough.
+	t.Cleanup(func() {
+		for range 50 {
+			if err = os.RemoveAll(root); err == nil {
+				return
+			}
+			time.Sleep(100 * time.Millisecond)
+		}
+		t.Error(err)
+	})
+	dir := filepath.Join(root, "_forever_")
 	if err := errors.Join(os.MkdirAll(dir, 0o755), os.WriteFile(filepath.Join(dir, ".flavor.info"), []byte("Product Flavor!STRING:0\nwowf\n"), 0o644)); err != nil {
 		t.Fatal(err)
 	}

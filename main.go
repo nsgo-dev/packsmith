@@ -26,7 +26,11 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	nsgo.Run(App(deps{catalog: cat, connect: connect, test: test, discover: client.Discover}), nsgo.WindowSize(940, 600),
+	index, err := setup.Index()
+	if err != nil {
+		log.Fatal(err)
+	}
+	nsgo.Run(App(deps{catalog: cat, index: index, connect: connect, test: test, discover: client.Discover}), nsgo.WindowSize(940, 600),
 		nsgo.WindowConstraints(core.WindowConstraints{MinWidth: 760, MinHeight: 480}), nsgo.WindowMaterial(core.WindowMaterialSidebar))
 }
 

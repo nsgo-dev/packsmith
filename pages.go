@@ -397,6 +397,9 @@ func (m *model) aboutAddon(cx *core.Scope, id string) core.Node {
 		actions = append(actions, button("uninstall", locales.Uninstall(cx), lucide.Trash, func() { m.uninstall(id) }))
 	}
 	children = append(children, vstack(core.Style{Gap: 8}, actions...))
+	if err := m.found.Get()[id].Err; err != nil && len(list) == 0 {
+		children = append(children, core.Text{TestID: "details-error", Content: message(cx, err), Style: ui.TypeCaption, StyleFunc: ui.Colored(colors.Danger)})
+	}
 	if r.Notes != "" {
 		children = append(children, vstack(core.Style{Gap: 8}, sectionTitle(locales.ReleaseNotes(cx)), core.View{TestID: "notes", Children: []core.Node{textview.TextView{Markdown: r.Notes, Styles: ui.TextViewStyles(cx)}}}))
 	}

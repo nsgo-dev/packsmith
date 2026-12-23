@@ -21,6 +21,11 @@ func TestLivePacks(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// Starting from the built-in index, as the app does, needs no request of the hourly limit unless a release is new.
+	index, err := Index()
+	if err != nil {
+		t.Fatal(err)
+	}
 	for _, p := range cat.Packs {
 		t.Run(p.ID, func(t *testing.T) {
 			t.Parallel()
@@ -41,7 +46,7 @@ func TestLivePacks(t *testing.T) {
 			}
 			gh := source.GitHub{HTTP: network.New(network.Config{})}
 			var wants []Want
-			for id, f := range Check(ctx, gh, queries, nil) {
+			for id, f := range Check(ctx, gh, queries, index) {
 				if f.Err != nil {
 					t.Fatal(id, f.Err)
 				}

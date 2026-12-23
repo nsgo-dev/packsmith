@@ -1,0 +1,1067 @@
+{
+ "adventure-guide-forever": {
+  "Release": {
+   "Repo": "cjber/adventure-guide-forever",
+   "Version": "v1.14.0",
+   "Asset": "AdventureGuideForever-v1.14.0-forever.zip",
+   "URL": "https://github.com/cjber/adventure-guide-forever/releases/download/v1.14.0/AdventureGuideForever-v1.14.0-forever.zip",
+   "Size": 1105387,
+   "SHA256": "0077df1889b3a0f37d06a89bb39a7a0995db1c27ef655023f3f385631175f48b",
+   "Published": "2026-12-18T15:32:12Z",
+   "Page": "https://github.com/cjber/adventure-guide-forever/releases/tag/v1.14.0",
+   "Notes": ""
+  },
+  "Tag": "v1.14.0",
+  "At": "2026-12-23T12:23:01.238396+09:00"
+ },
+ "allthethings": {
+  "Release": {
+   "Repo": "ATTWoWAddon/AllTheThings",
+   "Version": "5.5.10",
+   "Asset": "AllTheThings-5.5.10.zip",
+   "URL": "https://github.com/ATTWoWAddon/AllTheThings/releases/download/5.5.10/AllTheThings-5.5.10.zip",
+   "Size": 21877724,
+   "SHA256": "e25a7fa1107240ec9b1f1aa83adeb776c8680383cf1508e3fe2eae672be14e17",
+   "Published": "2026-12-22T19:22:29Z",
+   "Page": "https://github.com/ATTWoWAddon/AllTheThings/releases/tag/5.5.10",
+   "Notes": ""
+  },
+  "Tag": "5.5.10",
+  "At": "2026-12-23T12:23:07.406176+09:00"
+ },
+ "angleur": {
+  "Release": {
+   "Repo": "LegolandoBloom/Angleur",
+   "Version": "2.9.85",
+   "Asset": "Angleur-2.9.85.zip",
+   "URL": "https://github.com/LegolandoBloom/Angleur/releases/download/2.9.85/Angleur-2.9.85.zip",
+   "Size": 1204546,
+   "SHA256": "6a5ae6560b5b89eeef62e2a301421f7c28523115c111c5949b3a9afe2bd2d1c8",
+   "Published": "2026-12-09T21:47:31Z",
+   "Page": "https://github.com/LegolandoBloom/Angleur/releases/tag/2.9.85",
+   "Notes": ""
+  },
+  "Tag": "2.9.85",
+  "At": "2026-12-23T12:23:10.432392+09:00"
+ },
+ "auctionagent": {
+  "Release": {
+   "Repo": "marccram/AuctionAgent",
+   "Version": "v1.2.0",
+   "Asset": "AuctionAgent-v1.2.0-forever.zip",
+   "URL": "https://github.com/marccram/AuctionAgent/releases/download/v1.2.0/AuctionAgent-v1.2.0-forever.zip",
+   "Size": 86054,
+   "SHA256": "f713edace23efdecc543295c82e0587f4f91d3082ee395d750c35ec8833afc0b",
+   "Published": "2026-12-15T14:09:12Z",
+   "Page": "https://github.com/marccram/AuctionAgent/releases/tag/v1.2.0",
+   "Notes": ""
+  },
+  "Tag": "v1.2.0",
+  "At": "2026-12-23T12:23:01.59207+09:00"
+ },
+ "auctiondb": {
+  "Release": {
+   "Repo": "mooreatv/AuctionDB",
+   "Version": "v2.8.4",
+   "Asset": "AuctionDB-v2.8.4.zip",
+   "URL": "https://github.com/mooreatv/AuctionDB/releases/download/v2.8.4/AuctionDB-v2.8.4.zip",
+   "Size": 84858,
+   "SHA256": "7315f1b137a170c57a589e855610b603f72d6f158575593ad3620a2693d62268",
+   "Published": "2026-12-06T17:37:50Z",
+   "Page": "https://github.com/mooreatv/AuctionDB/releases/tag/v2.8.4",
+   "Notes": ""
+  },
+  "Tag": "v2.8.4",
+  "At": "2026-12-23T12:22:54.908717+09:00"
+ },
+ "badboy": {
+  "Release": {
+   "Repo": "funkydude/BadBoy",
+   "Version": "v12.1.0",
+   "Asset": "BadBoy-v12.1.0.zip",
+   "URL": "https://github.com/funkydude/BadBoy/releases/download/v12.1.0/BadBoy-v12.1.0.zip",
+   "Size": 65035,
+   "SHA256": "ba37a454f2f52453f76818aad480d867e909fb0923e49a7bcf14eaed711387b9",
+   "Published": "2026-10-23T00:11:37Z",
+   "Page": "https://github.com/funkydude/BadBoy/releases/tag/v12.1.0",
+   "Notes": ""
+  },
+  "Tag": "v12.1.0",
+  "At": "2026-12-23T12:22:56.031993+09:00"
+ },
+ "baggins": {
+  "Release": {
+   "Repo": "doadin/Baggins",
+   "Version": "v6.1.0",
+   "Asset": "Baggins-v6.1.0-forever.zip",
+   "URL": "https://github.com/doadin/Baggins/releases/download/v6.1.0/Baggins-v6.1.0-forever.zip",
+   "Size": 773067,
+   "SHA256": "b61e50a359c7c697074bbafb2ed8a7a59ee06649c563c2fe727e24002baf675a",
+   "Published": "2026-12-21T02:02:46Z",
+   "Page": "https://github.com/doadin/Baggins/releases/tag/v6.1.0",
+   "Notes": ""
+  },
+  "Tag": "v6.1.0",
+  "At": "2026-12-23T12:22:51.823838+09:00"
+ },
+ "bagsync": {
+  "Release": {
+   "Repo": "Xruptor/BagSync",
+   "Version": "v20.52",
+   "Asset": "BagSync-v20.52.zip",
+   "URL": "https://github.com/Xruptor/BagSync/releases/download/v20.52/BagSync-v20.52.zip",
+   "Size": 320764,
+   "SHA256": "98561ca655595fc86ce410f8cc19ad5577f4a5ff45af599dc360e07f56feddfe",
+   "Published": "2026-12-02T07:22:37Z",
+   "Page": "https://github.com/Xruptor/BagSync/releases/tag/v20.52",
+   "Notes": ""
+  },
+  "Tag": "v20.52",
+  "At": "2026-12-23T12:22:59.109068+09:00"
+ },
+ "bartender4": {
+  "Release": {
+   "Repo": "Nevcairiel/Bartender4",
+   "Version": "4.19.3",
+   "Asset": "Bartender4-4.19.3.zip",
+   "URL": "https://github.com/Nevcairiel/Bartender4/releases/download/4.19.3/Bartender4-4.19.3.zip",
+   "Size": 419684,
+   "SHA256": "9e27122bdf2e7a01bebd8ef5095c268261cd278fef0da2d80dee27382ff12d38",
+   "Published": "2026-12-12T12:57:41Z",
+   "Page": "https://github.com/Nevcairiel/Bartender4/releases/tag/4.19.3",
+   "Notes": ""
+  },
+  "Tag": "4.19.3",
+  "At": "2026-12-23T12:23:09.358975+09:00"
+ },
+ "basicchatmods": {
+  "Release": {
+   "Repo": "funkydude/BasicChatMods",
+   "Version": "v12.1.2",
+   "Asset": "BasicChatMods-v12.1.2.zip",
+   "URL": "https://github.com/funkydude/BasicChatMods/releases/download/v12.1.2/BasicChatMods-v12.1.2.zip",
+   "Size": 52927,
+   "SHA256": "748d2447e1932e5543126208a9e4bbb22ab3a6ece7fa2c4b0d92c5af1efb775c",
+   "Published": "2026-11-15T16:21:02Z",
+   "Page": "https://github.com/funkydude/BasicChatMods/releases/tag/v12.1.2",
+   "Notes": ""
+  },
+  "Tag": "v12.1.2",
+  "At": "2026-12-23T12:23:06.587725+09:00"
+ },
+ "basicminimap": {
+  "Release": {
+   "Repo": "funkydude/BasicMinimap",
+   "Version": "v12.1.6",
+   "Asset": "BasicMinimap-v12.1.6.zip",
+   "URL": "https://github.com/funkydude/BasicMinimap/releases/download/v12.1.6/BasicMinimap-v12.1.6.zip",
+   "Size": 168130,
+   "SHA256": "a51cfa0067455f46234402a3f09c6ac81620cb5b9acb1b8b2d6785e19349c38d",
+   "Published": "2026-10-22T13:28:40Z",
+   "Page": "https://github.com/funkydude/BasicMinimap/releases/tag/v12.1.6",
+   "Notes": ""
+  },
+  "Tag": "v12.1.6",
+  "At": "2026-12-23T12:23:08.514321+09:00"
+ },
+ "betterbags": {
+  "Release": {
+   "Repo": "Cidan/BetterBags",
+   "Version": "v0.9.7",
+   "Asset": "BetterBags-v0.9.7.zip",
+   "URL": "https://github.com/Cidan/BetterBags/releases/download/v0.9.7/BetterBags-v0.9.7.zip",
+   "Size": 3719794,
+   "SHA256": "375fe7903ac08c643c9131e966677a93988913da916717150cf5d22b16de3dec",
+   "Published": "2026-12-02T15:48:01Z",
+   "Page": "https://github.com/Cidan/BetterBags/releases/tag/v0.9.7",
+   "Notes": ""
+  },
+  "Tag": "v0.9.7",
+  "At": "2026-12-23T12:22:51.736828+09:00"
+ },
+ "betterblizzframes": {
+  "Release": {
+   "Repo": "Bodify/BetterBlizzFrames",
+   "Version": "v2.2.5",
+   "Asset": "BetterBlizzFrames-v2.2.5.zip",
+   "URL": "https://github.com/Bodify/BetterBlizzFrames/releases/download/v2.2.5/BetterBlizzFrames-v2.2.5.zip",
+   "Size": 7803911,
+   "SHA256": "8637a54aaa02acb3f17d8390427afcaa46cd0188b767644af78a8234c1d51ff2",
+   "Published": "2026-12-05T17:19:09Z",
+   "Page": "https://github.com/Bodify/BetterBlizzFrames/releases/tag/v2.2.5",
+   "Notes": ""
+  },
+  "Tag": "v2.2.5",
+  "At": "2026-12-23T12:22:58.833391+09:00"
+ },
+ "betterblizzplates": {
+  "Release": {
+   "Repo": "Bodify/BetterBlizzPlates",
+   "Version": "v2.2.7",
+   "Asset": "BetterBlizzPlates-v2.2.7.zip",
+   "URL": "https://github.com/Bodify/BetterBlizzPlates/releases/download/v2.2.7/BetterBlizzPlates-v2.2.7.zip",
+   "Size": 2956293,
+   "SHA256": "1b79a7b71f1247d2f063eba49e44a808799675dcece219f914d6f3b3cb06a533",
+   "Published": "2026-12-05T17:19:35Z",
+   "Page": "https://github.com/Bodify/BetterBlizzPlates/releases/tag/v2.2.7",
+   "Notes": ""
+  },
+  "Tag": "v2.2.7",
+  "At": "2026-12-23T12:22:57.401353+09:00"
+ },
+ "bigwigs": {
+  "Release": {
+   "Repo": "BigWigsMods/BigWigs",
+   "Version": "v432",
+   "Asset": "BigWigs-v432.zip",
+   "URL": "https://github.com/BigWigsMods/BigWigs/releases/download/v432/BigWigs-v432.zip",
+   "Size": 4685423,
+   "SHA256": "0770b8522b4ed5d8b5b7115f59a14d41bff2431567e16d9a8b2658d829aa9e4f",
+   "Published": "2026-12-23T02:17:33Z",
+   "Page": "https://github.com/BigWigsMods/BigWigs/releases/tag/v432",
+   "Notes": ""
+  },
+  "Tag": "v432",
+  "At": "2026-12-23T12:22:59.674537+09:00"
+ },
+ "blizzmove": {
+  "Release": {
+   "Repo": "Kiatra/BlizzMove",
+   "Version": "v3.8.9",
+   "Asset": "BlizzMove-v3.8.9.zip",
+   "URL": "https://github.com/Kiatra/BlizzMove/releases/download/v3.8.9/BlizzMove-v3.8.9.zip",
+   "Size": 176482,
+   "SHA256": "9f9bccb005df1b8a377178e72f2bb2d69d67368c892bb46ff289d99b6a954970",
+   "Published": "2026-12-02T11:20:13Z",
+   "Page": "https://github.com/Kiatra/BlizzMove/releases/tag/v3.8.9",
+   "Notes": ""
+  },
+  "Tag": "v3.8.9",
+  "At": "2026-12-23T12:23:00.10205+09:00"
+ },
+ "clicked": {
+  "Release": {
+   "Repo": "Snakybo/Clicked",
+   "Version": "v1.19.4",
+   "Asset": "Clicked-v1.19.4.zip",
+   "URL": "https://github.com/Snakybo/Clicked/releases/download/v1.19.4/Clicked-v1.19.4.zip",
+   "Size": 1644942,
+   "SHA256": "15785da2abbf4ddc0e4211bdb97d5efe6f8c60b237a58c080c3073c4f8567a2c",
+   "Published": "2026-12-16T11:15:40Z",
+   "Page": "https://github.com/Snakybo/Clicked/releases/tag/v1.19.4",
+   "Notes": ""
+  },
+  "Tag": "v1.19.4",
+  "At": "2026-12-23T12:22:58.238334+09:00"
+ },
+ "consoleport": {
+  "Release": {
+   "Repo": "seblindfors/ConsolePort",
+   "Version": "3.3.22",
+   "Asset": "ConsolePort-3.3.22.zip",
+   "URL": "https://github.com/seblindfors/ConsolePort/releases/download/3.3.22/ConsolePort-3.3.22.zip",
+   "Size": 19990962,
+   "SHA256": "7535bc5d6a6305f27f4be604c54d106001ec40f4494077e4fb61f1d494bc7ee8",
+   "Published": "2026-12-09T10:39:15Z",
+   "Page": "https://github.com/seblindfors/ConsolePort/releases/tag/3.3.22",
+   "Notes": ""
+  },
+  "Tag": "3.3.22",
+  "At": "2026-12-23T12:22:56.659854+09:00"
+ },
+ "coordinates-tracking": {
+  "Release": {
+   "Repo": "arithmandar/Coordinates-Tracking",
+   "Version": "v2.47",
+   "Asset": "CoordsTracking-v2.47.zip",
+   "URL": "https://github.com/arithmandar/Coordinates-Tracking/releases/download/v2.47/CoordsTracking-v2.47.zip",
+   "Size": 192089,
+   "SHA256": "a3d58d322b0569d926fd6e8fa5d0ac68456eb365b7f941df5dfa2cf58702066e",
+   "Published": "2026-12-01T15:15:30Z",
+   "Page": "https://github.com/arithmandar/Coordinates-Tracking/releases/tag/v2.47",
+   "Notes": ""
+  },
+  "Tag": "v2.47",
+  "At": "2026-12-23T12:23:04.440879+09:00"
+ },
+ "dbm": {
+  "Release": {
+   "Repo": "DeadlyBossMods/DeadlyBossMods",
+   "Version": "12.1.30",
+   "Asset": "DBM-Core-12.1.30.zip",
+   "URL": "https://github.com/DeadlyBossMods/DeadlyBossMods/releases/download/12.1.30/DBM-Core-12.1.30.zip",
+   "Size": 15831017,
+   "SHA256": "7cf9b0a0b6cde5804b8fe8b3e9a4db0e450042d591ce44b6c0f7d206093e50e3",
+   "Published": "2026-12-14T21:23:46Z",
+   "Page": "https://github.com/DeadlyBossMods/DeadlyBossMods/releases/tag/12.1.30",
+   "Notes": ""
+  },
+  "Tag": "12.1.30",
+  "At": "2026-12-23T12:22:57.735883+09:00"
+ },
+ "dbm-dungeons": {
+  "Release": {
+   "Repo": "DeadlyBossMods/DBM-Dungeons",
+   "Version": "r275",
+   "Asset": "DBM-Dungeons-r275.zip",
+   "URL": "https://github.com/DeadlyBossMods/DBM-Dungeons/releases/download/r275/DBM-Dungeons-r275.zip",
+   "Size": 1748829,
+   "SHA256": "b890dc831db0f2b33cef5146786706f343c34e59236f1944246927ca43cd0861",
+   "Published": "2026-12-13T02:09:18Z",
+   "Page": "https://github.com/DeadlyBossMods/DBM-Dungeons/releases/tag/r275",
+   "Notes": ""
+  },
+  "Tag": "r275",
+  "At": "2026-12-23T12:22:51.768971+09:00"
+ },
+ "dbm-pvp": {
+  "Release": {
+   "Repo": "DeadlyBossMods/DBM-PvP",
+   "Version": "r197",
+   "Asset": "DBM-PvP-r197.zip",
+   "URL": "https://github.com/DeadlyBossMods/DBM-PvP/releases/download/r197/DBM-PvP-r197.zip",
+   "Size": 53261,
+   "SHA256": "11ce265419e9bfd4acc64e3af6f38f68eec3314549829a611a48d14d8962aa77",
+   "Published": "2026-11-27T10:50:29Z",
+   "Page": "https://github.com/DeadlyBossMods/DBM-PvP/releases/tag/r197",
+   "Notes": ""
+  },
+  "Tag": "r197",
+  "At": "2026-12-23T12:22:58.059738+09:00"
+ },
+ "dbm-raids": {
+  "Release": {
+   "Repo": "DeadlyBossMods/DBM-Vanilla",
+   "Version": "r846",
+   "Asset": "DBM-Vanilla_Forever-r846.zip",
+   "URL": "https://github.com/DeadlyBossMods/DBM-Vanilla/releases/download/r846/DBM-Vanilla_Forever-r846.zip",
+   "Size": 708107,
+   "SHA256": "5a743f6babd642a976f6ecf5a077ab1dcfc7c2f42ddb3138c24baf35a29345a1",
+   "Published": "2026-12-20T23:10:29Z",
+   "Page": "https://github.com/DeadlyBossMods/DBM-Vanilla/releases/tag/r846",
+   "Notes": ""
+  },
+  "Tag": "r846",
+  "At": "2026-12-23T12:23:05.52339+09:00"
+ },
+ "decursive": {
+  "Release": {
+   "Repo": "2072/Decursive",
+   "Version": "2.9.0-RC6",
+   "Asset": "Decursive-2.9.0-RC6-forever.zip",
+   "URL": "https://github.com/2072/Decursive/releases/download/2.9.0-RC6/Decursive-2.9.0-RC6-forever.zip",
+   "Size": 592847,
+   "SHA256": "8974c45e47caa2b447fe36b155c2f8f534aec4f238d9518cde16eff288c50cc5",
+   "Published": "2026-12-20T20:44:02Z",
+   "Page": "https://github.com/2072/Decursive/releases/tag/2.9.0-RC6",
+   "Notes": ""
+  },
+  "Tag": "2.9.0-RC6",
+  "At": "2026-12-23T12:22:55.033578+09:00"
+ },
+ "dominos": {
+  "Release": {
+   "Repo": "tullamods/Dominos",
+   "Version": "12.2.0",
+   "Asset": "Dominos-12.2.0.zip",
+   "URL": "https://github.com/tullamods/Dominos/releases/download/12.2.0/Dominos-12.2.0.zip",
+   "Size": 427849,
+   "SHA256": "9bc1edcbe79f58342270d4c48426888b62df1264e82d38e914f9c29a85752cb3",
+   "Published": "2026-12-06T21:21:49Z",
+   "Page": "https://github.com/tullamods/Dominos/releases/tag/12.2.0",
+   "Notes": ""
+  },
+  "Tag": "12.2.0",
+  "At": "2026-12-23T12:23:02.81438+09:00"
+ },
+ "editmodeexpanded": {
+  "Release": {
+   "Repo": "teelolws/EditModeExpanded",
+   "Version": "12.1-030",
+   "Asset": "EditModeExpanded-12.1-030.zip",
+   "URL": "https://github.com/teelolws/EditModeExpanded/releases/download/12.1-030/EditModeExpanded-12.1-030.zip",
+   "Size": 342626,
+   "SHA256": "cce07ec09700ce4fb78f83efecd9b12f91247d0bf3ce728d4ecbcd60a2e6f070",
+   "Published": "2026-12-18T07:12:04Z",
+   "Page": "https://github.com/teelolws/EditModeExpanded/releases/tag/12.1-030",
+   "Notes": ""
+  },
+  "Tag": "12.1-030",
+  "At": "2026-12-23T12:23:07.027307+09:00"
+ },
+ "ellesmereui": {
+  "Release": {
+   "Repo": "EllesmereGaming/EllesmereUI",
+   "Version": "v10.2.3",
+   "Asset": "EllesmereUI-v10.2.3.zip",
+   "URL": "https://github.com/EllesmereGaming/EllesmereUI/releases/download/v10.2.3/EllesmereUI-v10.2.3.zip",
+   "Size": 30376550,
+   "SHA256": "680b1b6f46fd235f13f17000a67f4ea293d547870591cd8d4ba6a3ad214751f2",
+   "Published": "2026-12-21T11:30:50Z",
+   "Page": "https://github.com/EllesmereGaming/EllesmereUI/releases/tag/v10.2.3",
+   "Notes": ""
+  },
+  "Tag": "v10.2.3",
+  "At": "2026-12-23T12:22:53.987758+09:00"
+ },
+ "gargul": {
+  "Release": {
+   "Repo": "papa-smurf/Gargul",
+   "Version": "v8.1.8",
+   "Asset": "Gargul-v8.1.8-forever.zip",
+   "URL": "https://github.com/papa-smurf/Gargul/releases/download/v8.1.8/Gargul-v8.1.8-forever.zip",
+   "Size": 2759680,
+   "SHA256": "678beab0c4c3a77b9588d184039fc07e641b7430c76afd37c7231e3077b66d11",
+   "Published": "2026-12-22T13:01:07Z",
+   "Page": "https://github.com/papa-smurf/Gargul/releases/tag/v8.1.8",
+   "Notes": ""
+  },
+  "Tag": "v8.1.8",
+  "At": "2026-12-23T12:22:52.824916+09:00"
+ },
+ "gathermate2": {
+  "Release": {
+   "Repo": "Nevcairiel/GatherMate2",
+   "Version": "1.52.8",
+   "Asset": "GatherMate2-1.52.8.zip",
+   "URL": "https://github.com/Nevcairiel/GatherMate2/releases/download/1.52.8/GatherMate2-1.52.8.zip",
+   "Size": 1452962,
+   "SHA256": "9c773b814b579fd1b02ff19be9dedfa41f99a21f8e67ce55e80149b2a59054e9",
+   "Published": "2026-12-12T13:26:46Z",
+   "Page": "https://github.com/Nevcairiel/GatherMate2/releases/tag/1.52.8",
+   "Notes": ""
+  },
+  "Tag": "1.52.8",
+  "At": "2026-12-23T12:23:06.466657+09:00"
+ },
+ "grid2": {
+  "Release": {
+   "Repo": "michaelnpsp/Grid2",
+   "Version": "4.1.17",
+   "Asset": "Grid2-4.1.17-forever.zip",
+   "URL": "https://github.com/michaelnpsp/Grid2/releases/download/4.1.17/Grid2-4.1.17-forever.zip",
+   "Size": 847550,
+   "SHA256": "59fe3d0976416dce7bc44c5d0723c7d685004ffa95d27f45746cb24b8c89885d",
+   "Published": "2026-12-07T02:38:03Z",
+   "Page": "https://github.com/michaelnpsp/Grid2/releases/tag/4.1.17",
+   "Notes": ""
+  },
+  "Tag": "4.1.17",
+  "At": "2026-12-23T12:22:57.116789+09:00"
+ },
+ "guidelime": {
+  "Release": {
+   "Repo": "max-ri/Guidelime",
+   "Version": "v6.027",
+   "Asset": "Guidelime-6.027.zip",
+   "URL": "https://github.com/max-ri/Guidelime/releases/download/v6.027/Guidelime-6.027.zip",
+   "Size": 6277807,
+   "SHA256": "d2e921bb27b5ebf49c727df545ed4ba13a61b79e055de04b3938dadd30e1114d",
+   "Published": "2026-12-07T19:22:17Z",
+   "Page": "https://github.com/max-ri/Guidelime/releases/tag/v6.027",
+   "Notes": ""
+  },
+  "Tag": "v6.027",
+  "At": "2026-12-23T12:22:52.803262+09:00"
+ },
+ "handynotes": {
+  "Release": {
+   "Repo": "Nevcairiel/HandyNotes",
+   "Version": "v1.6.32",
+   "Asset": "HandyNotes-v1.6.32.zip",
+   "URL": "https://github.com/Nevcairiel/HandyNotes/releases/download/v1.6.32/HandyNotes-v1.6.32.zip",
+   "Size": 173910,
+   "SHA256": "1eba01b0c367f61d0254e7ce3ceb6092ef145fff6f4324ad906afabf74b8f7ca",
+   "Published": "2026-11-03T05:03:38Z",
+   "Page": "https://github.com/Nevcairiel/HandyNotes/releases/tag/v1.6.32",
+   "Notes": ""
+  },
+  "Tag": "v1.6.32",
+  "At": "2026-12-23T12:23:05.757023+09:00"
+ },
+ "healbot": {
+  "Release": {
+   "Repo": "davidmarshall15/Healbot",
+   "Version": "26.12.18",
+   "Asset": "HealBot_26.12.18.zip",
+   "URL": "https://github.com/davidmarshall15/Healbot/releases/download/26.12.18/HealBot_26.12.18.zip",
+   "Size": 7291815,
+   "SHA256": "058bc38e93793552176ff75b303b4a8401efdf95983ffe66933a8c12791a8a56",
+   "Published": "2026-12-18T07:47:17Z",
+   "Page": "https://github.com/davidmarshall15/Healbot/releases/tag/26.12.18",
+   "Notes": ""
+  },
+  "Tag": "26.12.18",
+  "At": "2026-12-23T12:23:00.102904+09:00"
+ },
+ "icehud": {
+  "Release": {
+   "Repo": "parnic/ice-hud",
+   "Version": "v1.17.36",
+   "Asset": "IceHUD-v1.17.36.zip",
+   "URL": "https://github.com/parnic/ice-hud/releases/download/v1.17.36/IceHUD-v1.17.36.zip",
+   "Size": 1366390,
+   "SHA256": "bbbfb1e032c581e11146fc290431e4d5d5a8f850aba7bc17c658625905f1c87e",
+   "Published": "2026-12-15T03:41:11Z",
+   "Page": "https://github.com/parnic/ice-hud/releases/tag/v1.17.36",
+   "Notes": ""
+  },
+  "Tag": "v1.17.36",
+  "At": "2026-12-23T12:23:04.968591+09:00"
+ },
+ "idtip": {
+  "Release": {
+   "Repo": "silverwind/idTip",
+   "Version": "12.1.12",
+   "Asset": "idTip-12.1.12.zip",
+   "URL": "https://github.com/silverwind/idTip/releases/download/12.1.12/idTip-12.1.12.zip",
+   "Size": 9915,
+   "SHA256": "352d5b59416732350f530c2c15e04cb9e45a6cba3f197f1d067493244a6686a7",
+   "Published": "2026-12-16T08:46:24Z",
+   "Page": "https://github.com/silverwind/idTip/releases/tag/12.1.12",
+   "Notes": ""
+  },
+  "Tag": "12.1.12",
+  "At": "2026-12-23T12:23:03.868907+09:00"
+ },
+ "immersion": {
+  "Release": {
+   "Repo": "seblindfors/Immersion",
+   "Version": "1.4.61",
+   "Asset": "Immersion-1.4.61.zip",
+   "URL": "https://github.com/seblindfors/Immersion/releases/download/1.4.61/Immersion-1.4.61.zip",
+   "Size": 145146,
+   "SHA256": "b180a8cbd1a1d878377da5a85abfdc5576e0c04212f9e900e3e9ca505cde1f3e",
+   "Published": "2026-09-24T06:59:53Z",
+   "Page": "https://github.com/seblindfors/Immersion/releases/tag/1.4.61",
+   "Notes": ""
+  },
+  "Tag": "1.4.61",
+  "At": "2026-12-23T12:23:03.95337+09:00"
+ },
+ "inventorian": {
+  "Release": {
+   "Repo": "Nevcairiel/Inventorian",
+   "Version": "12.1.5.3",
+   "Asset": "Inventorian-12.1.5.3.zip",
+   "URL": "https://github.com/Nevcairiel/Inventorian/releases/download/12.1.5.3/Inventorian-12.1.5.3.zip",
+   "Size": 73975,
+   "SHA256": "835f45fff5d444011da81d4421bf9cdadcec1ada34a85d853a6dfadf2736092a",
+   "Published": "2026-11-21T05:38:22Z",
+   "Page": "https://github.com/Nevcairiel/Inventorian/releases/tag/12.1.5.3",
+   "Notes": ""
+  },
+  "Tag": "12.1.5.3",
+  "At": "2026-12-23T12:23:00.785289+09:00"
+ },
+ "littlewigs": {
+  "Release": {
+   "Repo": "BigWigsMods/LittleWigs",
+   "Version": "v12.1.36",
+   "Asset": "LittleWigs-v12.1.36.zip",
+   "URL": "https://github.com/BigWigsMods/LittleWigs/releases/download/v12.1.36/LittleWigs-v12.1.36.zip",
+   "Size": 1754112,
+   "SHA256": "dcc6c371b86a9a03cbdc0db5ad5b9dfeae81f61629ed6cb7565bcd1f666bb71a",
+   "Published": "2026-12-23T02:11:14Z",
+   "Page": "https://github.com/BigWigsMods/LittleWigs/releases/tag/v12.1.36",
+   "Notes": ""
+  },
+  "Tag": "v12.1.36",
+  "At": "2026-12-23T12:23:05.367467+09:00"
+ },
+ "lootreserve": {
+  "Release": {
+   "Repo": "Anonomit/LootReserve",
+   "Version": "2026-12-17",
+   "Asset": "LootReserve-2026-12-17.zip",
+   "URL": "https://github.com/Anonomit/LootReserve/releases/download/2026-12-17/LootReserve-2026-12-17.zip",
+   "Size": 1303738,
+   "SHA256": "e53b94cce1b5d6ef5b3209d162578e90ac6087566af9f94531c1bcdaddb7639b",
+   "Published": "2026-12-18T02:16:50Z",
+   "Page": "https://github.com/Anonomit/LootReserve/releases/tag/2026-12-17",
+   "Notes": ""
+  },
+  "Tag": "2026-12-17",
+  "At": "2026-12-23T12:22:53.887711+09:00"
+ },
+ "mapster": {
+  "Release": {
+   "Repo": "Nevcairiel/Mapster",
+   "Version": "1.14.0",
+   "Asset": "Mapster-1.14.0.zip",
+   "URL": "https://github.com/Nevcairiel/Mapster/releases/download/1.14.0/Mapster-1.14.0.zip",
+   "Size": 243526,
+   "SHA256": "16a05b5b5b628eb513470792d7a9633443a8fcfc594a0f920f681cdce1cdb532",
+   "Published": "2026-10-03T14:08:46Z",
+   "Page": "https://github.com/Nevcairiel/Mapster/releases/tag/1.14.0",
+   "Notes": ""
+  },
+  "Tag": "1.14.0",
+  "At": "2026-12-23T12:23:08.275231+09:00"
+ },
+ "masque": {
+  "Release": {
+   "Repo": "SFX-WoW/Masque",
+   "Version": "12.1.8",
+   "Asset": "Masque-12.1.8.zip",
+   "URL": "https://github.com/SFX-WoW/Masque/releases/download/12.1.8/Masque-12.1.8.zip",
+   "Size": 3025800,
+   "SHA256": "e4250f08b5429dd054ee9799db48ab64f1a3523dfd76ad3368437300ddb690c1",
+   "Published": "2026-11-02T17:54:22Z",
+   "Page": "https://github.com/SFX-WoW/Masque/releases/tag/12.1.8",
+   "Notes": ""
+  },
+  "Tag": "12.1.8",
+  "At": "2026-12-23T12:22:58.420174+09:00"
+ },
+ "musca-auras": {
+  "Release": {
+   "Repo": "dldvlpr-addons-wow/Musca-Auras",
+   "Version": "v1.24.1",
+   "Asset": "Musca-Auras-v1.24.1.zip",
+   "URL": "https://github.com/dldvlpr-addons-wow/Musca-Auras/releases/download/v1.24.1/Musca-Auras-v1.24.1.zip",
+   "Size": 8178652,
+   "SHA256": "d8d52a9d4ddabbdf03feebd75b53637a4a11ea9b3210e3912d953ea4e36dc0c3",
+   "Published": "2026-12-22T09:53:42Z",
+   "Page": "https://github.com/dldvlpr-addons-wow/Musca-Auras/releases/tag/v1.24.1",
+   "Notes": ""
+  },
+  "Tag": "v1.24.1",
+  "At": "2026-12-23T12:23:08.868879+09:00"
+ },
+ "ndui": {
+  "Release": {
+   "Repo": "siweia/NDui",
+   "Version": "Classic-0.2.0",
+   "Asset": "NDui-Classic-0.2.0-forever.zip",
+   "URL": "https://github.com/siweia/NDui/releases/download/Classic-0.2.0/NDui-Classic-0.2.0-forever.zip",
+   "Size": 945986,
+   "SHA256": "7e95534cc4968ad8b79831808ba2f2f543f8ccddba487ddcd04c14d0294bc2e0",
+   "Published": "2026-12-21T16:29:33Z",
+   "Page": "https://github.com/siweia/NDui/releases/tag/Classic-0.2.0",
+   "Notes": ""
+  },
+  "Tag": "Classic-0.2.0",
+  "At": "2026-12-23T12:22:52.906451+09:00"
+ },
+ "pallypower": {
+  "Release": {
+   "Repo": "AznamirWoW/PallyPower",
+   "Version": "v1.6.15-classic",
+   "Asset": "PallyPower-v1.6.15-classic.zip",
+   "URL": "https://github.com/AznamirWoW/PallyPower/releases/download/v1.6.15-classic/PallyPower-v1.6.15-classic.zip",
+   "Size": 450758,
+   "SHA256": "e04fd11dd993579224eaeab7aa72438f5a6f80177c27864a34efa0c95f87e15e",
+   "Published": "2026-12-10T11:03:56Z",
+   "Page": "https://github.com/AznamirWoW/PallyPower/releases/tag/v1.6.15-classic",
+   "Notes": ""
+  },
+  "Tag": "v1.6.15-classic",
+  "At": "2026-12-23T12:22:59.468362+09:00"
+ },
+ "pawn": {
+  "Release": {
+   "Repo": "VgerMods/Pawn",
+   "Version": "Pawn-2.14.12",
+   "Asset": "Pawn-2.14.12-Forever.zip",
+   "URL": "https://github.com/VgerMods/Pawn/releases/download/Pawn-2.14.12/Pawn-2.14.12-Forever.zip",
+   "Size": 801520,
+   "SHA256": "e01171cc969ea6c559ae84930777aaeab344ad5ff09f821a8c232ea84031fd6d",
+   "Published": "2026-12-04T20:14:44Z",
+   "Page": "https://github.com/VgerMods/Pawn/releases/tag/Pawn-2.14.12",
+   "Notes": ""
+  },
+  "Tag": "Pawn-2.14.12",
+  "At": "2026-12-23T12:22:55.74254+09:00"
+ },
+ "plater": {
+  "Release": {
+   "Repo": "Tercioo/Plater-Nameplates",
+   "Version": "Plater-v664",
+   "Asset": "Plater-v664.zip",
+   "URL": "https://github.com/Tercioo/Plater-Nameplates/releases/download/Plater-v664/Plater-v664.zip",
+   "Size": 5657122,
+   "SHA256": "7e8051b54c251df9e206e1cf363f1f5a85470aa29ad52c45ce421409c9938e85",
+   "Published": "2026-11-15T12:11:41Z",
+   "Page": "https://github.com/Tercioo/Plater-Nameplates/releases/tag/Plater-v664",
+   "Notes": ""
+  },
+  "Tag": "Plater-v664",
+  "At": "2026-12-23T12:23:02.307323+09:00"
+ },
+ "postal": {
+  "Release": {
+   "Repo": "paradosi/postal-community-edition",
+   "Version": "v4.4.6",
+   "Asset": "Postal-v4.4.6.zip",
+   "URL": "https://github.com/paradosi/postal-community-edition/releases/download/v4.4.6/Postal-v4.4.6.zip",
+   "Size": 132574,
+   "SHA256": "6caf76a50713235e837bc8ad661f221fcfd0b72510df173fe6046e2306011d17",
+   "Published": "2026-11-09T21:05:40Z",
+   "Page": "https://github.com/paradosi/postal-community-edition/releases/tag/v4.4.6",
+   "Notes": ""
+  },
+  "Tag": "v4.4.6",
+  "At": "2026-12-23T12:23:10.456747+09:00"
+ },
+ "quartz": {
+  "Release": {
+   "Repo": "Nevcairiel/Quartz",
+   "Version": "3.8.0",
+   "Asset": "Quartz-3.8.0.zip",
+   "URL": "https://github.com/Nevcairiel/Quartz/releases/download/3.8.0/Quartz-3.8.0.zip",
+   "Size": 387602,
+   "SHA256": "2a76cdda6b53e7eb26472c0b8b6bf8f50c02388f8f515e6746c5e14657d5ed70",
+   "Published": "2026-11-13T15:32:30Z",
+   "Page": "https://github.com/Nevcairiel/Quartz/releases/tag/3.8.0",
+   "Notes": ""
+  },
+  "Tag": "3.8.0",
+  "At": "2026-12-23T12:23:08.276006+09:00"
+ },
+ "questie": {
+  "Release": {
+   "Repo": "Questie/Questie",
+   "Version": "bundle/v12.22.0+v1.1.16",
+   "Asset": "Questie-v12.22.0+v1.1.16.zip",
+   "URL": "https://github.com/Questie/Questie/releases/download/bundle/v12.22.0%2Bv1.1.16/Questie-v12.22.0%2Bv1.1.16.zip",
+   "Size": 89344901,
+   "SHA256": "3c99fdb5a21249058982416583c86e85a0cd21184ec7b0cfae3427d2a88f705e",
+   "Published": "2026-12-22T10:55:12Z",
+   "Page": "https://github.com/Questie/Questie/releases/tag/bundle/v12.22.0%2Bv1.1.16",
+   "Notes": ""
+  },
+  "Tag": "bundle/v12.22.0+v1.1.16",
+  "At": "2026-12-23T12:23:01.756397+09:00"
+ },
+ "quickquest": {
+  "Release": {
+   "Repo": "p3lim-wow/QuickQuest",
+   "Version": "120100.100-Release",
+   "Asset": "QuickQuest-120100.100-Release.zip",
+   "URL": "https://github.com/p3lim-wow/QuickQuest/releases/download/120100.100-Release/QuickQuest-120100.100-Release.zip",
+   "Size": 46698,
+   "SHA256": "4aad392737da75ce0c766dfe5f84b3ad2e835e37e418f140ecc8083a629aae67",
+   "Published": "2026-11-06T08:52:34Z",
+   "Page": "https://github.com/p3lim-wow/QuickQuest/releases/tag/120100.100-Release",
+   "Notes": ""
+  },
+  "Tag": "120100.100-Release",
+  "At": "2026-12-23T12:22:54.915615+09:00"
+ },
+ "ratingbuster": {
+  "Release": {
+   "Repo": "raethkcj/RatingBuster",
+   "Version": "2.11.0",
+   "Asset": "RatingBuster-2.11.0.zip",
+   "URL": "https://github.com/raethkcj/RatingBuster/releases/download/2.11.0/RatingBuster-2.11.0.zip",
+   "Size": 3626226,
+   "SHA256": "2d1017c9a86bc9ec862e2f82c774b937074bc6c7f3d36778229da1da4012a14e",
+   "Published": "2026-12-19T04:40:01Z",
+   "Page": "https://github.com/raethkcj/RatingBuster/releases/tag/2.11.0",
+   "Notes": ""
+  },
+  "Tag": "2.11.0",
+  "At": "2026-12-23T12:23:02.800531+09:00"
+ },
+ "rclootcouncil": {
+  "Release": {
+   "Repo": "evil-morfar/RCLootCouncil2",
+   "Version": "3.26.4",
+   "Asset": "RCLootCouncil-3.26.4-forever.zip",
+   "URL": "https://github.com/evil-morfar/RCLootCouncil2/releases/download/3.26.4/RCLootCouncil-3.26.4-forever.zip",
+   "Size": 737477,
+   "SHA256": "070a1d416b2a5d1dc9c76b9acab4201c11f86ec68c9632984a6eed2dbe1a5a22",
+   "Published": "2026-12-19T17:07:29Z",
+   "Page": "https://github.com/evil-morfar/RCLootCouncil2/releases/tag/3.26.4",
+   "Notes": ""
+  },
+  "Tag": "3.26.4",
+  "At": "2026-12-23T12:22:59.373818+09:00"
+ },
+ "restedxp": {
+  "Release": {
+   "Repo": "RestedXP/RXPGuides",
+   "Version": "v4.11.46",
+   "Asset": "RXPGuides-v4.11.46.zip",
+   "URL": "https://github.com/RestedXP/RXPGuides/releases/download/v4.11.46/RXPGuides-v4.11.46.zip",
+   "Size": 24471338,
+   "SHA256": "4fff797e51a6b728eed67069b13834e9997086ecd849ada1567b342a9eb5e742",
+   "Published": "2026-12-21T19:38:13Z",
+   "Page": "https://github.com/RestedXP/RXPGuides/releases/tag/v4.11.46",
+   "Notes": ""
+  },
+  "Tag": "v4.11.46",
+  "At": "2026-12-23T12:23:10.711942+09:00"
+ },
+ "sexymap": {
+  "Release": {
+   "Repo": "funkydude/SexyMap",
+   "Version": "v12.1.8",
+   "Asset": "SexyMap-v12.1.8.zip",
+   "URL": "https://github.com/funkydude/SexyMap/releases/download/v12.1.8/SexyMap-v12.1.8.zip",
+   "Size": 2924969,
+   "SHA256": "d240b8a6b71fc2ab3d280eeba113f5d26e9ae8c14b26cf29e2232f38de0cf33b",
+   "Published": "2026-12-09T21:28:54Z",
+   "Page": "https://github.com/funkydude/SexyMap/releases/tag/v12.1.8",
+   "Notes": ""
+  },
+  "Tag": "v12.1.8",
+  "At": "2026-12-23T12:23:00.518854+09:00"
+ },
+ "shortest-path-forever": {
+  "Release": {
+   "Repo": "cjber/shortest-path-forever",
+   "Version": "v1.59.5",
+   "Asset": "ShortestPathForever-v1.59.5-forever.zip",
+   "URL": "https://github.com/cjber/shortest-path-forever/releases/download/v1.59.5/ShortestPathForever-v1.59.5-forever.zip",
+   "Size": 25594799,
+   "SHA256": "794be65c7e118d255bd668b55901d48fcdfbddd9539c5830f564db43a4507a8b",
+   "Published": "2026-12-15T15:39:51Z",
+   "Page": "https://github.com/cjber/shortest-path-forever/releases/tag/v1.59.5",
+   "Notes": ""
+  },
+  "Tag": "v1.59.5",
+  "At": "2026-12-23T12:22:56.985965+09:00"
+ },
+ "silverdragon": {
+  "Release": {
+   "Repo": "kemayo/wow-silverdragon",
+   "Version": "v2026.44",
+   "Asset": "SilverDragon-v2026.44.zip",
+   "URL": "https://github.com/kemayo/wow-silverdragon/releases/download/v2026.44/SilverDragon-v2026.44.zip",
+   "Size": 911912,
+   "SHA256": "ff99fa95b794a69d3b92f7149b9b2384ed0fe6c9ffa2d639e2fc86fb8465cca9",
+   "Published": "2026-12-08T05:27:39Z",
+   "Page": "https://github.com/kemayo/wow-silverdragon/releases/tag/v2026.44",
+   "Notes": ""
+  },
+  "Tag": "v2026.44",
+  "At": "2026-12-23T12:23:03.39216+09:00"
+ },
+ "simple-item-levels": {
+  "Release": {
+   "Repo": "kemayo/wow-simpleitemlevel",
+   "Version": "v78",
+   "Asset": "SimpleItemLevel-v78.zip",
+   "URL": "https://github.com/kemayo/wow-simpleitemlevel/releases/download/v78/SimpleItemLevel-v78.zip",
+   "Size": 38261,
+   "SHA256": "dd7c127d81fca10bd2e3f307ec2f7a5d9ffda62cb1a484791d721b58e13e6591",
+   "Published": "2026-12-06T02:11:52Z",
+   "Page": "https://github.com/kemayo/wow-simpleitemlevel/releases/tag/v78",
+   "Notes": ""
+  },
+  "Tag": "v78",
+  "At": "2026-12-23T12:22:52.802767+09:00"
+ },
+ "skillup-forever": {
+  "Release": {
+   "Repo": "cjber/skillup-forever",
+   "Version": "v1.24.0",
+   "Asset": "SkillUpForever-v1.24.0-forever.zip",
+   "URL": "https://github.com/cjber/skillup-forever/releases/download/v1.24.0/SkillUpForever-v1.24.0-forever.zip",
+   "Size": 1162874,
+   "SHA256": "d1a4bd672f947c08b9b57d744b953396e396fb51c84961ad0a1830c8d35d4868",
+   "Published": "2026-12-18T22:42:07Z",
+   "Page": "https://github.com/cjber/skillup-forever/releases/tag/v1.24.0",
+   "Notes": ""
+  },
+  "Tag": "v1.24.0",
+  "At": "2026-12-23T12:23:10.327171+09:00"
+ },
+ "spartanui": {
+  "Release": {
+   "Repo": "spartanui-wow/SpartanUI",
+   "Version": "9.0.5",
+   "Asset": "SpartanUI-9.0.5.zip",
+   "URL": "https://github.com/spartanui-wow/SpartanUI/releases/download/9.0.5/SpartanUI-9.0.5.zip",
+   "Size": 41134580,
+   "SHA256": "ee58005a6df3ba6930f5dca53f84ef3e6270786eab941bb5df3f377e460313b2",
+   "Published": "2026-11-15T04:25:30Z",
+   "Page": "https://github.com/spartanui-wow/SpartanUI/releases/tag/9.0.5",
+   "Notes": ""
+  },
+  "Tag": "9.0.5",
+  "At": "2026-12-23T12:22:51.598898+09:00"
+ },
+ "spell-activation-overlay": {
+  "Release": {
+   "Repo": "ennvina/spellactivationoverlay",
+   "Version": "v3.2.5",
+   "Asset": "SpellActivationOverlay-3.2.5-forever.zip",
+   "URL": "https://github.com/ennvina/spellactivationoverlay/releases/download/v3.2.5/SpellActivationOverlay-3.2.5-forever.zip",
+   "Size": 274110,
+   "SHA256": "fba810ce402266fb1c43c0c0edaceb1349b3b4b73d1fc7f94d9fff107d0840a0",
+   "Published": "2026-12-21T20:08:07Z",
+   "Page": "https://github.com/ennvina/spellactivationoverlay/releases/tag/v3.2.5",
+   "Notes": ""
+  },
+  "Tag": "v3.2.5",
+  "At": "2026-12-23T12:23:04.61255+09:00"
+ },
+ "tellmewhen": {
+  "Release": {
+   "Repo": "ascott18/TellMeWhen",
+   "Version": "12.1.6",
+   "Asset": "TellMeWhen-12.1.6.zip",
+   "URL": "https://github.com/ascott18/TellMeWhen/releases/download/12.1.6/TellMeWhen-12.1.6.zip",
+   "Size": 1961925,
+   "SHA256": "3b72969c324bc023574103eac49650d7c47855a5aa5aa6b356e863984ae8bd43",
+   "Published": "2026-12-05T07:40:55Z",
+   "Page": "https://github.com/ascott18/TellMeWhen/releases/tag/12.1.6",
+   "Notes": ""
+  },
+  "Tag": "12.1.6",
+  "At": "2026-12-23T12:23:02.720602+09:00"
+ },
+ "threatclassic2": {
+  "Release": {
+   "Repo": "dfherr/ThreatClassic2",
+   "Version": "2.80",
+   "Asset": "ThreatClassic2-2.80-forever.zip",
+   "URL": "https://github.com/dfherr/ThreatClassic2/releases/download/2.80/ThreatClassic2-2.80-forever.zip",
+   "Size": 4478474,
+   "SHA256": "87ccae078cc42252f1550f6a8df75965816f08a5346ed4b86ef7daeb4451e7e4",
+   "Published": "2026-11-28T13:38:58Z",
+   "Page": "https://github.com/dfherr/ThreatClassic2/releases/tag/2.80",
+   "Notes": ""
+  },
+  "Tag": "2.80",
+  "At": "2026-12-23T12:23:01.240811+09:00"
+ },
+ "tiptac": {
+  "Release": {
+   "Repo": "frozn/TipTac",
+   "Version": "v26.11.11-release",
+   "Asset": "TipTac-v26.11.11-release-Forever.zip",
+   "URL": "https://github.com/frozn/TipTac/releases/download/v26.11.11-release/TipTac-v26.11.11-release-Forever.zip",
+   "Size": 1853554,
+   "SHA256": "e76b32db476eac8f11017882559a914b247628f29639deaa62830bdad2eeba8f",
+   "Published": "2026-11-11T20:36:19Z",
+   "Page": "https://github.com/frozn/TipTac/releases/tag/v26.11.11-release",
+   "Notes": ""
+  },
+  "Tag": "v26.11.11-release",
+  "At": "2026-12-23T12:22:54.566823+09:00"
+ },
+ "total-rp-3": {
+  "Release": {
+   "Repo": "Total-RP/Total-RP-3",
+   "Version": "3.5.7",
+   "Asset": "totalRP3-3.5.7.zip",
+   "URL": "https://github.com/Total-RP/Total-RP-3/releases/download/3.5.7/totalRP3-3.5.7.zip",
+   "Size": 2897779,
+   "SHA256": "3ec0e7c8cabe7cf82be48623cdce8f3a4d7d0276a5141f79b8214995a497c353",
+   "Published": "2026-12-07T00:23:10Z",
+   "Page": "https://github.com/Total-RP/Total-RP-3/releases/tag/3.5.7",
+   "Notes": ""
+  },
+  "Tag": "3.5.7",
+  "At": "2026-12-23T12:22:53.915291+09:00"
+ },
+ "trufigcd": {
+  "Release": {
+   "Repo": "Trufi/TrufiGCD",
+   "Version": "v1.38",
+   "Asset": "TrufiGCD-v1.38.zip",
+   "URL": "https://github.com/Trufi/TrufiGCD/releases/download/v1.38/TrufiGCD-v1.38.zip",
+   "Size": 34402,
+   "SHA256": "6a22e646d28ff2efd4c41d449bf360e3edd7ba3f43a4fd36f236b46f8e948861",
+   "Published": "2026-10-05T21:54:30Z",
+   "Page": "https://github.com/Trufi/TrufiGCD/releases/tag/v1.38",
+   "Notes": ""
+  },
+  "Tag": "v1.38",
+  "At": "2026-12-23T12:23:05.972408+09:00"
+ },
+ "tullactc": {
+  "Release": {
+   "Repo": "tullamods/tullaCTC",
+   "Version": "v12.1.4",
+   "Asset": "tullaCTC-v12.1.4.zip",
+   "URL": "https://github.com/tullamods/tullaCTC/releases/download/v12.1.4/tullaCTC-v12.1.4.zip",
+   "Size": 74189,
+   "SHA256": "3e99cc81f44f623f2851cb2ab6f9bb340b5ddc304b7de8c5ca591fe81ca9c1d5",
+   "Published": "2026-10-11T20:05:32Z",
+   "Page": "https://github.com/tullamods/tullaCTC/releases/tag/v12.1.4",
+   "Notes": ""
+  },
+  "Tag": "v12.1.4",
+  "At": "2026-12-23T12:23:09.394849+09:00"
+ },
+ "tullarange": {
+  "Release": {
+   "Repo": "tullamods/tullaRange",
+   "Version": "12.2.2",
+   "Asset": "tullaRange-12.2.2.zip",
+   "URL": "https://github.com/tullamods/tullaRange/releases/download/12.2.2/tullaRange-12.2.2.zip",
+   "Size": 16719,
+   "SHA256": "2c12cb3b428a2d3a9b06a14971678c63c4e5a437ec8e938954ddf0bc05cc47e0",
+   "Published": "2026-12-12T16:32:02Z",
+   "Page": "https://github.com/tullamods/tullaRange/releases/tag/12.2.2",
+   "Notes": ""
+  },
+  "Tag": "12.2.2",
+  "At": "2026-12-23T12:22:56.281384+09:00"
+ },
+ "vendorpriceplus": {
+  "Release": {
+   "Repo": "DustinChecketts/VendorPricePlus",
+   "Version": "v1.2.4",
+   "Asset": "VendorPricePlus-v1.2.4.zip",
+   "URL": "https://github.com/DustinChecketts/VendorPricePlus/releases/download/v1.2.4/VendorPricePlus-v1.2.4.zip",
+   "Size": 16914,
+   "SHA256": "5a28df4096551b16a24fe2e511861ec6d99d873daa44b9aea95ac3af815b1db4",
+   "Published": "2026-10-19T22:53:11Z",
+   "Page": "https://github.com/DustinChecketts/VendorPricePlus/releases/tag/v1.2.4",
+   "Notes": ""
+  },
+  "Tag": "v1.2.4",
+  "At": "2026-12-23T12:22:55.905451+09:00"
+ },
+ "vuhdo": {
+  "Release": {
+   "Repo": "vuhdo-io/VuhDo",
+   "Version": "v3.227",
+   "Asset": "VuhDo-v3.227.zip",
+   "URL": "https://github.com/vuhdo-io/VuhDo/releases/download/v3.227/VuhDo-v3.227.zip",
+   "Size": 3531928,
+   "SHA256": "c06ba7b3e9021318aedf48fcef0f9bdb82598482f8f29696b07a584bc746cc82",
+   "Published": "2026-12-21T10:28:15Z",
+   "Page": "https://github.com/vuhdo-io/VuhDo/releases/tag/v3.227",
+   "Notes": ""
+  },
+  "Tag": "v3.227-vanilla",
+  "At": "2026-12-23T12:23:04.372684+09:00"
+ },
+ "whats-training": {
+  "Release": {
+   "Repo": "fusionpit/WhatsTraining",
+   "Version": "12.1.1",
+   "Asset": "WhatsTraining-12.1.1.zip",
+   "URL": "https://github.com/fusionpit/WhatsTraining/releases/download/12.1.1/WhatsTraining-12.1.1.zip",
+   "Size": 821478,
+   "SHA256": "e5feb4581d709ffade954769c9f2bcc72fa3386d68572632f38508d135762d7c",
+   "Published": "2026-12-20T17:23:16Z",
+   "Page": "https://github.com/fusionpit/WhatsTraining/releases/tag/12.1.1",
+   "Notes": ""
+  },
+  "Tag": "12.1.1",
+  "At": "2026-12-23T12:23:09.491039+09:00"
+ },
+ "whisperpop": {
+  "Release": {
+   "Repo": "Witnesscm/WhisperPop",
+   "Version": "4.52",
+   "Asset": "WhisperPop-4.52.zip",
+   "URL": "https://github.com/Witnesscm/WhisperPop/releases/download/4.52/WhisperPop-4.52.zip",
+   "Size": 65228,
+   "SHA256": "c107215088b13ab1304e38e8237a0de6dc11001b7d0501d7d6294310a292025b",
+   "Published": "2026-12-10T05:12:46Z",
+   "Page": "https://github.com/Witnesscm/WhisperPop/releases/tag/4.52",
+   "Notes": ""
+  },
+  "Tag": "4.52",
+  "At": "2026-12-23T12:22:53.822148+09:00"
+ }
+}

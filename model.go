@@ -51,6 +51,7 @@ type deps struct {
 	connect  func(network.Config, string) setup.Source // Reaches GitHub over a proxy, with a prefix for downloads.
 	test     func(context.Context, network.Config) []network.Result
 	discover func() (*client.Client, error)
+	index    map[string]setup.Found // The releases known when the app was built.
 	cache    string
 	packs    string        // Where the player's own packs are kept.
 	every    time.Duration // How often to look for updates.
@@ -181,9 +182,17 @@ func newModel(cx *core.Scope, d deps) *model {
 	}
 	m.sidebarOpen = core.NewSignal(cx, m.savedOpen.GetUntracked())
 	m.sidebarWidth = core.NewSignal(cx, m.savedWidth.GetUntracked())
-	if saved := m.releases.GetUntracked(); saved != nil {
-		m.found.Set(maps.Clone(saved))
+	found := maps.Clone(d.index)
+	if found == nil {
+		found = map[string]setup.Found{}
 	}
+	for id, f := range m.releases.GetUntracked() {
+		// A newer build of the app may know more than the last check did.
+		if f.At.After(found[id].At) {
+			found[id] = f
+		}
+	}
+	m.found.Set(found)
 	m.loadPacks()
 	c, err := client.Open(m.dir.GetUntracked())
 	if err != nil {

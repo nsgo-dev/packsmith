@@ -175,11 +175,11 @@ func (m *model) networkCard(cx *core.Scope) core.Node {
 	}
 	wide := core.Style{Width: core.Pt(260), AlignSelf: core.AlignCenter}
 	return card(cx, 14,
-		row(name(cx, locales.Proxy(cx), nil), ui.Select[network.Mode]{TestID: "proxy-mode", Label: locales.Proxy(cx), Style: core.Style{Width: core.Pt(160), AlignSelf: core.AlignCenter}, Value: mode.Get, OnChange: func(v network.Mode) { mode.Set(v); apply() },
+		vstack(core.Style{}, row(name(cx, locales.Proxy(cx), nil), ui.Select[network.Mode]{TestID: "proxy-mode", Label: locales.Proxy(cx), Style: core.Style{Width: core.Pt(160), AlignSelf: core.AlignCenter}, Value: mode.Get, OnChange: func(v network.Mode) { mode.Set(v); apply() },
 			Options: []ui.Option[network.Mode]{{Value: network.System, Label: locales.FollowSystem(cx)}, {Value: network.Manual, Label: locales.ProxyManual(cx)}, {Value: network.None, Label: locales.ProxyNone(cx)}}}),
-		core.Show{When: func() bool { return mode.Get() == network.Manual }, Then: func(cx *core.Scope) core.Node {
-			return row(name(cx, locales.ProxyAddress(cx), nil), ui.Input{TestID: "proxy", Value: proxy.Get, OnChange: proxy.Set, OnBlur: func() { apply() }, OnSubmit: func(string) { apply() }, Placeholder: "http://127.0.0.1:7890", Label: locales.ProxyAddress(cx), Style: wide})
-		}},
+			core.Show{When: func() bool { return mode.Get() == network.Manual }, Then: func(cx *core.Scope) core.Node {
+				return vstack(core.Style{}, core.View{Style: core.Style{Height: core.Pt(1), Margin: core.Edges{Left: 14}}, StyleFunc: func() core.Style { return core.Style{Background: colors.Line()} }}, row(name(cx, locales.ProxyAddress(cx), nil), ui.Input{TestID: "proxy", Value: proxy.Get, OnChange: proxy.Set, OnBlur: func() { apply() }, OnSubmit: func(string) { apply() }, Placeholder: "http://127.0.0.1:7890", Label: locales.ProxyAddress(cx), Style: wide}))
+			}}),
 		row(name(cx, locales.Prefix(cx), func() string { return locales.PrefixHint(cx) }), ui.Input{TestID: "prefix", Value: prefix.Get, OnChange: prefix.Set, OnBlur: func() { apply() }, OnSubmit: func(string) { apply() }, Placeholder: "https://", Label: locales.Prefix(cx), Style: wide}),
 		row(core.View{Style: core.Style{FlexGrow: 1, FlexBasis: core.Pt(0)}, Children: []core.Node{core.Text{TestID: "network-result", ContentFunc: func() string { return cmp.Or(problem.Get(), result.Get()) }, Style: ui.TypeCaption, StyleFunc: func() core.Style {
 			if problem.Get() != "" {

@@ -80,7 +80,10 @@ func check(ctx context.Context, src Source, q source.Query, known Found) Found {
 	}
 	r, err := src.Latest(ctx, q)
 	if err != nil {
-		known.Err = err
+		// Being out of requests is no reason to doubt a release whose tag is still the newest.
+		if !errors.Is(err, source.ErrRateLimited) || tagErr != nil || known.Release.URL == "" || known.Tag != tag {
+			known.Err = err
+		}
 		return known
 	}
 	return Found{Release: r, Tag: tag, At: time.Now().Round(0)}
