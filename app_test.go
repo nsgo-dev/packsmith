@@ -35,6 +35,7 @@ type fakeSource struct {
 	fail    atomic.Value // The repository that does not answer, or "*" for all.
 	hold    chan struct{}
 	looks   atomic.Int32
+	loose   string // The repository whose release does not say that it is for Forever.
 	links   []connection
 }
 
@@ -56,6 +57,9 @@ func (s *fakeSource) Latest(_ context.Context, q source.Query) (source.Release, 
 	if s.down(q.Repo) {
 		return source.Release{}, source.ErrRateLimited
 	}
+	if s.loose != "" && q.Repo == s.loose && q.Asset == "" {
+		return source.Release{}, source.ErrNoRelease
+	}
 	v := s.version.Load().(string)
 	return s.release(q.Repo, v, day(v)), nil
 }
@@ -68,7 +72,10 @@ func (s *fakeSource) Releases(ctx context.Context, q source.Query) ([]source.Rel
 	return []source.Release{latest, s.release(q.Repo, "v0.9", 1)}, nil
 }
 
-func (s *fakeSource) Assets(context.Context, string) ([]source.Release, error) {
+func (s *fakeSource) Assets(_ context.Context, repo string) ([]source.Release, error) {
+	if repo == s.loose {
+		return []source.Release{s.release(repo, "v1", day("v1"))}, nil
+	}
 	return nil, source.ErrNoRelease
 }
 
