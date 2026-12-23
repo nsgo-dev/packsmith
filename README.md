@@ -1,8 +1,9 @@
 <p align="center">
-  <img src="assets/Icon.png" alt="" width="128">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/banner/en-dark.webp">
+    <img src=".github/banner/en-light.webp" alt="Packsmith: addon packs for WoW Forever, installed in one step" width="100%">
+  </picture>
 </p>
-
-<h1 align="center">Packsmith</h1>
 
 <p align="center">
   <strong>English</strong> |
@@ -18,11 +19,17 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/home-en.png" alt="The home page, with the pack in use, its updates and the shelf of packs" width="820">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/home-en-dark.webp">
+    <img src="docs/images/home-en-light.webp" alt="The home page, with the pack in use, its updates and the shelf of packs" width="820">
+  </picture>
 </p>
 
 <p align="center">
-  <img src="docs/images/library-en.png" alt="The library, showing action bar addons" width="820">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/library-en-dark.webp">
+    <img src="docs/images/library-en-light.webp" alt="The library, showing action bar addons" width="820">
+  </picture>
 </p>
 
 ## Features

@@ -1,8 +1,9 @@
 <p align="center">
-  <img src="../../assets/Icon.png" alt="" width="128">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../../.github/banner/zh-dark.webp">
+    <img src="../../.github/banner/zh-light.webp" alt="Packsmith：《魔兽世界：无限》插件整合包，一步装好" width="100%">
+  </picture>
 </p>
-
-<h1 align="center">Packsmith</h1>
 
 <p align="center">
   <a href="../../README.md">English</a> |
@@ -18,11 +19,17 @@
 </p>
 
 <p align="center">
-  <img src="../images/home-zh.png" alt="首页：正在使用的整合包、可用更新和整合包书架" width="820">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../images/home-zh-dark.webp">
+    <img src="../images/home-zh-light.webp" alt="首页：正在使用的整合包、可用更新和整合包书架" width="820">
+  </picture>
 </p>
 
 <p align="center">
-  <img src="../images/library-zh.png" alt="插件库里的动作条插件" width="820">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../images/library-zh-dark.webp">
+    <img src="../images/library-zh-light.webp" alt="插件库里的动作条插件" width="820">
+  </picture>
 </p>
 
 ## 功能
