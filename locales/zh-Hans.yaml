@@ -232,3 +232,4 @@ errProxy: 代理没有响应。
 errNetwork: 连接不上 GitHub，请检查网络设置。
 errNewerPack: 这个整合包来自更新版本的 Packsmith。
 errPack: 整合包分享码或文件已损坏。
+someFailed: "{count, plural, other {# 个插件没有装上}}"

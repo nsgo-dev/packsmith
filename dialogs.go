@@ -75,7 +75,7 @@ func (m *model) sheetDialog(cx *core.Scope) core.Node {
 			return core.View{}
 		}
 		return ui.Dialog{Open: m.sheetOpen.Get, OnOpenChange: func(open bool, _ base.Reason) { m.sheetOpen.Set(open) }, Title: s.title,
-			Children: []core.Node{core.View{TestID: "sheet", Style: core.Style{Width: core.Pt(440), Gap: 14}, Children: s.body(cx)}}}
+			Children: []core.Node{core.View{TestID: "sheet", Style: core.Style{Width: core.Pct(100), Gap: 14}, Children: s.body(cx)}}}
 	})
 }
 
@@ -115,7 +115,10 @@ func ticked(ids []string, on map[string]*core.Signal[bool]) []string {
 
 // addSheet installs an addon from an address or a file.
 func (m *model) addSheet() {
-	m.openSheet(locales.AddAddon(m.cx), func(cx *core.Scope) []core.Node {
+	if m.game.GetUntracked() == nil {
+		return
+	}
+	m.openSheet(strings.TrimSuffix(locales.AddAddon(m.cx), "…"), func(cx *core.Scope) []core.Node {
 		colors := ui.ColorsOf(cx)
 		address, problem := core.NewSignal(cx, ""), core.NewSignal(cx, "")
 		finding := core.NewSignal(cx, false)
@@ -277,7 +280,7 @@ func (m *model) review(in client.Inspection, repo string, install func()) {
 
 // newPackSheet saves the installed addons as a pack.
 func (m *model) newPackSheet() {
-	m.openSheet(locales.NewPack(m.cx), func(cx *core.Scope) []core.Node {
+	m.openSheet(strings.TrimSuffix(locales.NewPack(m.cx), "…"), func(cx *core.Scope) []core.Node {
 		title := core.NewSignal(cx, "")
 		var ids []string
 		left := 0
@@ -306,7 +309,7 @@ func (m *model) newPackSheet() {
 
 // importSheet reads a pack from a code or a file.
 func (m *model) importSheet() {
-	m.openSheet(locales.ImportPack(m.cx), func(cx *core.Scope) []core.Node {
+	m.openSheet(strings.TrimSuffix(locales.ImportPack(m.cx), "…"), func(cx *core.Scope) []core.Node {
 		colors := ui.ColorsOf(cx)
 		code, problem := core.NewSignal(cx, ""), core.NewSignal(cx, "")
 		show := func(p packs.Pack, err error) {
@@ -370,7 +373,7 @@ func (m *model) reviewPack(p packs.Pack) {
 }
 
 func (m *model) renameSheet(p pack) {
-	m.openSheet(locales.RenamePack(m.cx), func(cx *core.Scope) []core.Node {
+	m.openSheet(strings.TrimSuffix(locales.RenamePack(m.cx), "…"), func(cx *core.Scope) []core.Node {
 		title := core.NewSignal(cx, p.name)
 		return []core.Node{
 			field(cx, locales.PackName(cx), ui.Input{TestID: "pack-name", Value: title.Get, OnChange: title.Set, Label: locales.PackName(cx), AutoFocus: true, MaxLength: 80}),
@@ -462,7 +465,7 @@ func (m *model) copySheet() {
 		m.err.Set(err)
 		return
 	}
-	m.openSheet(locales.CopySettings(m.cx), func(cx *core.Scope) []core.Node {
+	m.openSheet(strings.TrimSuffix(locales.CopySettings(m.cx), "…"), func(cx *core.Scope) []core.Node {
 		colors := ui.ColorsOf(cx)
 		if len(characters) < 2 {
 			return []core.Node{core.Text{TestID: "copy-few", Content: locales.CopyNeedsTwo(cx), Style: ui.TypeBody}, m.buttons(cx)}

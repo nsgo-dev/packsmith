@@ -232,3 +232,4 @@ errProxy: The proxy does not answer.
 errNetwork: GitHub cannot be reached. Check the network settings.
 errNewerPack: This pack was made by a newer Packsmith.
 errPack: The pack code or file is damaged.
+someFailed: "{count, plural, one {# addon could not be installed} other {# addons could not be installed}}"

@@ -195,6 +195,13 @@ var glyphs = map[string]struct {
 	"plater":     {lucide.HeartPulse, core.RGB(0xD9485F)},
 }
 
+// categoryGlyphs stand for what the other addons without a picture do.
+var categoryGlyphs = map[string]func() *core.SVG{
+	"quests": lucide.ScrollText, "map": lucide.Map, "full-interface": lucide.LayoutDashboard, "action-bars": lucide.RectangleEllipsis, "unit-frames": lucide.IdCard, "raid-frames": lucide.Grid3x3,
+	"nameplates": lucide.HeartPulse, "bags": lucide.Backpack, "combat": lucide.Swords, "dungeons-raids": lucide.Castle, "class": lucide.WandSparkles, "tooltips": lucide.MessageSquareText,
+	"professions": lucide.Hammer, "auction-mail": lucide.Mail, "chat": lucide.MessagesSquare, "utility": lucide.Wrench,
+}
+
 // tile is an addon's picture, or a glyph where its author publishes none.
 func tile(cx *core.Scope, a catalog.Addon, size core.Points) core.Node {
 	colors := ui.ColorsOf(cx)
@@ -204,7 +211,11 @@ func tile(cx *core.Scope, a catalog.Addon, size core.Points) core.Node {
 		box.Background, glyphBox.Color = g.color, core.RGB(0xFFFFFF)
 		return core.View{Style: box, Children: []core.Node{core.Icon{SVG: g.icon(), Style: glyphBox}}}
 	}
-	children := []core.Node{core.Icon{SVG: lucide.Puzzle(), Style: glyphBox, StyleFunc: ui.Colored(colors.Muted)}}
+	glyph, ok := categoryGlyphs[a.Category]
+	if !ok {
+		glyph = lucide.Puzzle
+	}
+	children := []core.Node{core.Icon{SVG: glyph(), Style: glyphBox, StyleFunc: ui.Colored(colors.Muted)}}
 	if a.Icon != "" {
 		// The glyph shows until the picture covers it, and stays without a network.
 		children = append(children, core.Image{Source: core.Src(a.Icon), ElementsHidden: true, Style: core.Style{Position: core.Absolute, Top: core.Pt(0), Left: core.Pt(0), Width: core.Pt(size), Height: core.Pt(size)}})
@@ -310,7 +321,12 @@ func version(tag string) string {
 }
 
 // megabytes writes a size as the desktops' file managers do, in powers of ten.
-func megabytes(n int64) string { return fmt.Sprintf("%.1f MB", float64(n)/1e6) }
+func megabytes(n int64) string {
+	if n < 100_000 {
+		return fmt.Sprintf("%d KB", (n+999)/1000)
+	}
+	return fmt.Sprintf("%.1f MB", float64(n)/1e6)
+}
 
 func hstack(style core.Style, children ...core.Node) core.Node {
 	style.Direction, style.AlignItems = core.Row, core.AlignCenter

@@ -22,6 +22,8 @@ import (
 
 const iconColumn core.Points = 36
 
+var centered = core.Style{AlignSelf: core.AlignCenter}
+
 // The filters of the installed addons.
 const (
 	filterUpdates  = "updates"
@@ -186,7 +188,7 @@ func (m *model) action(cx *core.Scope, id string) core.Node {
 				figures(func() string { return version(m.found.Get()[id].Release.Version) }, colors.Accent),
 				small("update-"+id, locales.Update(cx), ui.ButtonPrimary, nil, func() { m.updateAddons([]string{id}) }))
 		case actionRepair:
-			return hstack(core.Style{Gap: 8}, ui.Badge{Text: locales.FilesChanged(cx), Variant: ui.BadgeWarn},
+			return hstack(core.Style{Gap: 8}, ui.Badge{Text: locales.FilesChanged(cx), Variant: ui.BadgeWarn, Style: centered},
 				small("repair-"+id, locales.Repair(cx), ui.ButtonSecondary, func() bool { return m.queryOf(id).Repo == "" }, func() { m.repair(id) }))
 		}
 		return hstack(core.Style{Gap: 6},
@@ -277,7 +279,8 @@ func (m *model) packPage(cx *core.Scope, id string) []core.Node {
 	}
 	text = append(text, core.Text{TestID: "pack-info", ContentFunc: info, MaxLines: 1, Style: ui.TypeCaption, StyleFunc: ui.Colored(colors.Muted)})
 	return []core.Node{
-		hstack(core.Style{Gap: 16}, packIcon(cx, addons), vstack(core.Style{FlexGrow: 1, FlexBasis: core.Pt(0), Gap: 3}, text...), hstack(core.Style{Gap: 6}, actions...)),
+		// The actions go below the text where the details leave little room.
+		hstack(core.Style{Gap: 16, Wrap: core.Wrap}, packIcon(cx, addons), vstack(core.Style{FlexGrow: 1, FlexBasis: core.Pt(170), Gap: 3}, text...), hstack(core.Style{Gap: 6}, actions...)),
 		table(cx, rows...),
 	}
 }
@@ -293,9 +296,9 @@ func (m *model) packAction(cx *core.Scope, p pack) core.Node {
 		switch status.Get() {
 		case current:
 			return core.Show{When: m.running.Get, Then: func(cx *core.Scope) core.Node {
-				return ui.Badge{TestID: "current-" + p.id, Text: locales.InUse(cx), Variant: ui.BadgeSuccess}
+				return ui.Badge{TestID: "current-" + p.id, Text: locales.InUse(cx), Variant: ui.BadgeSuccess, Style: centered}
 			}, Else: func(cx *core.Scope) core.Node {
-				return hstack(core.Style{Gap: 8}, ui.Badge{TestID: "current-" + p.id, Text: locales.InUse(cx), Variant: ui.BadgeSuccess},
+				return hstack(core.Style{Gap: 8}, ui.Badge{TestID: "current-" + p.id, Text: locales.InUse(cx), Variant: ui.BadgeSuccess, Style: centered},
 					ui.Button{TestID: "battlenet", Text: locales.OpenBattleNet(cx), OnPress: m.openBattleNet})
 			}}
 		case outdated:
@@ -411,7 +414,7 @@ func (m *model) versionRow(cx *core.Scope, id string, r source.Release, current 
 	colors := ui.ColorsOf(cx)
 	var end core.Node = small("version-"+r.Version, locales.Install(cx), ui.ButtonGhost, m.busy, func() { m.goTo(id, r) })
 	if current {
-		end = ui.Badge{Text: locales.Installed(cx), Style: core.Style{AlignSelf: core.AlignCenter}}
+		end = ui.Badge{Text: locales.Installed(cx), Style: centered}
 	}
 	return hstack(core.Style{Gap: 8, MinHeight: core.Pt(34)},
 		vstack(core.Style{FlexGrow: 1, FlexBasis: core.Pt(0)}, figures(func() string { return version(r.Version) }, colors.Text), figures(func() string { return locales.Day(cx, r.Published.Local()) }, colors.Faint)), end)

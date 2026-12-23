@@ -104,6 +104,7 @@ var Parameters = map[string][]string{
 	"UnknownAddons":    {"count"},
 	"DeletePackTitle":  {"name"},
 	"ErrFolderTaken":   {"detail"},
+	"SomeFailed":       {"count"},
 }
 
 // Translation is a language's messages another package supplies:
@@ -155,6 +156,7 @@ type Translation struct {
 	UnknownAddons    func(count int) string
 	DeletePackTitle  func(name string) string
 	ErrFolderTaken   func(detail string) string
+	SomeFailed       func(count int) string
 }
 
 var supplyMu sync.Mutex
@@ -700,6 +702,7 @@ func init() {
 		i18n.MessageSpec{Key: "unknownAddons", Params: []i18n.Param{{Name: "count", Kind: i18n.ParamInt}}},
 		i18n.MessageSpec{Key: "deletePackTitle", Params: []i18n.Param{{Name: "name", Kind: i18n.ParamString}}},
 		i18n.MessageSpec{Key: "errFolderTaken", Params: []i18n.Param{{Name: "detail", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "someFailed", Params: []i18n.Param{{Name: "count", Kind: i18n.ParamInt}}},
 	)
 }
 
@@ -861,6 +864,9 @@ func Supply(lang string, t Translation) {
 	}
 	if t.ErrFolderTaken != nil {
 		s.ErrFolderTaken = t.ErrFolderTaken
+	}
+	if t.SomeFailed != nil {
+		s.SomeFailed = t.SomeFailed
 	}
 	next[lang] = s
 	supplied.Store(&next)
@@ -4159,6 +4165,64 @@ func ErrPack(cx *core.Scope) string { return textFor(cx, textErrPack) }
 
 // ErrPack is the package's ErrPack in the language of msgs.
 func (msgs Messages) ErrPack() string { return msgs.text(textErrPack) }
+
+// SomeFailed says "{count, plural, one {# addon could not be installed} other {# addons could not be installed}}"
+// in the language the app shows under cx.
+func SomeFailed(cx *core.Scope, count int) string { return For(cx).SomeFailed(count) }
+
+// SomeFailed is the package's SomeFailed in the language of msgs.
+func (msgs Messages) SomeFailed(count int) string {
+	if i18n.IsPseudo(msgs.lang) {
+		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.SomeFailed(count))
+	}
+	s := supplied.Load()
+	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "someFailed", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].SomeFailed; f != nil {
+					return f(count)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "someFailed", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].SomeFailed; f != nil {
+					return f(count)
+				}
+			}
+		}
+		switch lang {
+		case "", "en":
+			var b strings.Builder
+			switch i18n.Cardinal("en", float64(count)) {
+			case i18n.One:
+				b.WriteString(msgs.arg(i18n.FormatNumber("en", float64(count))))
+				b.WriteString(" addon could not be installed")
+			default:
+				b.WriteString(msgs.arg(i18n.FormatNumber("en", float64(count))))
+				b.WriteString(" addons could not be installed")
+			}
+			return b.String()
+		case "zh-Hans":
+			var b strings.Builder
+			switch i18n.Cardinal("zh-Hans", float64(count)) {
+			default:
+				b.WriteString(i18n.FormatNumber("zh-Hans", float64(count)))
+				b.WriteString(" 个插件没有装上")
+			}
+			return b.String()
+		}
+	}
+}
 
 // dated is lang with the hour cycle the user set, which times take.
 func (msgs Messages) dated(lang string) string {

@@ -450,6 +450,10 @@ func (m *model) refresh() {
 			return
 		}
 		m.told = found
+		// The page already shows them.
+		if m.page.GetUntracked() == pageInstalled {
+			return
+		}
 		m.toaster.Show(ui.ToastContent{ID: toastID, Type: ui.ToastInfo, Title: locales.Updates(m.cx, len(found)), Duration: -1,
 			Action: locales.ShowUpdates(m.cx), OnAction: func() { m.filter.Set(filterUpdates); m.show(pageInstalled) }})
 	})

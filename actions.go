@@ -159,7 +159,9 @@ func (m *model) start(o order) {
 			if err != nil {
 				m.err.Set(err)
 			}
-			if applied {
+			if len(errs) > 0 && !cancelled {
+				m.toaster.Show(ui.ToastContent{ID: toastID, Type: ui.ToastError, Title: locales.SomeFailed(m.cx, len(errs)), Description: m.hint(result), Duration: 10 * time.Second})
+			} else if applied {
 				m.told = nil
 				m.toaster.Show(ui.ToastContent{ID: toastID, Type: ui.ToastSuccess, Title: m.kindTitle(o.kind, o.label), Description: m.hint(result), Duration: 10 * time.Second})
 			}
