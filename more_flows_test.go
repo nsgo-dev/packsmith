@@ -2,11 +2,15 @@ package main
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"testing"
+	"time"
 
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/nsgotest"
@@ -232,4 +236,71 @@ func TestLinks(t *testing.T) {
 	app.WaitUntil(wait, func() bool { return slices.Contains(app.Texts(), other) })
 	app.Press("id:nav-home")
 	app.WaitForGone("id:show-updates", wait)
+}
+
+// openGame stands in for the game, by its name in macOS's process list, until the function returned is called.
+func openGame(t *testing.T, game string) (quit func()) {
+	t.Helper()
+	if runtime.GOOS != "darwin" {
+		t.Skip("stands in for the game by its name in macOS's process list")
+	}
+	wow := &exec.Cmd{Path: "/bin/sleep", Args: []string{filepath.Join(game, "World of Warcraft"), "60"}}
+	if err := wow.Start(); err != nil {
+		t.Fatal(err)
+	}
+	quit = sync.OnceFunc(func() { _ = wow.Process.Kill(); _ = wow.Wait() })
+	t.Cleanup(quit)
+	return quit
+}
+
+// TestGameOpenedLater backs settings up after a game that was started while the app was already open, and stayed behind it.
+func TestGameOpenedLater(t *testing.T) {
+	game := newGame(t)
+	config := filepath.Join(game, "WTF", "Config.wtf")
+	write(t, config, "SET x")
+	app := start(t, newSource("v1"), game, "zh-Hans")
+	app.WaitFor("id:battlenet", wait)
+	// What the app looks at as it starts must be over.
+	time.Sleep(1500 * time.Millisecond)
+	settle(app)
+	quit := openGame(t, game)
+	app.WaitForGone("id:battlenet", wait)
+	write(t, config, "SET y")
+	quit()
+	app.WaitFor("id:battlenet", wait)
+	visit(app, "backups")
+	app.WaitFor("text:退出游戏后自动备份", wait)
+}
+
+// TestReread shows an addon the player put into the game when the window comes back, and leaves an open menu alone while nothing changed.
+func TestReread(t *testing.T) {
+	if os.Getenv("NSGO_TEST_TARGET") != "" {
+		t.Skip("a test cannot take a real window to the back")
+	}
+	game := newGame(t)
+	putAddon(t, game, "Mine", "## Interface: 16001\n## Title: Mine\n")
+	app := start(t, newSource("v1"), game, "zh-Hans")
+	app.Press("id:nav-installed")
+	app.WaitFor("id:found-menu-Mine", wait)
+	back := func() {
+		env := core.Environment{OS: core.OSMacOS, Idiom: core.IdiomDesktop, Locale: "zh-Hans"}
+		env.Lifecycle = core.LifecycleInactive
+		app.SetEnvironment(env)
+		env.Lifecycle = core.LifecycleActive
+		app.SetEnvironment(env)
+	}
+	settle(app)
+	app.Press("id:found-menu-Mine")
+	app.WaitFor("id:found-off", wait)
+	back()
+	time.Sleep(500 * time.Millisecond)
+	settle(app)
+	if !app.Exists("id:found-off") {
+		t.Fatal("reading the game again closed the menu")
+	}
+	app.Key("Escape")
+	putAddon(t, game, "Later", "## Interface: 16001\n## Title: Later\n")
+	back()
+	app.WaitFor("id:found-Later", wait)
+	app.WaitFor("id:found-Mine", wait)
 }

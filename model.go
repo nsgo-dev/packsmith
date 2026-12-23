@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"maps"
+	"reflect"
 	"regexp"
 	"slices"
 	"strings"
@@ -126,7 +127,7 @@ type model struct {
 	readAt      *core.Signal[time.Time] // When the addons were last looked over.
 	field       *core.Ref               // The search field.
 	from        *core.Ref               // What had the keyboard's focus when the addon's page opened.
-	looking     bool                    // look is at work.
+	unwatch     func()                  // unwatch stops watch, if it is at work.
 	told        []string                // The updates refresh told of last.
 	cancels     map[string]context.CancelFunc
 	changing    *sync.Mutex // Held while the game's files change.
@@ -138,12 +139,12 @@ func newModel(cx *core.Scope, d deps) *model {
 		cx:          cx,
 		dir:         core.NewPersisted(cx, "game.dir", "", core.PersistOptions{}),
 		game:        core.NewSignal[*client.Client](cx, nil),
-		state:       core.NewSignalFunc(cx, client.State{}, nil),
-		others:      core.NewSignalFunc[[]client.Found](cx, nil, nil),
-		folders:     core.NewSignalFunc[[]string](cx, nil, nil),
-		history:     core.NewSignalFunc[[]client.Entry](cx, nil, nil),
-		snapshots:   core.NewSignalFunc[[]client.Snapshot](cx, nil, nil),
-		problems:    core.NewSignalFunc[[]client.Problem](cx, nil, nil),
+		state:       core.NewSignalFunc(cx, client.State{}, same),
+		others:      core.NewSignalFunc[[]client.Found](cx, nil, same),
+		folders:     core.NewSignalFunc[[]string](cx, nil, same),
+		history:     core.NewSignalFunc[[]client.Entry](cx, nil, same),
+		snapshots:   core.NewSignalFunc[[]client.Snapshot](cx, nil, same),
+		problems:    core.NewSignalFunc[[]client.Problem](cx, nil, same),
 		mine:        core.NewSignalFunc[[]packs.Pack](cx, nil, nil),
 		page:        core.NewSignal(cx, pageHome),
 		found:       core.NewSignalFunc(cx, map[string]setup.Found{}, nil),
@@ -217,50 +218,75 @@ func (m *model) spawn(f func(ctx context.Context)) {
 	go f(ctx)
 }
 
-// look finds out whether the game is open and, while it is, keeps looking until it quits. The game writes its settings as it quits, so that is when they are backed up.
-func (m *model) look() {
-	c := m.game.GetUntracked()
-	if c == nil || m.looking {
-		return
+// watch keeps finding out whether the game is open, until another one is chosen. The player starts it while this app is behind other windows. The game writes its settings as it quits, so that is when they are backed up.
+func (m *model) watch(c *client.Client) {
+	if m.unwatch != nil {
+		m.unwatch()
 	}
-	m.looking = true
+	stop := make(chan struct{})
+	m.unwatch = func() { close(stop) }
 	m.spawn(func(ctx context.Context) {
-		wasOpen := false
 		for {
-			// Not knowing only leaves the hints out.
-			running, _ := c.Running()
-			m.cx.Post(func() {
-				m.running.Set(running)
-				if !running {
-					m.looking = false
-					if wasOpen {
-						m.backUpAfterGame(c)
-					}
-				}
-			})
-			if !running {
-				return
+			running, err := c.Running()
+			m.cx.Post(func() { m.saw(c, running, err) })
+			pause := 5 * time.Second
+			if running {
+				pause = 2 * time.Second
 			}
-			wasOpen = true
 			select {
 			case <-ctx.Done():
 				return
-			case <-time.After(2 * time.Second):
+			case <-stop:
+				return
+			case <-time.After(pause):
 			}
 		}
+	})
+}
+
+// saw takes in whether the game is open, and backs its settings up once it no longer is.
+func (m *model) saw(c *client.Client, running bool, err error) {
+	// Not knowing changes nothing.
+	if err != nil || m.game.GetUntracked() != c {
+		return
+	}
+	quit := m.running.GetUntracked() && !running
+	m.running.Set(running)
+	if quit {
+		m.backUpAfterGame(c)
+	}
+}
+
+// reread shows what became of the game's files while another app was in front.
+func (m *model) reread() {
+	c := m.game.GetUntracked()
+	if c == nil || core.Untracked(m.cx, m.busy) {
+		return
+	}
+	m.spawn(func(context.Context) {
+		m.changing.Lock()
+		show := m.read(c)
+		m.changing.Unlock()
+		m.cx.Post(func() {
+			// A change that began meanwhile shows its own result.
+			if m.game.GetUntracked() == c && !core.Untracked(m.cx, m.busy) {
+				show()
+			}
+		})
 	})
 }
 
 // open shows c, first undoing a change a crash interrupted.
 func (m *model) open(c *client.Client) {
 	m.game.Set(c)
+	m.running.Set(false)
 	m.do(func(context.Context) error {
 		recovered, err := c.Recover()
 		if recovered {
 			m.cx.Post(func() { m.recovered.Set(true) })
 		}
 		return err
-	}, func() { m.look(); m.refresh() })
+	}, func() { m.watch(c); m.refresh() })
 }
 
 func (m *model) choose() {
@@ -308,6 +334,9 @@ func (m *model) do(work func(context.Context) error, done func()) {
 	})
 }
 
+// same compares what was read with what is shown, so that reading the game again rebuilds nothing, and closes no open menu, unless something changed.
+func same[T any](a, b T) bool { return reflect.DeepEqual(a, b) }
+
 // read reads what the game holds, away from the engine's goroutine, and returns what shows it there.
 func (m *model) read(c *client.Client) func() {
 	if c == nil {
@@ -320,7 +349,7 @@ func (m *model) read(c *client.Client) func() {
 	snapshots, err5 := c.Snapshots()
 	problems, err6 := c.Health()
 	// What to do next depends on whether the game is open now.
-	running, _ := c.Running()
+	running, unknown := c.Running()
 	err := errors.Join(err1, err2, err3, err4, err5, err6)
 	return func() {
 		m.state.Set(state)
@@ -330,8 +359,7 @@ func (m *model) read(c *client.Client) func() {
 		m.snapshots.Set(snapshots)
 		m.problems.Set(problems)
 		m.readAt.Set(time.Now())
-		m.running.Set(running)
-		m.look()
+		m.saw(c, running, unknown)
 		if err != nil {
 			m.err.Set(err)
 		}

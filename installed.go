@@ -227,13 +227,15 @@ func (m *model) installedLists(cx *core.Scope) core.Node {
 			group(func() string { return shown.Get().first }, 0, func() bool { return len(shown.Get().a) > 0 }, managed(func() []string { return shown.Get().a })),
 			group(func() string { return shown.Get().second }, 14, func() bool { return len(shown.Get().b)+len(shown.Get().found) > 0 }, managed(func() []string { return shown.Get().b }),
 				core.Each(func() []string { return shown.Get().found }, itself, func(cx *core.Scope, name func() string, _ func() int) core.Node {
+					row := core.NewMemoFunc(cx, func() []client.Found {
+						return slices.DeleteFunc(slices.Clone(m.others.Get()), func(f client.Found) bool { return f.Name != name() })
+					}, same)
 					return core.Dynamic(func(cx *core.Scope) core.Node {
-						others := m.others.Get()
-						i := slices.IndexFunc(others, func(f client.Found) bool { return f.Name == name() })
-						if i < 0 {
+						f := row.Get()
+						if len(f) == 0 {
 							return nil
 						}
-						return m.foundRow(cx, others[i])
+						return m.foundRow(cx, f[0])
 					})
 				})))
 	}, Else: func(cx *core.Scope) core.Node {

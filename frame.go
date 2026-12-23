@@ -56,7 +56,7 @@ func (m *model) view(cx *core.Scope) core.Node {
 	// The game opens and quits while another app is in front.
 	core.Watch(cx, func() bool { return cx.Env().Lifecycle() == core.LifecycleActive }, func(active bool) {
 		if active {
-			m.look()
+			m.reread()
 			m.refresh()
 		}
 	})
