@@ -1,4 +1,4 @@
-// Command genicon draws assets/Icon.png from assets/logo.svg.
+// Command genicon draws the app icon, and the logo the window shows, from assets/logo.svg.
 package main
 
 import (
@@ -15,15 +15,17 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	icon, err := svg.Rasterize(src, 1024, 1024)
-	if err != nil {
-		log.Fatal(err)
-	}
-	f, err := os.Create("assets/Icon.png")
-	if err != nil {
-		log.Fatal(err)
-	}
-	if err := errors.Join(png.Encode(f, icon), f.Close()); err != nil {
-		log.Fatal(err)
+	for path, size := range map[string]int{"assets/Icon.png": 1024, "internal/look/logo.png": 384} {
+		icon, err := svg.Rasterize(src, size, size)
+		if err != nil {
+			log.Fatal(err)
+		}
+		f, err := os.Create(path)
+		if err != nil {
+			log.Fatal(err)
+		}
+		if err := errors.Join(png.Encode(f, icon), f.Close()); err != nil {
+			log.Fatal(err)
+		}
 	}
 }

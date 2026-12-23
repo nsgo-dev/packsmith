@@ -6,6 +6,11 @@ import (
 	"sync"
 )
 
+// Logo is the app icon, for the window.
+//
+//go:embed logo.png
+var Logo []byte
+
 //go:embed art
 var files embed.FS
 

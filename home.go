@@ -9,6 +9,7 @@ import (
 	"github.com/nsgo-dev/nsgo/icons/lucide"
 	"github.com/nsgo-dev/nsgo/ui"
 
+	"github.com/houko/packsmith/internal/look"
 	"github.com/houko/packsmith/locales"
 )
 
@@ -223,14 +224,11 @@ func (m *model) startPage(cx *core.Scope) core.Node {
 		return 392
 	}
 	return m.scenePage("page", m.passed, height, themed(sceneTheme, func(cx *core.Scope) core.Node {
-		piece := func(top, bottom uint32) core.Node {
-			return core.View{Style: core.Style{Width: core.Pt(51), Height: core.Pt(51), CornerRadius: 13, BorderCurve: core.BorderCurveContinuous, Gradients: []core.Gradient{{Kind: core.GradientLinear, Angle: 180, Stops: []core.ColorStop{stop(core.RGB(top), core.Pct(0)), stop(core.RGB(bottom), core.Pct(100))}}}}}
-		}
 		return core.View{Style: ui.FillRest.Merge(center).Merge(core.Style{}), StyleFunc: func() core.Style {
 			return core.Style{Background: ownGround(cx), Padding: core.Edges{Top: navHeight + m.room()}}
 		}, Children: []core.Node{
-			core.View{Style: core.Style{Direction: core.Row, Wrap: core.Wrap, Gap: 9, Width: core.Pt(112)}, Children: []core.Node{piece(0xFFC27A, 0xE8872B), piece(0xA9AAB3, 0xA9AAB3), piece(0xA9AAB3, 0xA9AAB3), piece(0x8A8B95, 0x7A7B85)}},
-			core.Text{TestID: "missing", Content: locales.GameMissing(cx), Style: core.Style{FontSize: 28, LineHeight: 38, FontWeight: ui.Bold, Margin: core.Edges{Top: 26, Bottom: 20}}, StyleFunc: ui.Colored(ui.ColorsOf(cx).Text)},
+			core.Image{Source: core.ImageSource{Data: look.Logo}, ElementsHidden: true, Style: core.Style{Width: core.Pt(128), Height: core.Pt(128)}},
+			core.Text{TestID: "missing", Content: locales.GameMissing(cx), Style: core.Style{FontSize: 28, LineHeight: 38, FontWeight: ui.Bold, Margin: core.Edges{Top: 14, Bottom: 20}}, StyleFunc: ui.Colored(ui.ColorsOf(cx).Text)},
 			hero(ui.Button{TestID: "choose", Text: locales.ChooseFolder(cx), Icon: lucide.FolderOpen, OnPress: m.choose}),
 		}}
 	}), m.shelf(cx))
