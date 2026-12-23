@@ -6,6 +6,7 @@ package main
 import (
 	"log"
 	"path/filepath"
+	"strconv"
 
 	"github.com/nsgo-dev/nsgo"
 	"github.com/nsgo-dev/nsgo/core"
@@ -22,7 +23,8 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	nsgo.Run(App(deps{catalog: cat, source: source.GitHub{}, discover: client.Discover}), nsgo.WindowSize(940, 600), nsgo.WindowMaterial(core.WindowMaterialSidebar))
+	nsgo.Run(App(deps{catalog: cat, source: source.GitHub{}, discover: client.Discover}), nsgo.WindowSize(940, 600),
+		nsgo.WindowConstraints(core.WindowConstraints{MinWidth: 760, MinHeight: 480}), nsgo.WindowMaterial(core.WindowMaterialSidebar))
 }
 
 // App is the app over d: its menu and main window.
@@ -31,20 +33,40 @@ func App(d deps) func(*core.Scope) {
 		if d.cache == "" {
 			d.cache = filepath.Join(app.CacheDir(), "downloads")
 		}
-		app.Effect(func() { desktop.SetApplicationMenu(app, menu(app)) })
-		nsgo.SetMainView(app, func(cx *core.Scope) core.Node { return newModel(cx, d).view(cx) })
+		m := newModel(app, d)
+		app.Effect(func() { desktop.SetApplicationMenu(app, m.menu(app)) })
+		nsgo.SetMainView(app, m.view)
 	}
 }
 
-func menu(cx *core.Scope) []desktop.MenuItem {
+func (m *model) menu(cx *core.Scope) []desktop.MenuItem {
+	view := []desktop.MenuItem{}
+	page := func(label, id string) {
+		view = append(view, desktop.MenuItem{Label: label, Shortcut: "mod+" + strconv.Itoa(len(view)+1), Checkable: true, Checked: m.page.Get() == id, OnSelect: func() { m.show(id) }})
+	}
+	for _, p := range m.catalog.Packs {
+		page(p.Name.In(language(cx)), p.ID)
+	}
+	page(locales.InstalledAddons(cx), pageInstalled)
+	page(locales.History(cx), pageHistory)
+	view = append(view, desktop.MenuItem{Separator: true},
+		desktop.MenuItem{Label: locales.ToggleSidebar(cx), Shortcut: "mod+b", OnSelect: func() { m.setSidebar(!m.sidebarOpen.GetUntracked()) }})
 	return []desktop.MenuItem{
 		{Label: "Packsmith", Items: []desktop.MenuItem{
 			{Role: desktop.MenuAbout}, {Separator: true},
 			{Role: desktop.MenuHide}, {Role: desktop.MenuHideOthers}, {Role: desktop.MenuShowAll}, {Separator: true},
 			{Role: desktop.MenuQuit},
 		}},
-		{Label: locales.File(cx), Items: []desktop.MenuItem{{Role: desktop.MenuClose}}},
-		{Label: locales.Edit(cx), Items: []desktop.MenuItem{{Role: desktop.MenuCopy}, {Role: desktop.MenuSelectAll}}},
+		{Label: locales.File(cx), Items: []desktop.MenuItem{
+			{Label: locales.CheckUpdates(cx), Shortcut: "mod+r", OnSelect: m.checkNow},
+			{Label: locales.ChooseFolder(cx), Shortcut: "mod+o", OnSelect: m.choose},
+			{Separator: true}, {Role: desktop.MenuClose},
+		}},
+		{Label: locales.Edit(cx), Items: []desktop.MenuItem{
+			{Role: desktop.MenuUndo}, {Role: desktop.MenuRedo}, {Separator: true},
+			{Role: desktop.MenuCut}, {Role: desktop.MenuCopy}, {Role: desktop.MenuPaste}, {Role: desktop.MenuSelectAll},
+		}},
+		{Label: locales.View(cx), Items: view},
 		{Label: locales.Window(cx), Items: []desktop.MenuItem{{Role: desktop.MenuMinimize}, {Role: desktop.MenuZoom}}},
 	}
 }

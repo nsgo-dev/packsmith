@@ -61,12 +61,17 @@ func For(cx *core.Scope) Messages {
 // its method, for code that calls the messages by name, such as a
 // binding that declares them to another language.
 var Parameters = map[string][]string{
-	"PackInfo":    {"count", "size"},
-	"PackCount":   {"count"},
-	"OpenPage":    {"name"},
-	"Downloading": {"percent"},
-	"InstallTime": {"at"},
-	"ErrOther":    {"detail"},
+	"PackInfo":      {"count", "size"},
+	"OpenPage":      {"name"},
+	"Downloading":   {"percent"},
+	"InstallTime":   {"at"},
+	"ErrOther":      {"detail"},
+	"InstalledPack": {"name"},
+	"CheckedAt":     {"at"},
+	"Updates":       {"count"},
+	"SwitchTitle":   {"name"},
+	"SwitchBody":    {"removed", "added"},
+	"Day":           {"at"},
 }
 
 // Translation is a language's messages another package supplies:
@@ -74,13 +79,18 @@ var Parameters = map[string][]string{
 // of the others; a key or a field left out leaves the message to the
 // catalog.
 type Translation struct {
-	Texts       map[string]string
-	PackInfo    func(count int, size string) string
-	PackCount   func(count int) string
-	OpenPage    func(name string) string
-	Downloading func(percent string) string
-	InstallTime func(hc string, at time.Time) string
-	ErrOther    func(detail string) string
+	Texts         map[string]string
+	PackInfo      func(count int, size string) string
+	OpenPage      func(name string) string
+	Downloading   func(percent string) string
+	InstallTime   func(hc string, at time.Time) string
+	ErrOther      func(detail string) string
+	InstalledPack func(name string) string
+	CheckedAt     func(hc string, at time.Time) string
+	Updates       func(count int) string
+	SwitchTitle   func(name string) string
+	SwitchBody    func(removed string, added string) string
+	Day           func(hc string, at time.Time) string
 }
 
 var supplyMu sync.Mutex
@@ -103,11 +113,9 @@ const (
 	textToggleSidebar
 	textResizeSidebar
 	textCheckUpdates
-	textColumnAddon
 	textColumnInstalled
 	textColumnLatest
 	textColumnSize
-	textColumnVersion
 	textInstall
 	textUpdate
 	textSwitchPack
@@ -131,6 +139,24 @@ const (
 	textErrRateLimited
 	textErrNoRelease
 	textErrChecksum
+	textView
+	textOpenBattleNet
+	textNoBattleNet
+	textUndoneToast
+	textAllCurrent
+	textGameOpen
+	textDetails
+	textClose
+	textReleaseNotes
+	textShowFolder
+	textAuthor
+	textReleased
+	textFolders
+	textSearch
+	textNoMatches
+	textLoading
+	textDismiss
+	textListSeparator
 	numTexts
 )
 
@@ -151,11 +177,9 @@ var keyOfText = [numTexts]string{
 	"toggleSidebar",
 	"resizeSidebar",
 	"checkUpdates",
-	"columnAddon",
 	"columnInstalled",
 	"columnLatest",
 	"columnSize",
-	"columnVersion",
 	"install",
 	"update",
 	"switchPack",
@@ -179,22 +203,42 @@ var keyOfText = [numTexts]string{
 	"errRateLimited",
 	"errNoRelease",
 	"errChecksum",
+	"view",
+	"openBattleNet",
+	"noBattleNet",
+	"undoneToast",
+	"allCurrent",
+	"gameOpen",
+	"details",
+	"close",
+	"releaseNotes",
+	"showFolder",
+	"author",
+	"released",
+	"folders",
+	"search",
+	"noMatches",
+	"loading",
+	"dismiss",
+	"listSeparator",
 }
 
 // textsEn are the messages without arguments in en.
-var textsEn = i18n.NewTexts("FileEditWindowPacksManageInstalled AddonsHistoryWoW: ForeverWorld of Warcraft Forever was not foundChoose Folder…Change game folderToggle SidebarResize SidebarCheck for UpdatesAddonInstalledLatestSizeVersionInstallUpdateSwitch to This PackUp to DateInstalling…CancelFrom PacksmithOther AddonsNo addons installedNo installs yetUndoneUndo…Undo the last install?Your addons go back to how they were before it. Settings can go back too, losing changes made in the game since then.Addons OnlyAddons and SettingsTry AgainAn interrupted install was undone.Quit the game first, then try again.That folder has no WoW Forever client.GitHub is limiting requests. Try again in an hour.An addon in this pack has no release for WoW Forever.A download was damaged. Try again.",
+var textsEn = i18n.NewTexts("FileEditWindowPacksManageInstalled AddonsHistoryWoW: ForeverWorld of Warcraft Forever was not foundChoose Folder…Change game folderToggle SidebarResize SidebarCheck for UpdatesInstalledLatestSizeInstallUpdateSwitch to This PackUp to DateInstalling…CancelFrom PacksmithOther AddonsNo addons installedNo installs yetUndoneUndo…Undo the last install?Your addons go back to how they were before it. Settings can go back too, losing changes made in the game since then.Addons OnlyAddons and SettingsTry AgainAn interrupted install was undone.Quit the game first, then try again.That folder has no WoW Forever client.GitHub is limiting requests. Try again in an hour.An addon in this pack has no release for WoW Forever.A download was damaged. Try again.ViewOpen Battle.netBattle.net is not installedYour earlier addons are backEverything is up to dateThe game is open. Quit it to install or undo.DetailsCloseRelease NotesShow in FolderAuthorReleasedFoldersSearchNo matching addonsLoadingDismiss, ",
 	[]uint16{
-		4, 4, 6, 5, 6, 16, 7, 12, 39, 16, 18, 14, 14, 17, 5, 9,
-		6, 4, 7, 7, 6, 19, 10, 13, 6, 14, 12, 19, 15, 6, 7, 22,
-		117, 11, 19, 9, 34, 36, 38, 50, 53, 34,
+		4, 4, 6, 5, 6, 16, 7, 12, 39, 16, 18, 14, 14, 17, 9, 6,
+		4, 7, 6, 19, 10, 13, 6, 14, 12, 19, 15, 6, 7, 22, 117, 11,
+		19, 9, 34, 36, 38, 50, 53, 34, 4, 15, 27, 28, 24, 45, 7, 5,
+		13, 14, 6, 8, 7, 6, 18, 7, 7, 2,
 	})
 
 // textsZhHans are the messages without arguments in zh-Hans.
-var textsZhHans = i18n.NewTexts("文件编辑窗口整合包管理已安装插件安装记录魔兽世界：无限没有找到《魔兽世界：无限》选择文件夹…更改游戏文件夹显示或隐藏边栏调整边栏宽度检查更新插件已装版本最新版本大小版本安装更新换成这套已是最新正在安装…取消由 Packsmith 安装其他插件还没有安装插件还没有安装记录已撤销撤销…撤销上次安装？插件会恢复到安装之前的样子。界面设置也可以一起恢复，但之后在游戏里改过的设置会丢失。只恢复插件插件和设置重试上次安装中断了，已恢复原样。请先退出游戏再试。这个文件夹里没有《魔兽世界：无限》。GitHub 限制了请求次数，请一小时后再试。整合包里有插件还没有支持无限的版本。下载的文件已损坏，请重试。",
+var textsZhHans = i18n.NewTexts("文件编辑窗口整合包管理已安装插件安装记录魔兽世界：无限没有找到《魔兽世界：无限》选择文件夹…更改游戏文件夹显示或隐藏边栏调整边栏宽度检查更新已装版本最新版本大小安装更新换成这套已是最新正在安装…取消由 Packsmith 安装其他插件还没有安装插件还没有安装记录已撤销撤销…撤销上次安装？插件会恢复到安装之前的样子。界面设置也可以一起恢复，但之后在游戏里改过的设置会丢失。只恢复插件插件和设置重试上次安装中断了，已恢复原样。请先退出游戏再试。这个文件夹里没有《魔兽世界：无限》。GitHub 限制了请求次数，请一小时后再试。整合包里有插件还没有支持无限的版本。下载的文件已损坏，请重试。显示打开战网没有找到战网客户端已恢复到安装之前全部都是最新版本游戏正在运行，退出后才能安装或撤销。查看详情关闭更新说明在文件夹中显示作者发布日期文件夹搜索没有匹配的插件正在加载关闭、",
 	[]uint16{
-		6, 6, 6, 9, 6, 15, 12, 21, 39, 18, 21, 21, 18, 12, 6, 12,
-		12, 6, 6, 6, 6, 12, 12, 15, 6, 20, 12, 21, 21, 9, 9, 21,
-		126, 15, 15, 6, 42, 27, 54, 55, 54, 39,
+		6, 6, 6, 9, 6, 15, 12, 21, 39, 18, 21, 21, 18, 12, 12, 12,
+		6, 6, 6, 12, 12, 15, 6, 20, 12, 21, 21, 9, 9, 21, 126, 15,
+		15, 6, 42, 27, 54, 55, 54, 39, 6, 12, 27, 24, 24, 54, 12, 6,
+		12, 21, 6, 12, 9, 6, 21, 12, 6, 3,
 	})
 
 // texts returns the messages without arguments in lang, nil for a
@@ -268,11 +312,16 @@ func textFor(cx *core.Scope, i int) string {
 func init() {
 	Catalog.Define(keyOfText[:],
 		i18n.MessageSpec{Key: "packInfo", Params: []i18n.Param{{Name: "count", Kind: i18n.ParamInt}, {Name: "size", Kind: i18n.ParamString}}},
-		i18n.MessageSpec{Key: "packCount", Params: []i18n.Param{{Name: "count", Kind: i18n.ParamInt}}},
 		i18n.MessageSpec{Key: "openPage", Params: []i18n.Param{{Name: "name", Kind: i18n.ParamString}}},
 		i18n.MessageSpec{Key: "downloading", Params: []i18n.Param{{Name: "percent", Kind: i18n.ParamString}}},
 		i18n.MessageSpec{Key: "installTime", Params: []i18n.Param{{Name: "at", Kind: i18n.ParamTime}}},
 		i18n.MessageSpec{Key: "errOther", Params: []i18n.Param{{Name: "detail", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "installedPack", Params: []i18n.Param{{Name: "name", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "checkedAt", Params: []i18n.Param{{Name: "at", Kind: i18n.ParamTime}}},
+		i18n.MessageSpec{Key: "updates", Params: []i18n.Param{{Name: "count", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "switchTitle", Params: []i18n.Param{{Name: "name", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "switchBody", Params: []i18n.Param{{Name: "removed", Kind: i18n.ParamString}, {Name: "added", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "day", Params: []i18n.Param{{Name: "at", Kind: i18n.ParamTime}}},
 	)
 }
 
@@ -309,9 +358,6 @@ func Supply(lang string, t Translation) {
 	if t.PackInfo != nil {
 		s.PackInfo = t.PackInfo
 	}
-	if t.PackCount != nil {
-		s.PackCount = t.PackCount
-	}
 	if t.OpenPage != nil {
 		s.OpenPage = t.OpenPage
 	}
@@ -323,6 +369,24 @@ func Supply(lang string, t Translation) {
 	}
 	if t.ErrOther != nil {
 		s.ErrOther = t.ErrOther
+	}
+	if t.InstalledPack != nil {
+		s.InstalledPack = t.InstalledPack
+	}
+	if t.CheckedAt != nil {
+		s.CheckedAt = t.CheckedAt
+	}
+	if t.Updates != nil {
+		s.Updates = t.Updates
+	}
+	if t.SwitchTitle != nil {
+		s.SwitchTitle = t.SwitchTitle
+	}
+	if t.SwitchBody != nil {
+		s.SwitchBody = t.SwitchBody
+	}
+	if t.Day != nil {
+		s.Day = t.Day
 	}
 	next[lang] = s
 	supplied.Store(&next)
@@ -498,71 +562,6 @@ func (msgs Messages) PackInfo(count int, size string) string {
 	}
 }
 
-// PackCount says "{count, plural, one {# addon} other {# addons}}"
-// in the language the app shows under cx.
-func PackCount(cx *core.Scope, count int) string { return For(cx).PackCount(count) }
-
-// PackCount is the package's PackCount in the language of msgs.
-func (msgs Messages) PackCount(count int) string {
-	if i18n.IsPseudo(msgs.lang) {
-		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.PackCount(count))
-	}
-	s := supplied.Load()
-	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if lang != "" {
-			if msgs.overlay != nil {
-				if t, ok := msgs.overlay.Format(lang, msgs.hc, "packCount", count); ok {
-					return t
-				}
-			}
-			if s != nil {
-				if f := (*s)[lang].PackCount; f != nil {
-					return f(count)
-				}
-			}
-		} else {
-			if msgs.overlay != nil {
-				if t, ok := msgs.overlay.Format(Source, msgs.hc, "packCount", count); ok {
-					return t
-				}
-			}
-			if s != nil {
-				if f := (*s)[Source].PackCount; f != nil {
-					return f(count)
-				}
-			}
-		}
-		switch lang {
-		case "", "en":
-			var b strings.Builder
-			switch i18n.Cardinal("en", float64(count)) {
-			case i18n.One:
-				b.WriteString(msgs.arg(i18n.FormatNumber("en", float64(count))))
-				b.WriteString(" addon")
-			default:
-				b.WriteString(msgs.arg(i18n.FormatNumber("en", float64(count))))
-				b.WriteString(" addons")
-			}
-			return b.String()
-		case "zh-Hans":
-			var b strings.Builder
-			switch i18n.Cardinal("zh-Hans", float64(count)) {
-			default:
-				b.WriteString(i18n.FormatNumber("zh-Hans", float64(count)))
-				b.WriteString(" 个插件")
-			}
-			return b.String()
-		}
-	}
-}
-
-// ColumnAddon says "Addon"
-// in the language the app shows under cx.
-func ColumnAddon(cx *core.Scope) string { return textFor(cx, textColumnAddon) }
-
-// ColumnAddon is the package's ColumnAddon in the language of msgs.
-func (msgs Messages) ColumnAddon() string { return msgs.text(textColumnAddon) }
-
 // ColumnInstalled says "Installed"
 // in the language the app shows under cx.
 func ColumnInstalled(cx *core.Scope) string { return textFor(cx, textColumnInstalled) }
@@ -583,13 +582,6 @@ func ColumnSize(cx *core.Scope) string { return textFor(cx, textColumnSize) }
 
 // ColumnSize is the package's ColumnSize in the language of msgs.
 func (msgs Messages) ColumnSize() string { return msgs.text(textColumnSize) }
-
-// ColumnVersion says "Version"
-// in the language the app shows under cx.
-func ColumnVersion(cx *core.Scope) string { return textFor(cx, textColumnVersion) }
-
-// ColumnVersion is the package's ColumnVersion in the language of msgs.
-func (msgs Messages) ColumnVersion() string { return msgs.text(textColumnVersion) }
 
 // OpenPage says "Open {name} on GitHub"
 // in the language the app shows under cx.
@@ -923,6 +915,407 @@ func (msgs Messages) ErrOther(detail string) string {
 		}
 	}
 }
+
+// View says "View"
+// in the language the app shows under cx.
+func View(cx *core.Scope) string { return textFor(cx, textView) }
+
+// View is the package's View in the language of msgs.
+func (msgs Messages) View() string { return msgs.text(textView) }
+
+// OpenBattleNet says "Open Battle.net"
+// in the language the app shows under cx.
+func OpenBattleNet(cx *core.Scope) string { return textFor(cx, textOpenBattleNet) }
+
+// OpenBattleNet is the package's OpenBattleNet in the language of msgs.
+func (msgs Messages) OpenBattleNet() string { return msgs.text(textOpenBattleNet) }
+
+// NoBattleNet says "Battle.net is not installed"
+// in the language the app shows under cx.
+func NoBattleNet(cx *core.Scope) string { return textFor(cx, textNoBattleNet) }
+
+// NoBattleNet is the package's NoBattleNet in the language of msgs.
+func (msgs Messages) NoBattleNet() string { return msgs.text(textNoBattleNet) }
+
+// InstalledPack says "“{name}” is installed"
+// in the language the app shows under cx.
+func InstalledPack(cx *core.Scope, name string) string { return For(cx).InstalledPack(name) }
+
+// InstalledPack is the package's InstalledPack in the language of msgs.
+func (msgs Messages) InstalledPack(name string) string {
+	if i18n.IsPseudo(msgs.lang) {
+		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.InstalledPack(name))
+	}
+	s := supplied.Load()
+	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "installedPack", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].InstalledPack; f != nil {
+					return f(name)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "installedPack", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].InstalledPack; f != nil {
+					return f(name)
+				}
+			}
+		}
+		switch lang {
+		case "", "en":
+			return "“" + msgs.arg(name) + "” is installed"
+		case "zh-Hans":
+			return "“" + name + "”已安装"
+		}
+	}
+}
+
+// UndoneToast says "Your earlier addons are back"
+// in the language the app shows under cx.
+func UndoneToast(cx *core.Scope) string { return textFor(cx, textUndoneToast) }
+
+// UndoneToast is the package's UndoneToast in the language of msgs.
+func (msgs Messages) UndoneToast() string { return msgs.text(textUndoneToast) }
+
+// CheckedAt says "Checked at {at, time, short}"
+// in the language the app shows under cx.
+func CheckedAt(cx *core.Scope, at time.Time) string { return For(cx).CheckedAt(at) }
+
+// CheckedAt is the package's CheckedAt in the language of msgs.
+func (msgs Messages) CheckedAt(at time.Time) string {
+	if i18n.IsPseudo(msgs.lang) {
+		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.CheckedAt(at))
+	}
+	s := supplied.Load()
+	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "checkedAt", at); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].CheckedAt; f != nil {
+					return f(msgs.hc, at)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "checkedAt", at); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].CheckedAt; f != nil {
+					return f(msgs.hc, at)
+				}
+			}
+		}
+		switch lang {
+		case "", "en":
+			return "Checked at " + msgs.arg(i18n.FormatDate(msgs.dated("en"), at, i18n.DateOptions{Time: i18n.ShortStyle}))
+		case "zh-Hans":
+			return i18n.FormatDate(msgs.dated("zh-Hans"), at, i18n.DateOptions{Time: i18n.ShortStyle}) + " 检查过"
+		}
+	}
+}
+
+// AllCurrent says "Everything is up to date"
+// in the language the app shows under cx.
+func AllCurrent(cx *core.Scope) string { return textFor(cx, textAllCurrent) }
+
+// AllCurrent is the package's AllCurrent in the language of msgs.
+func (msgs Messages) AllCurrent() string { return msgs.text(textAllCurrent) }
+
+// Updates says "{count, plural, one {# addon has an update} other {# addons have updates}}"
+// in the language the app shows under cx.
+func Updates(cx *core.Scope, count int) string { return For(cx).Updates(count) }
+
+// Updates is the package's Updates in the language of msgs.
+func (msgs Messages) Updates(count int) string {
+	if i18n.IsPseudo(msgs.lang) {
+		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.Updates(count))
+	}
+	s := supplied.Load()
+	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "updates", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].Updates; f != nil {
+					return f(count)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "updates", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].Updates; f != nil {
+					return f(count)
+				}
+			}
+		}
+		switch lang {
+		case "", "en":
+			var b strings.Builder
+			switch i18n.Cardinal("en", float64(count)) {
+			case i18n.One:
+				b.WriteString(msgs.arg(i18n.FormatNumber("en", float64(count))))
+				b.WriteString(" addon has an update")
+			default:
+				b.WriteString(msgs.arg(i18n.FormatNumber("en", float64(count))))
+				b.WriteString(" addons have updates")
+			}
+			return b.String()
+		case "zh-Hans":
+			var b strings.Builder
+			switch i18n.Cardinal("zh-Hans", float64(count)) {
+			default:
+				b.WriteString(i18n.FormatNumber("zh-Hans", float64(count)))
+				b.WriteString(" 个插件有更新")
+			}
+			return b.String()
+		}
+	}
+}
+
+// GameOpen says "The game is open. Quit it to install or undo."
+// in the language the app shows under cx.
+func GameOpen(cx *core.Scope) string { return textFor(cx, textGameOpen) }
+
+// GameOpen is the package's GameOpen in the language of msgs.
+func (msgs Messages) GameOpen() string { return msgs.text(textGameOpen) }
+
+// SwitchTitle says "Switch to “{name}”?"
+// in the language the app shows under cx.
+func SwitchTitle(cx *core.Scope, name string) string { return For(cx).SwitchTitle(name) }
+
+// SwitchTitle is the package's SwitchTitle in the language of msgs.
+func (msgs Messages) SwitchTitle(name string) string {
+	if i18n.IsPseudo(msgs.lang) {
+		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.SwitchTitle(name))
+	}
+	s := supplied.Load()
+	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "switchTitle", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].SwitchTitle; f != nil {
+					return f(name)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "switchTitle", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].SwitchTitle; f != nil {
+					return f(name)
+				}
+			}
+		}
+		switch lang {
+		case "", "en":
+			return "Switch to “" + msgs.arg(name) + "”?"
+		case "zh-Hans":
+			return "换成“" + name + "”？"
+		}
+	}
+}
+
+// SwitchBody says "Removes {removed} and installs {added}. You can undo this in History."
+// in the language the app shows under cx.
+func SwitchBody(cx *core.Scope, removed string, added string) string {
+	return For(cx).SwitchBody(removed, added)
+}
+
+// SwitchBody is the package's SwitchBody in the language of msgs.
+func (msgs Messages) SwitchBody(removed string, added string) string {
+	if i18n.IsPseudo(msgs.lang) {
+		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.SwitchBody(removed, added))
+	}
+	s := supplied.Load()
+	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "switchBody", removed, added); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].SwitchBody; f != nil {
+					return f(removed, added)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "switchBody", removed, added); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].SwitchBody; f != nil {
+					return f(removed, added)
+				}
+			}
+		}
+		switch lang {
+		case "", "en":
+			return "Removes " + msgs.arg(removed) + " and installs " + msgs.arg(added) + ". You can undo this in History."
+		case "zh-Hans":
+			return "会移除 " + removed + "，安装 " + added + "。之后可以在“安装记录”里撤销。"
+		}
+	}
+}
+
+// Details says "Details"
+// in the language the app shows under cx.
+func Details(cx *core.Scope) string { return textFor(cx, textDetails) }
+
+// Details is the package's Details in the language of msgs.
+func (msgs Messages) Details() string { return msgs.text(textDetails) }
+
+// Close says "Close"
+// in the language the app shows under cx.
+func Close(cx *core.Scope) string { return textFor(cx, textClose) }
+
+// Close is the package's Close in the language of msgs.
+func (msgs Messages) Close() string { return msgs.text(textClose) }
+
+// ReleaseNotes says "Release Notes"
+// in the language the app shows under cx.
+func ReleaseNotes(cx *core.Scope) string { return textFor(cx, textReleaseNotes) }
+
+// ReleaseNotes is the package's ReleaseNotes in the language of msgs.
+func (msgs Messages) ReleaseNotes() string { return msgs.text(textReleaseNotes) }
+
+// ShowFolder says "Show in Folder"
+// in the language the app shows under cx.
+func ShowFolder(cx *core.Scope) string { return textFor(cx, textShowFolder) }
+
+// ShowFolder is the package's ShowFolder in the language of msgs.
+func (msgs Messages) ShowFolder() string { return msgs.text(textShowFolder) }
+
+// Author says "Author"
+// in the language the app shows under cx.
+func Author(cx *core.Scope) string { return textFor(cx, textAuthor) }
+
+// Author is the package's Author in the language of msgs.
+func (msgs Messages) Author() string { return msgs.text(textAuthor) }
+
+// Released says "Released"
+// in the language the app shows under cx.
+func Released(cx *core.Scope) string { return textFor(cx, textReleased) }
+
+// Released is the package's Released in the language of msgs.
+func (msgs Messages) Released() string { return msgs.text(textReleased) }
+
+// Day says "{at, date, medium}"
+// in the language the app shows under cx.
+func Day(cx *core.Scope, at time.Time) string { return For(cx).Day(at) }
+
+// Day is the package's Day in the language of msgs.
+func (msgs Messages) Day(at time.Time) string {
+	if i18n.IsPseudo(msgs.lang) {
+		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.Day(at))
+	}
+	s := supplied.Load()
+	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "day", at); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].Day; f != nil {
+					return f(msgs.hc, at)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "day", at); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].Day; f != nil {
+					return f(msgs.hc, at)
+				}
+			}
+		}
+		switch lang {
+		case "", "en":
+			return msgs.arg(i18n.FormatDate(msgs.dated("en"), at, i18n.DateOptions{Date: i18n.MediumStyle}))
+		case "zh-Hans":
+			return i18n.FormatDate(msgs.dated("zh-Hans"), at, i18n.DateOptions{Date: i18n.MediumStyle})
+		}
+	}
+}
+
+// Folders says "Folders"
+// in the language the app shows under cx.
+func Folders(cx *core.Scope) string { return textFor(cx, textFolders) }
+
+// Folders is the package's Folders in the language of msgs.
+func (msgs Messages) Folders() string { return msgs.text(textFolders) }
+
+// Search says "Search"
+// in the language the app shows under cx.
+func Search(cx *core.Scope) string { return textFor(cx, textSearch) }
+
+// Search is the package's Search in the language of msgs.
+func (msgs Messages) Search() string { return msgs.text(textSearch) }
+
+// NoMatches says "No matching addons"
+// in the language the app shows under cx.
+func NoMatches(cx *core.Scope) string { return textFor(cx, textNoMatches) }
+
+// NoMatches is the package's NoMatches in the language of msgs.
+func (msgs Messages) NoMatches() string { return msgs.text(textNoMatches) }
+
+// Loading says "Loading"
+// in the language the app shows under cx.
+func Loading(cx *core.Scope) string { return textFor(cx, textLoading) }
+
+// Loading is the package's Loading in the language of msgs.
+func (msgs Messages) Loading() string { return msgs.text(textLoading) }
+
+// Dismiss says "Dismiss"
+// in the language the app shows under cx.
+func Dismiss(cx *core.Scope) string { return textFor(cx, textDismiss) }
+
+// Dismiss is the package's Dismiss in the language of msgs.
+func (msgs Messages) Dismiss() string { return msgs.text(textDismiss) }
+
+// ListSeparator says ", "
+// in the language the app shows under cx.
+func ListSeparator(cx *core.Scope) string { return textFor(cx, textListSeparator) }
+
+// ListSeparator is the package's ListSeparator in the language of msgs.
+func (msgs Messages) ListSeparator() string { return msgs.text(textListSeparator) }
 
 // dated is lang with the hour cycle the user set, which times take.
 func (msgs Messages) dated(lang string) string {

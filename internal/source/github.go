@@ -32,10 +32,12 @@ var (
 
 // Release is one downloadable addon archive.
 type Release struct {
-	Version string
-	URL     string
-	Size    int64
-	SHA256  string
+	Version   string
+	URL       string
+	Size      int64
+	SHA256    string
+	Published time.Time
+	Page      string // Where the author describes the release.
 }
 
 // GitHub reads releases. The zero value talks to api.github.com.
@@ -52,10 +54,12 @@ type asset struct {
 }
 
 type release struct {
-	Tag        string  `json:"tag_name"`
-	Draft      bool    `json:"draft"`
-	Prerelease bool    `json:"prerelease"`
-	Assets     []asset `json:"assets"`
+	Tag        string    `json:"tag_name"`
+	Draft      bool      `json:"draft"`
+	Prerelease bool      `json:"prerelease"`
+	Published  time.Time `json:"published_at"`
+	Page       string    `json:"html_url"`
+	Assets     []asset   `json:"assets"`
 }
 
 // metadata is the release.json the community packagers publish beside the archives.
@@ -140,7 +144,7 @@ func (g GitHub) Latest(ctx context.Context, repo string) (Release, error) {
 				if !ok || !hashed {
 					return Release{}, fmt.Errorf("%s %s lists %s without a checksummed file", repo, r.Tag, entry.Filename)
 				}
-				return Release{Version: r.Tag, URL: a.URL, Size: a.Size, SHA256: sum}, nil
+				return Release{Version: r.Tag, URL: a.URL, Size: a.Size, SHA256: sum, Published: r.Published, Page: r.Page}, nil
 			}
 		}
 	}

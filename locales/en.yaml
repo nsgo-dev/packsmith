@@ -13,12 +13,9 @@ toggleSidebar: Toggle Sidebar
 resizeSidebar: Resize Sidebar
 checkUpdates: Check for Updates
 packInfo: "{count, plural, one {# addon} other {# addons}} · {size}"
-packCount: "{count, plural, one {# addon} other {# addons}}"
-columnAddon: Addon
 columnInstalled: Installed
 columnLatest: Latest
 columnSize: Size
-columnVersion: Version
 openPage: Open {name} on GitHub
 install: Install
 update: Update
@@ -46,3 +43,27 @@ errRateLimited: GitHub is limiting requests. Try again in an hour.
 errNoRelease: An addon in this pack has no release for WoW Forever.
 errChecksum: A download was damaged. Try again.
 errOther: "Something went wrong: {detail}"
+view: View
+openBattleNet: Open Battle.net
+noBattleNet: Battle.net is not installed
+installedPack: “{name}” is installed
+undoneToast: Your earlier addons are back
+checkedAt: "Checked at {at, time, short}"
+allCurrent: Everything is up to date
+updates: "{count, plural, one {# addon has an update} other {# addons have updates}}"
+gameOpen: The game is open. Quit it to install or undo.
+switchTitle: Switch to “{name}”?
+switchBody: "Removes {removed} and installs {added}. You can undo this in History."
+details: Details
+close: Close
+releaseNotes: Release Notes
+showFolder: Show in Folder
+author: Author
+released: Released
+day: "{at, date, medium}"
+folders: Folders
+search: Search
+noMatches: No matching addons
+loading: Loading
+dismiss: Dismiss
+listSeparator: ", "

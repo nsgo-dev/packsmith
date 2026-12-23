@@ -49,6 +49,12 @@ func Discover() (*Client, error) {
 	return nil, ErrNotForever
 }
 
+// Running reports whether the game is open, which keeps its files from changing.
+func (c *Client) Running() (bool, error) { return c.running(c.Dir) }
+
+// AddonDir is where the game keeps the addon folder name.
+func (c *Client) AddonDir(name string) string { return filepath.Join(c.addons(), name) }
+
 func (c *Client) addons() string   { return filepath.Join(c.Dir, "Interface", "AddOns") }
 func (c *Client) settings() string { return filepath.Join(c.Dir, "WTF") }
 

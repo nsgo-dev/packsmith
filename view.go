@@ -1,7 +1,9 @@
 package main
 
 import (
+	"errors"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/nsgo-dev/nsgo/base"
@@ -10,6 +12,7 @@ import (
 	"github.com/nsgo-dev/nsgo/ui"
 
 	"github.com/houko/packsmith/internal/catalog"
+	"github.com/houko/packsmith/internal/client"
 	"github.com/houko/packsmith/locales"
 )
 
@@ -21,17 +24,44 @@ func language(cx *core.Scope) string {
 	return "en"
 }
 
-// view is the main window: the packs and the management pages in the sidebar, the selected one beside it.
+// view is the main window: the packs and the management pages in the sidebar, the selected one beside it, and an addon's details at the end.
 func (m *model) view(cx *core.Scope) core.Node {
-	open := core.NewSignal(cx, true)
-	return ui.SidebarShell{TestID: "shell", Variant: ui.SidebarShellInset, DefaultWidth: 220, MinWidth: 190, MaxWidth: 320,
-		Open: open.Get, OnOpenChange: open.Set, ToggleLabel: locales.ToggleSidebar(cx), ResizeLabel: locales.ResizeSidebar(cx),
-		Sidebar:       []core.Node{m.sidebar(cx)},
-		SidebarFooter: []core.Node{m.gameRow(cx)},
-		Actions: []core.Node{ui.IconButton{TestID: "check", Icon: lucide.RefreshCw, Label: locales.CheckUpdates(cx), Size: 32, IconSize: 16,
-			Disabled: m.busy, OnPress: m.check}},
-		Content: []core.Node{core.Show{When: func() bool { return m.game.Get() != nil }, Then: m.content, Else: m.missing}},
-	}
+	colors := ui.ColorsOf(cx)
+	m.toaster = ui.NewToaster(cx)
+	// The game opens and quits while another app is in front.
+	core.Watch(cx, func() bool { return cx.Env().Lifecycle() == core.LifecycleActive }, func(active bool) {
+		if active {
+			m.look()
+		}
+	})
+	return core.View{Style: ui.FillRest, Children: []core.Node{
+		ui.SidebarShell{TestID: "shell", Variant: ui.SidebarShellInset, DefaultWidth: 220, MinWidth: 190, MaxWidth: 320,
+			Open: m.sidebarOpen.Get, OnOpenChange: m.setSidebar, Width: m.sidebarWidth.Get, OnWidthChange: m.setSidebarWidth,
+			ToggleLabel: locales.ToggleSidebar(cx), ResizeLabel: locales.ResizeSidebar(cx),
+			Sidebar:       []core.Node{m.sidebar(cx)},
+			SidebarFooter: []core.Node{m.gameRow(cx)},
+			Actions: []core.Node{
+				core.Text{TestID: "checked", ContentFunc: func() string {
+					if at := m.checked.Get(); !at.IsZero() {
+						return locales.CheckedAt(cx, at.Local())
+					}
+					return ""
+				}, Style: ui.TypeCaption, StyleFunc: ui.Colored(colors.Faint)},
+				core.Show{When: m.checking.Get, Then: func(*core.Scope) core.Node {
+					return core.View{Style: core.Style{Width: core.Pt(32), Height: core.Pt(32), AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter}, Children: []core.Node{ui.Spinner{Size: 16, Label: locales.Loading(cx)}}}
+				}, Else: func(cx *core.Scope) core.Node {
+					return ui.IconButton{TestID: "check", Icon: lucide.RefreshCw, Label: locales.CheckUpdates(cx), Size: 32, IconSize: 16, Disabled: m.busy, OnPress: m.checkNow}
+				}},
+			},
+			Content:           []core.Node{core.Show{When: func() bool { return m.game.Get() != nil }, Then: m.content, Else: m.missing}},
+			Right:             []core.Node{core.Dynamic(m.details)},
+			RightHeader:       []core.Node{core.View{Style: core.Style{FlexGrow: 1}}, ui.IconButton{TestID: "close-details", Icon: lucide.X, Label: locales.Close(cx), Size: 32, IconSize: 16, OnPress: func() { m.addon.Set("") }}},
+			RightOpen:         func() bool { return m.addon.Get() != "" },
+			RightDefaultWidth: 264, RightMinWidth: 240, RightMaxWidth: 360, RightResizeLabel: locales.Details(cx),
+		},
+		m.switchDialog(cx),
+		ui.Toasts{Toaster: m.toaster, Placement: ui.ToastBottomEnd, CloseLabel: locales.Dismiss(cx), Polite: true},
+	}}
 }
 
 func (m *model) busy() bool { return m.job.Get().active }
@@ -51,7 +81,7 @@ func (m *model) sidebar(cx *core.Scope) core.Node {
 				}},
 			}})
 	}
-	return ui.Sidebar{TestID: "sidebar", Selected: m.page.Get, OnSelect: m.page.Set, Sections: []ui.SidebarSection{packs, {Title: locales.Manage(cx), Items: []ui.SidebarItem{
+	return ui.Sidebar{TestID: "sidebar", Selected: m.page.Get, OnSelect: m.show, Sections: []ui.SidebarSection{packs, {Title: locales.Manage(cx), Items: []ui.SidebarItem{
 		{ID: pageInstalled, TestID: "nav-installed", Icon: lucide.Puzzle, TextFunc: func() string { return locales.InstalledAddons(cx) },
 			Trailing: core.Text{ContentFunc: func() string {
 				if n := len(m.state.Get().Addons) + len(m.others.Get()); n > 0 {
@@ -86,21 +116,19 @@ func (m *model) missing(cx *core.Scope) core.Node {
 
 func (m *model) content(cx *core.Scope) core.Node {
 	return core.Dynamic(func(cx *core.Scope) core.Node {
-		var page []core.Node
+		page := []core.Node{m.notice(cx)}
 		switch id := m.page.Get(); id {
 		case pageInstalled:
-			page = m.installedPage(cx)
+			page = append(page, m.installedPage(cx)...)
 		case pageHistory:
-			page = m.historyPage(cx)
+			page = append(page, m.historyPage(cx)...)
 		default:
-			for _, p := range m.catalog.Packs {
-				if p.ID == id {
-					page = m.packPage(cx, p)
-				}
+			if p, ok := m.pack(id); ok {
+				page = append(page, m.packPage(cx, p)...)
 			}
 		}
 		return core.Scroll{Style: ui.FillRest, Children: []core.Node{
-			core.View{Style: core.Style{Padding: core.Edges{Top: 4, Left: 28, Right: 28, Bottom: 28}, Gap: 20}, Children: append(page[:1:1], append([]core.Node{m.notice(cx)}, page[1:]...)...)},
+			core.View{Style: core.Style{Padding: core.Edges{Top: 4, Left: 28, Right: 28, Bottom: 28}, Gap: 20}, Children: page},
 		}}
 	})
 }
@@ -135,39 +163,25 @@ func tile(cx *core.Scope, a catalog.Addon, size core.Points) core.Node {
 	return core.View{Style: box, StyleFunc: func() core.Style { return core.Style{Background: colors.Inset()} }, Children: children}
 }
 
-// table is rows on a bordered card, under column titles when head is given.
-func table(cx *core.Scope, head core.Node, rows ...core.Node) core.Node {
+// table is rows on a bordered card.
+func table(cx *core.Scope, rows ...core.Node) core.Node {
 	colors := ui.ColorsOf(cx)
 	var children []core.Node
-	if head != nil {
-		children = append(children, head)
-	}
-	for _, r := range rows {
-		if len(children) > 0 {
-			children = append(children, core.View{Style: core.Style{Height: core.Pt(1)}, StyleFunc: func() core.Style { return core.Style{Background: colors.Line()} }})
+	for i, r := range rows {
+		if i > 0 {
+			children = append(children, core.View{Style: core.Style{Height: core.Pt(1), Margin: core.Edges{Left: 14 + iconColumn + 12}}, StyleFunc: func() core.Style { return core.Style{Background: colors.Line()} }})
 		}
 		children = append(children, r)
 	}
-	return core.View{Style: core.Style{CornerRadius: 10, BorderCurve: core.BorderCurveContinuous, BorderWidth: 1, Overflow: core.Hidden},
-		StyleFunc: func() core.Style { return core.Style{BorderColor: colors.Line()} }, Children: children}
+	return core.View{Style: core.Style{CornerRadius: 12, BorderCurve: core.BorderCurveContinuous, BorderWidth: 1, Overflow: core.Hidden},
+		StyleFunc: func() core.Style { return core.Style{BorderColor: colors.Line(), Background: colors.Surface()} }, Children: children}
 }
 
-func row(cells ...core.Node) core.Node {
-	return hstack(core.Style{Padding: core.Symmetric(10, 14), Gap: 12, MinHeight: core.Pt(44)}, cells...)
-}
+func row(cells ...core.Node) core.Node { return hstack(rowStyle, cells...) }
 
-// headRow titles the columns of a table's rows.
-func headRow(cx *core.Scope, cells ...core.Node) core.Node {
-	return core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Padding: core.Symmetric(6, 14), Gap: 12}, Children: cells}
-}
+var rowStyle = core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Padding: core.Symmetric(10, 14), Gap: 12, MinHeight: core.Pt(56)}
 
-// firstHead titles the column of name, over its icon too.
-func firstHead(cx *core.Scope) core.Node {
-	colors := ui.ColorsOf(cx)
-	return core.Text{ContentFunc: func() string { return locales.ColumnAddon(cx) }, Style: ui.TypeCaption.Merge(core.Style{FlexGrow: 1, FlexBasis: core.Pt(0)}), StyleFunc: ui.Colored(colors.Muted)}
-}
-
-// name is a table's first column, which takes the room the others leave.
+// name is a row's title over its subtitle, taking the room the rest leaves.
 func name(cx *core.Scope, title string, subtitle func() string) core.Node {
 	colors := ui.ColorsOf(cx)
 	children := []core.Node{core.Text{Content: title, MaxLines: 1, Style: ui.TypeLabel}}
@@ -177,10 +191,9 @@ func name(cx *core.Scope, title string, subtitle func() string) core.Node {
 	return vstack(core.Style{FlexGrow: 1, FlexBasis: core.Pt(0), Gap: 1}, children...)
 }
 
-// cell is a table's narrow column of muted text.
-func cell(cx *core.Scope, width core.Points, text func() string) core.Node {
-	colors := ui.ColorsOf(cx)
-	return core.Text{ContentFunc: text, MaxLines: 1, Style: ui.TypeCaption.Merge(core.Style{Width: core.Pt(width), FontVariant: core.FontTabularNums}), StyleFunc: ui.Colored(colors.Muted)}
+// figures is small text whose digits line up from row to row.
+func figures(text func() string, color func() core.Color) core.Node {
+	return core.Text{ContentFunc: text, MaxLines: 1, Style: ui.TypeCaption.Merge(core.Style{FontVariant: core.FontTabularNums}), StyleFunc: ui.Colored(color)}
 }
 
 func sectionTitle(text string) core.Node {
@@ -188,33 +201,82 @@ func sectionTitle(text string) core.Node {
 }
 
 // empty says a page has nothing to show.
-func empty(cx *core.Scope, text func() string) core.Node {
+func empty(cx *core.Scope, icon func() *core.SVG, text func() string) core.Node {
 	colors := ui.ColorsOf(cx)
-	return core.View{Style: core.Style{AlignItems: core.AlignCenter, Padding: core.Symmetric(72, 0)}, Children: []core.Node{
+	return core.View{Style: core.Style{AlignItems: core.AlignCenter, Padding: core.Symmetric(88, 0), Gap: 12}, Children: []core.Node{
+		core.Icon{SVG: icon(), Style: core.Style{Width: core.Pt(32), Height: core.Pt(32)}, StyleFunc: ui.Colored(colors.Faint)},
 		core.Text{TestID: "empty", ContentFunc: text, Style: ui.TypeBody, StyleFunc: ui.Colored(colors.Muted)}}}
 }
 
-// notice shows what went wrong, with another try when the releases could not be read.
+// notice shows what the user should know before anything else on the page.
 func (m *model) notice(cx *core.Scope) core.Node {
 	colors := ui.ColorsOf(cx)
 	return core.Group{
-		core.Show{When: m.recovered.Get, Then: func(cx *core.Scope) core.Node {
-			return core.Text{TestID: "recovered", ContentFunc: func() string { return locales.Recovered(cx) }, Style: ui.TypeBody, StyleFunc: ui.Colored(colors.Muted)}
+		core.Show{When: m.running.Get, Then: func(cx *core.Scope) core.Node {
+			return banner("running", lucide.Gamepad2, colors.Warn, func() string { return locales.GameOpen(cx) })
 		}},
-		m.failure(cx, "error", m.err, nil),
-		m.failure(cx, "check-error", m.checkErr, m.check),
+		core.Show{When: m.recovered.Get, Then: func(cx *core.Scope) core.Node {
+			return banner("recovered", lucide.Info, colors.Accent, func() string { return locales.Recovered(cx) })
+		}},
+		// The running game has a notice of its own.
+		core.Show{When: func() bool { err := m.err.Get(); return err != nil && !errors.Is(err, client.ErrGameRunning) }, Then: func(cx *core.Scope) core.Node {
+			return banner("error", lucide.TriangleAlert, colors.Danger, func() string { return message(cx, m.err.Get()) },
+				ui.IconButton{Icon: lucide.X, Label: locales.Dismiss(cx), Size: 28, IconSize: 14, OnPress: func() { m.err.Set(nil) }})
+		}},
+		core.Show{When: func() bool { return m.checkErr.Get() != nil }, Then: func(cx *core.Scope) core.Node {
+			return banner("check-error", lucide.TriangleAlert, colors.Danger, func() string { return message(cx, m.checkErr.Get()) },
+				ui.Button{TestID: "retry", TextFunc: func() string { return locales.Retry(cx) }, Variant: ui.ButtonSecondary, Size: ui.SizeSmall, OnPress: func() { m.check(nil) }})
+		}},
 	}
 }
 
-func (m *model) failure(cx *core.Scope, id string, failed *core.Signal[error], retry func()) core.Node {
-	colors := ui.ColorsOf(cx)
-	return core.Show{When: func() bool { return failed.Get() != nil }, Then: func(cx *core.Scope) core.Node {
-		children := []core.Node{core.Text{TestID: id, ContentFunc: func() string { return message(cx, failed.Get()) },
-			Style: ui.TypeBody.Merge(core.Style{FlexShrink: core.Shrink(1)}), StyleFunc: ui.Colored(colors.Danger)}}
-		if retry != nil {
-			children = append(children, ui.Button{TestID: "retry", TextFunc: func() string { return locales.Retry(cx) }, Variant: ui.ButtonSecondary, OnPress: retry})
+func banner(id string, icon func() *core.SVG, color func() core.Color, text func() string, actions ...core.Node) core.Node {
+	children := append([]core.Node{
+		core.Icon{SVG: icon(), Style: core.Style{Width: core.Pt(16), Height: core.Pt(16)}, StyleFunc: ui.Colored(color)},
+		core.Text{TestID: id, ContentFunc: text, Style: ui.TypeBody.Merge(core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1)})},
+	}, actions...)
+	return core.View{Role: core.RoleAlert, Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 10, Padding: core.Symmetric(8, 14), MinHeight: core.Pt(44), CornerRadius: 10, BorderCurve: core.BorderCurveContinuous},
+		StyleFunc: func() core.Style { return core.Style{Background: color().Faded(0.12)} }, Children: children}
+}
+
+// switchDialog says which addons go and come before switching packs.
+func (m *model) switchDialog(cx *core.Scope) core.Node {
+	next := func() (catalog.Pack, bool) { return m.pack(m.switching.Get()) }
+	// The words stay while the dialog fades out, when no pack is being switched to anymore.
+	title, body := core.NewSignal(cx, ""), core.NewSignal(cx, "")
+	cx.Effect(func() {
+		p, ok := next()
+		if !ok {
+			return
 		}
-		return hstack(core.Style{Gap: 12}, children...)
+		var removed, added []string
+		state := m.state.Get()
+		for _, a := range m.catalog.Addons {
+			_, had := state.Addons[a.ID]
+			switch has := slices.Contains(p.Addons, a.ID); {
+			case had && !has:
+				removed = append(removed, a.Name)
+			case has && !had:
+				added = append(added, a.Name)
+			}
+		}
+		list := func(names []string) string {
+			return strings.Join(names, locales.ListSeparator(cx))
+		}
+		title.Set(locales.SwitchTitle(cx, p.Name.In(language(cx))))
+		body.Set(locales.SwitchBody(cx, list(removed), list(added)))
+	})
+	return ui.AlertDialog{Open: func() bool { _, ok := next(); return ok }, OnOpenChange: func(open bool, _ base.Reason) {
+		if !open {
+			m.switching.Set("")
+		}
+	}, TitleFunc: title.Get, DescriptionFunc: body.Get, Actions: []ui.AlertAction{
+		{TextFunc: func() string { return locales.Cancel(cx) }, Variant: ui.ButtonSecondary, Role: core.AlertCancel},
+		{TestID: "switch", TextFunc: func() string { return locales.SwitchPack(cx) }, Default: true, OnPress: func() {
+			if p, ok := m.pack(m.switching.GetUntracked()); ok {
+				m.install(p)
+			}
+		}},
 	}}
 }
 

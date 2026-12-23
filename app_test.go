@@ -5,9 +5,12 @@ import (
 	"context"
 	"errors"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -36,7 +39,8 @@ func (s *fakeSource) Latest(_ context.Context, repo string) (source.Release, err
 	if s.fail.Load() {
 		return source.Release{}, source.ErrRateLimited
 	}
-	return source.Release{Version: s.version.Load().(string), URL: repo, Size: int64(len(repo)) * 1_400_000}, nil
+	return source.Release{Version: s.version.Load().(string), URL: repo, Size: int64(len(repo)) * 1_400_000,
+		Published: time.Date(2026, 12, 21, 9, 0, 0, 0, time.UTC), Page: "https://github.com/" + repo + "/releases"}, nil
 }
 
 func (s *fakeSource) Download(ctx context.Context, r source.Release, dir string, progress func(int64)) (string, error) {
@@ -80,15 +84,15 @@ func newSource(version string) *fakeSource {
 	return s
 }
 
-func start(t *testing.T, src *fakeSource, game, locale string) *nsgotest.App {
+func start(t *testing.T, src *fakeSource, game, locale string, opts ...nsgotest.Option) *nsgotest.App {
 	t.Helper()
 	cat, err := catalog.Builtin()
 	if err != nil {
 		t.Fatal(err)
 	}
 	d := deps{catalog: cat, source: src, cache: t.TempDir(), discover: func() (*client.Client, error) { return client.Open(game) }}
-	return nsgotest.StartApp(t, App(d), nsgotest.Size(940, 600),
-		nsgotest.Environment(core.Environment{OS: core.OSMacOS, Idiom: core.IdiomDesktop, Locale: locale}))
+	return nsgotest.StartApp(t, App(d), append([]nsgotest.Option{nsgotest.Size(940, 600),
+		nsgotest.Environment(core.Environment{OS: core.OSMacOS, Idiom: core.IdiomDesktop, Locale: locale})}, opts...)...)
 }
 
 func installed(t *testing.T, game string) string {
@@ -119,7 +123,7 @@ func TestInstallSwitchUndo(t *testing.T) {
 	waitText(t, app, "install-light", "安装")
 	app.Screenshot("start")
 	app.Press("id:install-light")
-	waitText(t, app, "install-light", "已是最新")
+	app.WaitFor("id:current-light", wait)
 	if got := installed(t, game); got != "Bartender4 Plater-Nameplates Questie TomTom" {
 		t.Fatalf("installed %q", got)
 	}
@@ -130,10 +134,17 @@ func TestInstallSwitchUndo(t *testing.T) {
 	app.Press("id:nav-full")
 	waitText(t, app, "install-full", "换成这套")
 	app.Press("id:install-full")
-	waitText(t, app, "install-full", "已是最新")
+	app.WaitFor("text:会移除 Bartender4、Plater，安装 EllesmereUI、BigWigs。之后可以在“安装记录”里撤销。", wait)
+	app.Advance(time.Second)
+	app.Screenshot("switch")
+	app.Press("id:switch")
+	app.WaitFor("id:current-full", wait)
 	if got := installed(t, game); got != "BigWigs EllesmereUI Questie TomTom" {
 		t.Fatalf("switched to %q", got)
 	}
+	app.Press("id:addon-ellesmereui")
+	app.WaitFor("id:details", wait)
+	app.Advance(time.Second)
 	app.Screenshot("current")
 
 	app.Press("id:nav-history")
@@ -149,7 +160,7 @@ func TestInstallSwitchUndo(t *testing.T) {
 		t.Fatalf("undone to %q", got)
 	}
 	app.Press("id:nav-light")
-	waitText(t, app, "install-light", "已是最新")
+	app.WaitFor("id:current-light", wait)
 }
 
 func TestUpdate(t *testing.T) {
@@ -159,14 +170,14 @@ func TestUpdate(t *testing.T) {
 	app.Press("id:nav-full")
 	waitText(t, app, "install-full", "Install")
 	app.Press("id:install-full")
-	waitText(t, app, "install-full", "Up to Date")
+	app.WaitFor("id:current-full", wait)
 
 	// The next launch opens on the pack in use.
 	app = start(t, newSource("v2"), game, "en-US")
 	waitText(t, app, "install-full", "Update")
 	app.Screenshot("update")
 	app.Press("id:install-full")
-	waitText(t, app, "install-full", "Up to Date")
+	app.WaitFor("id:current-full", wait)
 }
 
 func TestCancelDownload(t *testing.T) {
@@ -224,6 +235,83 @@ func TestChooseFolder(t *testing.T) {
 	if texts := app.Texts(); !slices.Contains(texts, game) {
 		t.Fatalf("shows %q, want the folder %s", texts, game)
 	}
+}
+
+func TestSearch(t *testing.T) {
+	game := newGame(t)
+	app := start(t, newSource("v1"), game, "en-US")
+	waitText(t, app, "install-light", "Install")
+	app.Press("id:install-light")
+	app.WaitFor("id:current-light", wait)
+	app.Press("id:nav-installed")
+	app.WaitFor("id:addon-plater", wait)
+	app.Type("id:search", "action")
+	app.WaitForGone("id:addon-plater", wait)
+	if !app.Exists("id:addon-bartender4") {
+		t.Fatal("the search by what an addon does misses it")
+	}
+	app.Type("id:search", "zzz")
+	app.WaitFor("text:No matching addons", wait)
+}
+
+// TestRelaunchKeepsReleases launches again with what the first launch saved, while GitHub refuses.
+func TestRelaunchKeepsReleases(t *testing.T) {
+	game, src := newGame(t), newSource("v1")
+	app := start(t, src, game, "en-US")
+	waitText(t, app, "install-light", "Install")
+	saved, ok := app.Storage().GetItem("releases")
+	if !ok {
+		t.Fatal("nothing was saved")
+	}
+	src.fail.Store(true)
+	app = start(t, src, game, "en-US", nsgotest.Storage(map[string]string{"releases": saved}))
+	app.Advance(time.Second)
+	if app.Exists("id:check-error") {
+		t.Fatal("the launch asked GitHub again")
+	}
+	app.Press("id:check")
+	app.WaitFor("id:check-error", wait)
+}
+
+// TestGameOpen has a process that looks like the running game, then quits it.
+func TestGameOpen(t *testing.T) {
+	if runtime.GOOS != "darwin" {
+		t.Skip("stands in for the game by its name in macOS's process list")
+	}
+	game := newGame(t)
+	c, err := client.Open(game)
+	if err != nil {
+		t.Fatal(err)
+	}
+	wow := &exec.Cmd{Path: "/bin/sleep", Args: []string{filepath.Join(c.Dir, "World of Warcraft"), "60"}}
+	if err := wow.Start(); err != nil {
+		t.Fatal(err)
+	}
+	quit := sync.OnceFunc(func() { _ = wow.Process.Kill(); _ = wow.Wait() })
+	t.Cleanup(quit)
+
+	app := start(t, newSource("v1"), game, "zh-Hans")
+	app.WaitFor("id:running", wait)
+	waitText(t, app, "install-light", "安装")
+	app.Advance(time.Second)
+	app.Screenshot("running")
+	if app.Enabled("id:install-light") {
+		t.Fatal("offers to install while the game is open")
+	}
+
+	quit()
+	app.WaitForGone("id:running", wait)
+	app.Press("id:install-light")
+	app.WaitFor("id:current-light", wait)
+}
+
+func TestDark(t *testing.T) {
+	app := start(t, newSource("v1"), newGame(t), "zh-Hans", nsgotest.Environment(core.Environment{OS: core.OSMacOS, Idiom: core.IdiomDesktop, Locale: "zh-Hans", Dark: true}))
+	waitText(t, app, "install-light", "安装")
+	app.Press("id:addon-questie")
+	app.WaitFor("id:details", wait)
+	app.Advance(time.Second)
+	app.Screenshot("dark")
 }
 
 func TestShortVersion(t *testing.T) {

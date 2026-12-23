@@ -13,12 +13,9 @@ toggleSidebar: 显示或隐藏边栏
 resizeSidebar: 调整边栏宽度
 checkUpdates: 检查更新
 packInfo: "{count, plural, other {# 个插件}} · {size}"
-packCount: "{count, plural, other {# 个插件}}"
-columnAddon: 插件
 columnInstalled: 已装版本
 columnLatest: 最新版本
 columnSize: 大小
-columnVersion: 版本
 openPage: 在 GitHub 上打开 {name}
 install: 安装
 update: 更新
@@ -46,3 +43,27 @@ errRateLimited: GitHub 限制了请求次数，请一小时后再试。
 errNoRelease: 整合包里有插件还没有支持无限的版本。
 errChecksum: 下载的文件已损坏，请重试。
 errOther: 出错了：{detail}
+view: 显示
+openBattleNet: 打开战网
+noBattleNet: 没有找到战网客户端
+installedPack: “{name}”已安装
+undoneToast: 已恢复到安装之前
+checkedAt: "{at, time, short} 检查过"
+allCurrent: 全部都是最新版本
+updates: "{count, plural, other {# 个插件有更新}}"
+gameOpen: 游戏正在运行，退出后才能安装或撤销。
+switchTitle: 换成“{name}”？
+switchBody: 会移除 {removed}，安装 {added}。之后可以在“安装记录”里撤销。
+details: 查看详情
+close: 关闭
+releaseNotes: 更新说明
+showFolder: 在文件夹中显示
+author: 作者
+released: 发布日期
+day: "{at, date, medium}"
+folders: 文件夹
+search: 搜索
+noMatches: 没有匹配的插件
+loading: 正在加载
+dismiss: 关闭
+listSeparator: 、
