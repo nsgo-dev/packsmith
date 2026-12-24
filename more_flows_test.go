@@ -182,13 +182,13 @@ func TestPickFiles(t *testing.T) {
 	src.loose = "someone/Quiet"
 	app := start(t, src, game, "zh-Hans")
 	app.PickFiles = func(nsgotest.FilePick) []core.File { return []core.File{{Path: zip, Name: "handy.zip"}} }
-	visit(app, "browse")
+	visit(app, "installed")
 	ready(app, "add")
 	ready(app, "pick-zip")
 	ready(app, "review-install")
 	app.WaitUntil(wait, func() bool { return on(t, game) == "local:Handy" })
 
-	visit(app, "browse")
+	visit(app, "installed")
 	ready(app, "add")
 	app.WaitFor("id:address", wait)
 	fill(app, "id:address", "https://github.com/someone/Quiet")

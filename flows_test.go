@@ -104,7 +104,7 @@ func TestFindsWay(t *testing.T) {
 		t.Fatalf("went back to %q", got)
 	}
 	app.Press("id:clear-search")
-	app.WaitUntil(wait, func() bool { return app.Find("id:page-title").Text == "全部" })
+	app.WaitUntil(wait, func() bool { return app.Find("id:page-title").Text == "插件库" })
 	visit(app, "healer")
 	app.WaitFor("id:back", wait)
 	app.Press("id:back")
@@ -218,7 +218,7 @@ func TestKeepsPlace(t *testing.T) {
 func TestBannerMakesRoom(t *testing.T) {
 	app := start(t, newSource("v1"), newGame(t), "zh-Hans")
 	visit(app, "browse")
-	app.WaitFor("id:add", wait)
+	app.WaitFor("id:addon-questie", wait)
 	bad := filepath.Join(t.TempDir(), "bad.zip")
 	if err := writeZip(bad, "BiaoGe", "1"); err != nil {
 		t.Fatal(err)
@@ -326,6 +326,8 @@ func TestGoBack(t *testing.T) {
 	app := start(t, newSource("v2"), game, "zh-Hans", nsgotest.Size(940, 1100))
 	installPack(t, app, "light")
 	app.Press("id:addon-questie")
+	app.WaitFor("id:tab-notes", wait)
+	app.Press("id:tab-notes")
 	app.WaitFor("id:version-v0.9", wait)
 	app.WaitUntil(wait, func() bool { return app.Enabled("id:version-v0.9") })
 	settle(app)
@@ -510,7 +512,7 @@ func TestDropZip(t *testing.T) {
 func TestAddFromGitHub(t *testing.T) {
 	game := newGame(t)
 	app := start(t, newSource("v1"), game, "zh-Hans")
-	visit(app, "browse")
+	visit(app, "installed")
 	app.WaitFor("id:add", wait)
 	app.Press("id:add")
 	app.WaitFor("id:address", wait)
@@ -745,6 +747,8 @@ func TestDark(t *testing.T) {
 	app.WaitFor("id:addon-questie", wait)
 	app.Press("id:addon-questie")
 	app.WaitFor("id:details", wait)
+	app.WaitFor("id:addon-overview", wait)
+	app.Press("id:tab-notes")
 	app.WaitFor("id:notes", wait)
 	settle(app)
 	app.Screenshot("dark")
@@ -820,4 +824,115 @@ func TestWelcomeAndSidebar(t *testing.T) {
 	app.Screenshot("welcome-updates")
 	app.Press("id:update-all")
 	app.WaitForGone("id:update-all", wait)
+}
+
+// TestRefinedPages verifies the overlaid sidebar without brand/footer line, welcome top-left/top-right bar,
+// packs carousel without updates panel, pack detail layout, library top filters without Add button,
+// addon detail tabs, installed game-version split with unified update check, and simplified settings.
+func TestRefinedPages(t *testing.T) {
+	game, src := newGame(t), newSource("v1")
+	write(t, filepath.Join(game, "WTF", "Account", "ME#1", "Realm", "Ann", "SavedVariables", "Questie.lua"), "ann")
+	write(t, filepath.Join(game, "WTF", "Account", "ME#1", "Realm", "Bob", "SavedVariables", "Questie.lua"), "bob")
+	app := start(t, src, game, "zh-Hans")
+
+	// Sidebar: widened, overlaid over full-width stage, no logo/name inside sidebar, no bottom divider line.
+	sidebar := app.Find("id:sidebar-panel")
+	stage := app.Find("id:content")
+	if sidebar.Bounds().Size.Width < 240 {
+		t.Fatalf("sidebar width = %v, want >= 240", sidebar.Bounds().Size.Width)
+	}
+	if stage.Bounds().Origin.X != 0 || stage.Bounds().Size.Width != 1180 {
+		t.Fatalf("stage bounds = %v, want full-width behind overlaid sidebar", stage.Bounds())
+	}
+	if app.Exists("id:sidebar-panel >> text:Packsmith") {
+		t.Fatal("sidebar should not display the Packsmith logo/name")
+	}
+
+	// Welcome: Logo/name at top-left, Battle.net launch button at top-right.
+	title := app.Find("id:page-title").Bounds()
+	play := app.Find("id:battlenet").Bounds()
+	if play.Origin.X <= title.Origin.X+title.Size.Width {
+		t.Fatalf("expected battlenet button (%v) to the right of welcome title (%v)", play, title)
+	}
+	if title.Origin.Y > 120 || play.Origin.Y > 120 {
+		t.Fatalf("expected welcome title (%v) and battlenet (%v) near top of hero", title, play)
+	}
+
+	// Packs: top carousel switches slides, View Pack is on the right, no check-updates panel.
+	visit(app, "packs")
+	app.WaitFor("id:packs-carousel", wait)
+	firstTitle := app.Find("id:page-title").Text
+	openPack := app.Find("id:open-pack").Bounds()
+	packTitle := app.Find("id:page-title").Bounds()
+	if openPack.Origin.X <= packTitle.Origin.X {
+		t.Fatalf("expected open-pack (%v) to the right of pack title (%v)", openPack, packTitle)
+	}
+	if app.Exists("id:update-all") || app.Exists("id:check") {
+		t.Fatal("packs page should not show update-check UI")
+	}
+	app.Press("id:carousel-next")
+	app.WaitUntil(wait, func() bool { return app.Find("id:page-title").Text != firstTitle })
+	app.Press("id:open-pack")
+	app.WaitFor("id:back", wait)
+	app.WaitFor("id:share", wait)
+	app.WaitFor("id:pack-menu", wait)
+	backBounds := app.Find("id:back").Bounds()
+	detailTitle := app.Find("id:page-title").Bounds()
+	shareBounds := app.Find("id:share").Bounds()
+	if detailTitle.Origin.Y <= backBounds.Origin.Y {
+		t.Fatalf("expected pack title (%v) below back button (%v)", detailTitle, backBounds)
+	}
+	if shareBounds.Origin.X <= detailTitle.Origin.X {
+		t.Fatalf("expected pack actions (%v) on the right of pack title (%v)", shareBounds, detailTitle)
+	}
+
+	// Library: top single-select filter bar above grid, no Add Addon button.
+	visit(app, "browse")
+	app.WaitFor("id:categories", wait)
+	app.WaitFor("id:addon-questie", wait)
+	if app.Exists("id:add") {
+		t.Fatal("library page should not have Add Addon button")
+	}
+	catsBounds := app.Find("id:categories").Bounds()
+	addonBounds := app.Find("id:addon-questie").Bounds()
+	if addonBounds.Origin.Y < catsBounds.Origin.Y+catsBounds.Size.Height {
+		t.Fatalf("expected top filter bar (%v) above addon grid (%v)", catsBounds, addonBounds)
+	}
+
+	// Addon detail: top info + switchable Description / Release Notes tabs.
+	app.Press("id:addon-questie")
+	app.WaitFor("id:addon-overview", wait)
+	if app.Exists("id:notes") {
+		t.Fatal("release notes should be hidden while Description tab is active")
+	}
+	app.Press("id:tab-notes")
+	app.WaitFor("id:notes", wait)
+	app.Press("id:tab-overview")
+	app.WaitFor("id:addon-overview", wait)
+	app.Press("id:back")
+	app.WaitForGone("id:details", wait)
+
+	// Installed: game version list on left (clicking selects, does not open folder),
+	// unified check-updates in top toolbar, and per-version actions on right.
+	installPack(t, app, "light")
+	visit(app, "installed")
+	app.WaitFor("id:game-version-forever", wait)
+	app.WaitFor("id:check-updates", wait)
+	app.WaitFor("id:open-folder", wait)
+	app.WaitFor("id:add", wait)
+	app.WaitFor("id:sync-character-settings", wait)
+	app.Press("id:game-version-forever")
+	app.WaitFor("id:version-header-forever", wait)
+
+	src.version.Store("v2")
+	app.WaitUntil(wait, func() bool { return app.Enabled("id:check-updates") })
+	app.Press("id:check-updates")
+	app.WaitFor("id:update-all", wait)
+
+	// Sync settings to another character directly from the game version page.
+	app.WaitUntil(wait, func() bool { return app.Enabled("id:sync-character-settings") })
+	app.Press("id:sync-character-settings")
+	app.WaitFor("id:copy-now", wait)
+	app.Press("id:sheet-cancel")
+	app.WaitForGone("id:copy-now", wait)
 }

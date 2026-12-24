@@ -254,3 +254,14 @@ battleNetFound: Installed
 battleNetMissing: Not found
 detectAgain: Detect Again
 checkingUpdates: Checking for updates…
+addonDescription: Description
+noReleaseNotes: No release notes available
+openGameFolder: Open Game Folder
+syncCharacterSettings: Sync to Character
+gameAndStorage: Game & Storage
+previousSlide: Previous
+nextSlide: Next
+includedInPacks: Included in Packs
+folders: Folders
+license: License
+category: Category

@@ -11,89 +11,123 @@ import (
 	"github.com/nsgo-dev/packsmith/locales"
 )
 
-// libraryPage is every addon on offer, by search and category.
+// libraryPage is every addon on offer, with a single-select category filter bar at the top.
 func (m *model) libraryPage(cx *core.Scope) core.Node {
-	return core.View{TestID: "page", Style: ui.FillRest.Merge(core.Style{Direction: core.Row}), StyleFunc: func() core.Style {
-		s := core.Style{Padding: core.Edges{Top: 22 + m.room(), Left: margin(cx) - 10}, Gap: 26}
-		if narrow(cx) {
-			s.Padding.Top = 16 + m.room()
-			s.Gap = 10
-		}
-		return s
-	}, Children: []core.Node{m.categoryColumn(cx), core.Dynamic(m.results)}}
+	return core.View{
+		TestID: "page",
+		Style:  ui.FillRest,
+		StyleFunc: func() core.Style {
+			top := core.Points(22) + m.room()
+			if narrow(cx) {
+				top = 16 + m.room()
+			}
+			return core.Style{Padding: core.Edges{Top: top}}
+		},
+		Children: []core.Node{
+			core.Dynamic(m.libraryHeader),
+			m.categoryFilters(cx),
+			core.Dynamic(m.results),
+		},
+	}
 }
 
-func (m *model) categoryColumn(cx *core.Scope) core.Node {
+func (m *model) libraryHeader(cx *core.Scope) core.Node {
 	colors := ui.ColorsOf(cx)
-	counts := map[string]int{"": len(m.catalog.Addons)}
-	for _, a := range m.catalog.Addons {
-		counts[a.Category]++
+	query, category := m.query.Get(), m.category.Get()
+	title := locales.Library(cx)
+	head := []core.Node{}
+	if query != "" {
+		found := m.catalog.Search(query, category, language(cx))
+		title = "“" + query + "”"
+		head = append(head, pageTitle(func() string { return title }),
+			text(strconv.Itoa(len(found)), typeText.Merge(core.Style{FontVariant: core.FontTabularNums}), colors.Faint))
+	} else {
+		head = append(head, pageTitle(func() string { return title }))
 	}
-	item := func(id, title string, icon func() *core.SVG, tint func() core.Color) core.Node {
+	return core.View{
+		StyleFunc: func() core.Style {
+			return core.Style{Padding: core.Edges{Left: leftMargin(cx), Right: margin(cx)}}
+		},
+		Children: []core.Node{header(head...)},
+	}
+}
+
+func (m *model) categoryFilters(cx *core.Scope) core.Node {
+	colors := ui.ColorsOf(cx)
+	chip := func(id, title string, icon func() *core.SVG) core.Node {
 		selected := func() bool { return m.category.Get() == id }
-		cells := []core.Node{glyph(icon, 16, tint), core.Show{When: func() bool { return !narrow(cx) }, Then: func(*core.Scope) core.Node {
-			return core.Group{
-				core.Text{Content: title, MaxLines: 1, Style: grow.Merge(buttonText), StyleFunc: func() core.Style {
-					if selected() {
-						return core.Style{Color: colors.Text()}
-					}
-					return core.Style{Color: colors.Muted()}
-				}},
-				text(strconv.Itoa(counts[id]), typeMeta, colors.Faint),
+		ink := func() core.Color {
+			if selected() {
+				return colors.Background()
 			}
-		}}}
-		var tip core.Node
-		if narrow(cx) {
-			tip = core.Text{Content: title + " " + strconv.Itoa(counts[id]), Style: typeSmall}
+			return colors.Muted()
 		}
-		return ringed(cx, -2, core.View{TestID: "category-" + id, Role: core.RoleButton, Label: title, Selected: selected, Tooltip: tip, OnPress: func(core.PressEvent) { m.category.Set(id) },
-			Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 10, Height: core.Pt(36), Padding: core.Symmetric(0, 10), CornerRadius: 8, FlexShrink: core.NoShrink, Cursor: core.CursorPointer},
+		return ringed(cx, 1, core.View{
+			TestID:   "category-" + id,
+			Role:     core.RoleButton,
+			Label:    title,
+			Selected: selected,
+			OnPress:  func(core.PressEvent) { m.category.Set(id) },
+			Style: core.Style{
+				Direction: core.Row, AlignItems: core.AlignCenter, Gap: 6,
+				Height: core.Pt(32), Padding: core.Symmetric(0, 12),
+				CornerRadius: 16, BorderCurve: core.BorderCurveContinuous,
+				BorderWidth: 1, FlexShrink: core.NoShrink, Cursor: core.CursorPointer,
+			},
 			StyleFunc: func() core.Style {
-				s := core.Style{Hover: &core.Style{Background: colors.Hover()}}
 				if selected() {
-					s = core.Style{Background: colors.Pressed()}
+					return core.Style{Background: colors.Text(), BorderColor: colors.Text()}
 				}
-				if narrow(cx) {
-					s.JustifyContent = core.JustifyCenter
+				return core.Style{
+					Background:  colors.Surface(),
+					BorderColor: colors.Line(),
+					Hover:       &core.Style{Background: colors.Hover()},
 				}
-				return s
-			}, Children: cells})
+			},
+			Children: []core.Node{
+				glyph(icon, 14, ink),
+				core.Text{
+					Content:  title,
+					MaxLines: 1,
+					Style:    buttonText,
+					StyleFunc: func() core.Style {
+						if selected() {
+							return core.Style{Color: colors.Background()}
+						}
+						return core.Style{Color: colors.Text()}
+					},
+				},
+			},
+		})
 	}
 	return core.Dynamic(func(cx *core.Scope) core.Node {
-		items := []core.Node{item("", locales.AllAddons(cx), lucide.LayoutGrid, colors.Muted)}
+		items := []core.Node{chip("", locales.AllAddons(cx), lucide.LayoutGrid)}
 		for _, c := range m.catalog.Categories {
-			items = append(items, item(c.ID, c.Name.In(language(cx)), categoryIcon(c.ID), colors.Muted))
+			items = append(items, chip(c.ID, c.Name.In(language(cx)), categoryIcon(c.ID)))
 		}
-		width := core.Points(194)
-		if narrow(cx) {
-			width = 44
+		return core.Scroll{
+			TestID:        "categories",
+			Horizontal:    true,
+			HideIndicator: true,
+			NoShrink:      true,
+			Style:         core.Style{FlexShrink: core.NoShrink, Margin: core.Edges{Bottom: 6}},
+			Children: []core.Node{
+				core.View{
+					Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 8},
+					StyleFunc: func() core.Style {
+						return core.Style{Padding: core.Edges{Left: leftMargin(cx), Right: margin(cx), Top: 2, Bottom: 10}}
+					},
+					Children: items,
+				},
+			},
 		}
-		return core.View{Style: core.Style{Width: core.Pt(width), MinWidth: core.Pt(width), FlexShrink: core.NoShrink}, Children: []core.Node{
-			core.Scroll{TestID: "categories", HideIndicator: true, Style: ui.FillRest, Children: []core.Node{vstack(core.Style{Gap: 1, Padding: core.Edges{Bottom: 20}}, items...)}}}}
 	})
 }
 
-// results are the addons of the category chosen that match the search.
+// results are the addons of the chosen filter that match the search.
 func (m *model) results(cx *core.Scope) core.Node {
-	colors := ui.ColorsOf(cx)
 	query, category := m.query.Get(), m.category.Get()
 	found := m.catalog.Search(query, category, language(cx))
-	title := locales.AllAddons(cx)
-	for _, c := range m.catalog.Categories {
-		if c.ID == category {
-			title = c.Name.In(language(cx))
-		}
-	}
-	head := []core.Node{}
-	if query != "" {
-		title = "“" + query + "”"
-	}
-	head = append(head, pageTitle(func() string { return title }))
-	if query != "" {
-		head = append(head, text(strconv.Itoa(len(found)), typeText.Merge(core.Style{FontVariant: core.FontTabularNums}), colors.Faint))
-	}
-	head = append(head, spacer(), big(ui.Button{TestID: "add", Text: locales.AddAddon(cx), Icon: lucide.Plus, Variant: ui.ButtonSecondary, OnPress: m.addSheet}))
-
 	var gone []core.Node
 	for _, u := range m.catalog.SearchUnavailable(query) {
 		gone = append(gone, m.unavailableRow(cx, u))
@@ -102,22 +136,28 @@ func (m *model) results(cx *core.Scope) core.Node {
 	if narrow(cx) {
 		n = 2
 	}
-	side := margin(cx)
+	left, right := leftMargin(cx), margin(cx)
 	var top core.Node
 	if len(gone) > 0 {
 		top = vstack(core.Style{Margin: core.Edges{Bottom: 2}}, gone...)
 	}
-	body := core.Node(core.List{Style: ui.FillRest.Merge(core.Style{Padding: core.Edges{Left: 2, Right: side, Top: 2, Bottom: 28}}), NumColumns: n, Gap: 10, ColumnGap: 10, EstimatedSize: cardHeight,
-		Count: func() int { return len(found) }, Key: func(i int) any { return found[i].ID },
-		Row:    func(cx *core.Scope, r core.ListRow) core.Node { return m.addonCard(cx, found[r.Index()].ID) },
-		Header: top})
 	if len(found) == 0 {
 		if len(gone) == 0 {
 			gone = append(gone, empty(cx, locales.NoMatches(cx)))
 		}
-		body = core.Scroll{Style: ui.FillRest, Children: []core.Node{vstack(core.Style{Padding: core.Edges{Left: 2, Right: side, Top: 2}}, gone...)}}
+		return core.Scroll{Style: ui.FillRest, Children: []core.Node{vstack(core.Style{Padding: core.Edges{Left: left, Right: right, Top: 2, Bottom: 28}}, gone...)}}
 	}
-	return vstack(grow.Merge(core.Style{AlignSelf: core.AlignStretch}), core.View{Style: core.Style{Padding: core.Edges{Right: side, Left: 2}}, Children: []core.Node{header(head...)}}, body)
+	return core.List{
+		Style:         ui.FillRest.Merge(core.Style{Padding: core.Edges{Left: left, Right: right, Top: 2, Bottom: 28}}),
+		NumColumns:    n,
+		Gap:           10,
+		ColumnGap:     10,
+		EstimatedSize: cardHeight,
+		Count:         func() int { return len(found) },
+		Key:           func(i int) any { return found[i].ID },
+		Row:           func(cx *core.Scope, r core.ListRow) core.Node { return m.addonCard(cx, found[r.Index()].ID) },
+		Header:        top,
+	}
 }
 
 // unavailableRow says why a well-known addon is not on offer, and what does its job.

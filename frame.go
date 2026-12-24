@@ -8,14 +8,13 @@ import (
 	"github.com/nsgo-dev/nsgo/icons/lucide"
 	"github.com/nsgo-dev/nsgo/ui"
 
-	"github.com/nsgo-dev/packsmith/internal/look"
 	"github.com/nsgo-dev/packsmith/locales"
 )
 
 const (
 	titleBarHeight core.Points = 44
-	sidebarWide    core.Points = 216
-	sidebarNarrow  core.Points = 184
+	sidebarWide    core.Points = 252
+	sidebarNarrow  core.Points = 212
 	narrowWindow   core.Points = 960
 	narrowAt       core.Points = 820 // Below this content width the pages take their narrow form.
 )
@@ -46,6 +45,15 @@ func narrow(cx *core.Scope) bool {
 		return is()
 	}
 	return paneWidth(cx) < narrowAt
+}
+
+func sidebarWidth(cx *core.Scope) core.Points {
+	return sidebarWidthFor(cx.Env().Window().Width)
+}
+
+// leftMargin is what a page keeps clear at its left edge, past the overlaid sidebar.
+func leftMargin(cx *core.Scope) core.Points {
+	return sidebarWidth(cx) + margin(cx)
 }
 
 // margin is what a page keeps clear at its sides.
@@ -97,9 +105,9 @@ func (m *model) view(cx *core.Scope) core.Node {
 		return core.View{Style: ui.FillRest, StyleFunc: func() core.Style {
 			return core.Style{Background: colors.Background(), Color: colors.Text()}
 		}, Children: []core.Node{
-			core.View{Style: ui.FillRest.Merge(core.Style{Direction: core.Row}), Children: []core.Node{
-				m.sidebar(cx),
+			core.View{Style: ui.FillRest, Children: []core.Node{
 				m.stage(cx),
+				m.sidebar(cx),
 			}},
 			m.sheetDialog(cx),
 			m.questionDialog(cx),
@@ -169,21 +177,15 @@ func (m *model) sidebar(cx *core.Scope) core.Node {
 			m.show(page)
 		}
 	}
-	brand := core.View{
+	topSpacer := core.View{
 		Desktop: core.DesktopViewProps{WindowDrag: core.WindowDragOn},
 		Style:   core.Style{FlexShrink: core.NoShrink},
 		StyleFunc: func() core.Style {
-			top := core.Points(16)
+			h := core.Points(16)
 			if bar := desktop.TitleBar(cx); bar.Left > 0 || bar.Top > 0 {
-				top = max(titleBarHeight, bar.Top) + 2
+				h = max(titleBarHeight, bar.Top) + 6
 			}
-			return core.Style{Padding: core.Edges{Top: top, Left: 16, Right: 14, Bottom: 14}}
-		},
-		Children: []core.Node{
-			hstack(core.Style{Gap: 10},
-				core.Image{Source: core.ImageSource{Data: look.Logo}, ElementsHidden: true, Style: core.Style{Width: core.Pt(24), Height: core.Pt(24), FlexShrink: core.NoShrink}},
-				core.Text{Content: "Packsmith", MaxLines: 1, Style: core.Style{FontSize: 15, LineHeight: 20, FontWeight: ui.Bold, LetterSpacingEm: -0.01}, StyleFunc: ui.Colored(colors.Text)},
-			),
+			return core.Style{Height: core.Pt(h)}
 		},
 	}
 	primary := core.Scroll{
@@ -193,7 +195,7 @@ func (m *model) sidebar(cx *core.Scope) core.Node {
 		Children: []core.Node{
 			core.View{
 				Desktop: core.DesktopViewProps{WindowDrag: core.WindowDragOn},
-				Style:   core.Style{Padding: core.Edges{Top: 10, Left: 10, Right: 10, Bottom: 12}, Gap: 3},
+				Style:   core.Style{Padding: core.Edges{Top: 12, Left: 12, Right: 12, Bottom: 12}, Gap: 3},
 				Children: []core.Node{
 					navItem(pageWelcome, "nav-welcome", locales.Welcome, lucide.House,
 						func() bool { return m.page.Get() == pageWelcome }, goTo(pageWelcome), nil),
@@ -212,10 +214,7 @@ func (m *model) sidebar(cx *core.Scope) core.Node {
 	}
 	footer := core.View{
 		TestID: "sidebar-footer",
-		Style:  core.Style{FlexShrink: core.NoShrink, Padding: core.Edges{Top: 10, Bottom: 12, Left: 10, Right: 10}, Borders: core.Edges{Top: 1}},
-		StyleFunc: func() core.Style {
-			return core.Style{BorderColors: core.EdgeColors{Top: colors.Line()}}
-		},
+		Style:  core.Style{FlexShrink: core.NoShrink, Padding: core.Edges{Top: 8, Bottom: 14, Left: 12, Right: 12}},
 		Children: []core.Node{
 			navItem(pageSettings, "nav-manage", locales.Settings, lucide.Settings,
 				func() bool { return m.isManage(m.page.Get()) },
@@ -234,18 +233,24 @@ func (m *model) sidebar(cx *core.Scope) core.Node {
 	}
 	return core.View{
 		TestID: "sidebar-panel",
-		Style:  core.Style{FlexShrink: core.NoShrink, Borders: core.Edges{Right: 1}},
+		Style: core.Style{
+			Position: core.Absolute, Left: core.Pt(0), Top: core.Pt(0), Bottom: core.Pt(0),
+			ZIndex:          10,
+			FlexShrink:      core.NoShrink,
+			Borders:         core.Edges{Right: 1},
+			BackdropFilters: []core.Filter{core.Blur(24)},
+		},
 		StyleFunc: func() core.Style {
 			w := sidebarWidthFor(cx.Env().Window().Width)
 			return core.Style{
 				Width: core.Pt(w), MinWidth: core.Pt(w),
-				Background:   colors.Inset(),
-				BorderColors: core.EdgeColors{Right: colors.Line()},
+				Background:   either(cx, core.RGBA(0xF4F4F8, .64), core.RGBA(0x18191D, .58)),
+				BorderColors: core.EdgeColors{Right: either(cx, ui.Black(.08), ui.White(.10))},
 			}
 		},
 		Children: []core.Node{
-			brand,
-			core.View{Style: core.Style{Padding: core.Symmetric(0, 12), FlexShrink: core.NoShrink}, Children: []core.Node{m.searchField(cx)}},
+			topSpacer,
+			core.View{Style: core.Style{Padding: core.Symmetric(0, 14), FlexShrink: core.NoShrink}, Children: []core.Node{m.searchField(cx)}},
 			primary,
 			footer,
 		},
@@ -373,7 +378,7 @@ func (m *model) playButton(cx *core.Scope) core.Node {
 		if m.running.Get() {
 			return core.View{
 				TestID: "running",
-				Style:  core.Style{Direction: core.Row, AlignItems: core.AlignCenter, AlignSelf: core.AlignStart, Gap: 8, Height: core.Pt(40), Padding: core.Symmetric(0, 16), CornerRadius: 11, BorderCurve: core.BorderCurveContinuous, BorderWidth: 1},
+				Style:  core.Style{Direction: core.Row, AlignItems: core.AlignCenter, AlignSelf: core.AlignCenter, Gap: 8, Height: core.Pt(40), Padding: core.Symmetric(0, 16), CornerRadius: 11, BorderCurve: core.BorderCurveContinuous, BorderWidth: 1, FlexShrink: core.NoShrink},
 				StyleFunc: func() core.Style {
 					return core.Style{Background: colors.Surface().Faded(.75), BorderColor: colors.Line()}
 				},
@@ -389,8 +394,8 @@ func (m *model) playButton(cx *core.Scope) core.Node {
 			Icon:      lucide.Play,
 			IconSize:  16,
 			OnPress:   m.openBattleNet,
-			Style:     core.Style{Height: core.Pt(44), AlignSelf: core.AlignStart, CornerRadius: 12, Padding: core.Symmetric(0, 22)},
-			TextStyle: core.Style{FontSize: 15, LineHeight: 20, FontWeight: ui.Semibold},
+			Style:     core.Style{Height: core.Pt(42), AlignSelf: core.AlignCenter, CornerRadius: 11, Padding: core.Symmetric(0, 20), FlexShrink: core.NoShrink},
+			TextStyle: core.Style{FontSize: 14.5, LineHeight: 20, FontWeight: ui.Semibold},
 		})
 	})
 }
