@@ -24,6 +24,13 @@ func installRoots() []string {
 	return roots
 }
 
+func battleNetPaths(root string) []string {
+	return []string{
+		filepath.Join(root, "Battle.net.app"),
+		filepath.Join(root, "Battle.net", "Battle.net.app"),
+	}
+}
+
 func gameRunning(dir string) (bool, error) {
 	out, err := exec.Command("/bin/ps", "-axww", "-o", "comm=").Output()
 	if err != nil {

@@ -30,7 +30,8 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	nsgo.Run(App(deps{catalog: cat, index: index, connect: connect, test: test, discover: client.Discover}), nsgo.WindowSize(1180, 760),
+	nsgo.Run(App(deps{catalog: cat, index: index, connect: connect, test: test, discover: client.Discover, detectBattleNet: client.DiscoverBattleNet}),
+		nsgo.WindowSize(1180, 760),
 		nsgo.WindowConstraints(core.WindowConstraints{MinWidth: 860, MinHeight: 560}))
 }
 
@@ -63,13 +64,18 @@ func App(d deps) func(*core.Scope) {
 }
 
 func (m *model) menu(cx *core.Scope) []desktop.MenuItem {
-	view := []desktop.MenuItem{}
+	var view []desktop.MenuItem
+	n := 0
 	page := func(label, id string) {
-		view = append(view, desktop.MenuItem{Label: label, Shortcut: "mod+" + strconv.Itoa(len(view)+1), Checkable: true, Checked: m.page.Get() == id, OnSelect: func() { m.show(id) }})
+		n++
+		view = append(view, desktop.MenuItem{Label: label, Shortcut: "mod+" + strconv.Itoa(n), Checkable: true, Checked: m.page.Get() == id, OnSelect: func() { m.show(id) }})
 	}
-	page(locales.Home(cx), pageHome)
+	page(locales.Welcome(cx), pageWelcome)
+	page(locales.Packs(cx), pagePacks)
 	page(locales.Library(cx), pageBrowse)
 	page(locales.InstalledAddons(cx), pageInstalled)
+	view = append(view, desktop.MenuItem{Separator: true})
+	page(locales.Settings(cx), pageSettings)
 	page(locales.Checkup(cx), pageCheckup)
 	page(locales.SettingsBackups(cx), pageBackups)
 	page(locales.History(cx), pageHistory)

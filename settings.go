@@ -176,9 +176,15 @@ func (m *model) lookChoice(cx *core.Scope) core.Node {
 			}},
 		}})
 	}
-	return core.View{TestID: "appearance", Role: core.RoleRadioGroup, Label: locales.Appearance(cx), Style: core.Style{Direction: core.Row, Gap: 8, Padding: core.Edges{Left: 16, Right: 10, Top: 12, Bottom: 12}}, Children: []core.Node{
+	return core.View{TestID: "appearance", Role: core.RoleRadioGroup, Label: locales.Appearance(cx), StyleFunc: func() core.Style {
+		if narrow(cx) {
+			return core.Style{Gap: 10, Padding: core.Edges{Left: 16, Right: 14, Top: 12, Bottom: 12}}
+		}
+		return core.Style{Direction: core.Row, Gap: 8, Padding: core.Edges{Left: 16, Right: 10, Top: 12, Bottom: 12}}
+	}, Children: []core.Node{
 		name(cx, locales.Appearance(cx)),
-		option("system", "", locales.FollowSystem(cx), light, dark), option("light", "light", locales.Light(cx), light, light), option("dark", "dark", locales.Dark(cx), dark, dark),
+		hstack(core.Style{Gap: 8},
+			option("system", "", locales.FollowSystem(cx), light, dark), option("light", "light", locales.Light(cx), light, light), option("dark", "dark", locales.Dark(cx), dark, dark)),
 	}}
 }
 

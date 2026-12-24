@@ -19,9 +19,9 @@ func (m *model) packPage(cx *core.Scope, id string) core.Node {
 	}
 	height := func() core.Points {
 		if narrow(cx) {
-			return 300
+			return 284
 		}
-		return 400
+		return 368
 	}
 	var members core.Node
 	n := len(p.members)
@@ -48,7 +48,7 @@ func (m *model) packPage(cx *core.Scope, id string) core.Node {
 			return columns(max(3, n))
 		}, 14, cards...)
 	}
-	return m.scenePage("page", m.passed, height, core.View{Style: ui.FillRest, Children: []core.Node{m.scene(p), m.packCopy(p)}},
+	return m.scenePage("page", height, core.View{Style: ui.FillRest, Children: []core.Node{m.scene(p), m.packCopy(p)}},
 		core.View{Style: core.Style{Gap: 18, FlexShrink: core.NoShrink}, StyleFunc: func() core.Style {
 			return core.Style{Padding: core.Edges{Top: 20, Bottom: 32, Left: margin(cx), Right: margin(cx)}}
 		}, Children: []core.Node{members, m.turnedOffBy(cx, p)}})
@@ -95,9 +95,9 @@ func (m *model) packCopy(p pack) core.Node {
 				return locales.PackInfo(cx, len(p.members), megabytes(size))
 			}, MaxLines: 1, Style: buttonText.Merge(core.Style{FontVariant: core.FontTabularNums}), StyleFunc: func() core.Style { return below(cx, 14, 10)().Merge(core.Style{Color: colors.Text()}) }})
 		return core.View{Style: core.Style{Position: core.Absolute}, StyleFunc: func() core.Style {
-			s := core.Style{Left: core.Pt(margin(cx)), Top: core.Pt(64 + m.room()), MaxWidth: core.Pt(520)}
+			s := core.Style{Left: core.Pt(margin(cx)), Top: core.Pt(32 + m.room()), MaxWidth: core.Pt(520)}
 			if narrow(cx) {
-				s.Top = core.Pt(54 + m.room())
+				s.Top = core.Pt(24 + m.room())
 			}
 			return s
 		}, Children: body}

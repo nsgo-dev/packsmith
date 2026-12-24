@@ -35,16 +35,16 @@ var (
 func calm() *core.Theme {
 	t := core.DefaultTheme()
 	t.Dark = palette(core.RGB(0x222327), core.RGB(0x2E2F34), inks{
-		text: core.RGB(0xF4F4F5), soft: core.RGB(0xC2C2C9), faint: core.RGB(0xACACB4), hair: ui.White(.085), fill: ui.White(.075), fill2: ui.White(.14),
+		chrome: core.RGB(0x1B1C20), text: core.RGB(0xF4F4F5), soft: core.RGB(0xC2C2C9), faint: core.RGB(0xACACB4), hair: ui.White(.085), fill: ui.White(.075), fill2: ui.White(.14),
 		danger: core.RGB(0xFF8272), good: core.RGB(0x4FD3AE), track: core.RGB(0x52535A), on: core.RGB(0x9A9BA4), pop: core.RGB(0x393A40)})
 	t.Light = palette(core.RGB(0xF6F6F8), core.RGB(0xFFFFFF), inks{
-		text: core.RGB(0x18181B), soft: core.RGB(0x515157), faint: core.RGB(0x616168), hair: ui.Black(.09), fill: ui.Black(.055), fill2: ui.Black(.1),
+		chrome: core.RGB(0xECECF0), text: core.RGB(0x18181B), soft: core.RGB(0x515157), faint: core.RGB(0x616168), hair: ui.Black(.09), fill: ui.Black(.055), fill2: ui.Black(.1),
 		danger: core.RGB(0xA52014), good: core.RGB(0x0B7A5E), track: core.RGB(0xBDBDC3), on: core.RGB(0x45454C), pop: core.RGB(0xFFFFFF)})
 	return t
 }
 
 type inks struct {
-	text, soft, faint, hair, fill, fill2, danger, good, track, on, pop core.Color
+	chrome, text, soft, faint, hair, fill, fill2, danger, good, track, on, pop core.Color
 }
 
 func palette(ground, card core.Color, k inks) core.Palette {
@@ -54,7 +54,7 @@ func palette(ground, card core.Color, k inks) core.Palette {
 		Danger: k.danger, Warning: k.danger, Success: k.good, Selection: ember.Faded(.3), Focus: k.text.Faded(.75), Scrollbar: k.text.Faded(.3),
 		// The accent fills switches and marks, which only tell a state, so it is gray.
 		Colors: map[string]core.Color{
-			"inset": k.fill, "raised": k.pop, "field": k.fill, "fieldBorder": k.hair, "line": k.hair, "faint": k.faint, "accentFill": k.on,
+			"inset": k.chrome, "raised": k.pop, "field": k.fill, "fieldBorder": k.hair, "line": k.hair, "faint": k.faint, "accentFill": k.on,
 			"light": k.text, "onLight": ground, "track": k.track, "knob": core.RGB(0xFFFFFF), "code": k.text, "info": k.text.Faded(.75), "down": k.danger,
 			"pop": k.pop,
 		},

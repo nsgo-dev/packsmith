@@ -26,7 +26,8 @@ import (
 
 // The pages beside the packs. Pack ids hold no slash, so these never meet one.
 const (
-	pageHome      = "/home"
+	pageWelcome   = "/welcome"
+	pagePacks     = "/packs"
 	pageBrowse    = "/browse"
 	pageInstalled = "/installed"
 	pageBackups   = "/backups"
@@ -49,14 +50,15 @@ const reasonQuit = "quit"
 
 // deps are what the app reaches outside itself, which tests replace.
 type deps struct {
-	catalog  catalog.Catalog
-	connect  func(network.Config, string) setup.Source // Reaches GitHub over a proxy, with a prefix for downloads.
-	test     func(context.Context, network.Config) []network.Result
-	discover func() (*client.Client, error)
-	index    map[string]setup.Found // The releases known when the app was built.
-	cache    string
-	packs    string        // Where the player's own packs are kept.
-	every    time.Duration // How often to look for updates.
+	catalog         catalog.Catalog
+	connect         func(network.Config, string) setup.Source // Reaches GitHub over a proxy, with a prefix for downloads.
+	test            func(context.Context, network.Config) []network.Result
+	discover        func() (*client.Client, error)
+	detectBattleNet func() (client.BattleNet, bool)
+	index           map[string]setup.Found // The releases known when the app was built.
+	cache           string
+	packs           string        // Where the player's own packs are kept.
+	every           time.Duration // How often to look for updates.
 }
 
 // task is an addon on its way into the game.
@@ -117,66 +119,65 @@ type model struct {
 	sizes     *core.Signal[sizes]
 	link      *core.Persisted[connection]
 	// The language and appearance chosen in the settings, empty to follow the system.
-	locale     *core.Persisted[string]
-	appearance *core.Persisted[string]
-	passed     *core.Signal[bool] // The page has scrolled past its scene.
-	// The same of the addon's page, which lies over the page.
-	addonPassed *core.Signal[bool]
-	noticed     *core.Signal[core.Points] // The height of the banners shown.
-	examined    *core.Memo[[]finding]
-	readAt      *core.Signal[time.Time] // When the addons were last looked over.
-	field       *core.Ref               // The search field.
-	from        *core.Ref               // What had the keyboard's focus when the addon's page opened.
-	unwatch     func()                  // unwatch stops watch, if it is at work.
-	told        []string                // The updates refresh told of last.
-	cancels     map[string]context.CancelFunc
-	changing    *sync.Mutex // Held while the game's files change.
+	locale       *core.Persisted[string]
+	appearance   *core.Persisted[string]
+	battleNet    *core.Signal[client.BattleNet]
+	hasBattleNet *core.Signal[bool]
+	noticed      *core.Signal[core.Points] // The height of the banners shown.
+	examined     *core.Memo[[]finding]
+	readAt       *core.Signal[time.Time] // When the addons were last looked over.
+	field        *core.Ref               // The search field.
+	from         *core.Ref               // What had the keyboard's focus when the addon's page opened.
+	unwatch      func()                  // unwatch stops watch, if it is at work.
+	told         []string                // The updates refresh told of last.
+	cancels      map[string]context.CancelFunc
+	changing     *sync.Mutex // Held while the game's files change.
 }
 
 func newModel(cx *core.Scope, d deps) *model {
 	m := &model{
-		deps:        d,
-		cx:          cx,
-		dir:         core.NewPersisted(cx, "game.dir", "", core.PersistOptions{}),
-		game:        core.NewSignal[*client.Client](cx, nil),
-		state:       core.NewSignalFunc(cx, client.State{}, same),
-		others:      core.NewSignalFunc[[]client.Found](cx, nil, same),
-		folders:     core.NewSignalFunc[[]string](cx, nil, same),
-		history:     core.NewSignalFunc[[]client.Entry](cx, nil, same),
-		snapshots:   core.NewSignalFunc[[]client.Snapshot](cx, nil, same),
-		problems:    core.NewSignalFunc[[]client.Problem](cx, nil, same),
-		mine:        core.NewSignalFunc[[]packs.Pack](cx, nil, nil),
-		page:        core.NewSignal(cx, pageHome),
-		found:       core.NewSignalFunc(cx, map[string]setup.Found{}, nil),
-		tasks:       core.NewSignalFunc(cx, map[string]task{}, nil),
-		failed:      core.NewSignalFunc(cx, map[string]error{}, nil),
-		versions:    core.NewSignalFunc(cx, map[string][]source.Release{}, nil),
-		working:     core.NewSignal(cx, 0),
-		err:         core.NewSignalFunc[error](cx, nil, nil),
-		recovered:   core.NewSignal(cx, false),
-		running:     core.NewSignal(cx, false),
-		checking:    core.NewSignal(cx, false),
-		checked:     core.NewSignalFunc(cx, time.Time{}, nil),
-		releases:    core.NewPersisted(cx, "found", map[string]setup.Found{}, core.PersistOptions{}),
-		assets:      core.NewPersisted(cx, "assets", map[string]string{}, core.PersistOptions{}),
-		addon:       core.NewSignal(cx, ""),
-		query:       core.NewSignal(cx, ""),
-		category:    core.NewSignal(cx, ""),
-		filter:      core.NewSignal(cx, ""),
-		question:    core.NewSignalFunc(cx, question{}, nil),
-		asking:      core.NewSignal(cx, false),
-		sheet:       core.NewSignalFunc(cx, sheet{}, nil),
-		sheetOpen:   core.NewSignal(cx, false),
-		sizes:       core.NewSignal(cx, sizes{}),
-		link:        core.NewPersisted(cx, "network", connection{}, core.PersistOptions{}),
-		locale:      core.NewPersisted(cx, "locale", "", core.PersistOptions{}),
-		appearance:  core.NewPersisted(cx, "appearance", "", core.PersistOptions{}),
-		passed:      core.NewSignal(cx, false),
-		addonPassed: core.NewSignal(cx, false),
-		noticed:     core.NewSignal(cx, core.Points(0)),
-		readAt:      core.NewSignalFunc(cx, time.Time{}, nil),
-		cancels:     map[string]context.CancelFunc{},
-		changing:    &sync.Mutex{},
+		deps:         d,
+		cx:           cx,
+		dir:          core.NewPersisted(cx, "game.dir", "", core.PersistOptions{}),
+		game:         core.NewSignal[*client.Client](cx, nil),
+		state:        core.NewSignalFunc(cx, client.State{}, same),
+		others:       core.NewSignalFunc[[]client.Found](cx, nil, same),
+		folders:      core.NewSignalFunc[[]string](cx, nil, same),
+		history:      core.NewSignalFunc[[]client.Entry](cx, nil, same),
+		snapshots:    core.NewSignalFunc[[]client.Snapshot](cx, nil, same),
+		problems:     core.NewSignalFunc[[]client.Problem](cx, nil, same),
+		mine:         core.NewSignalFunc[[]packs.Pack](cx, nil, nil),
+		page:         core.NewSignal(cx, pageWelcome),
+		found:        core.NewSignalFunc(cx, map[string]setup.Found{}, nil),
+		tasks:        core.NewSignalFunc(cx, map[string]task{}, nil),
+		failed:       core.NewSignalFunc(cx, map[string]error{}, nil),
+		versions:     core.NewSignalFunc(cx, map[string][]source.Release{}, nil),
+		working:      core.NewSignal(cx, 0),
+		err:          core.NewSignalFunc[error](cx, nil, nil),
+		recovered:    core.NewSignal(cx, false),
+		running:      core.NewSignal(cx, false),
+		checking:     core.NewSignal(cx, false),
+		checked:      core.NewSignalFunc(cx, time.Time{}, nil),
+		releases:     core.NewPersisted(cx, "found", map[string]setup.Found{}, core.PersistOptions{}),
+		assets:       core.NewPersisted(cx, "assets", map[string]string{}, core.PersistOptions{}),
+		addon:        core.NewSignal(cx, ""),
+		query:        core.NewSignal(cx, ""),
+		category:     core.NewSignal(cx, ""),
+		filter:       core.NewSignal(cx, ""),
+		question:     core.NewSignalFunc(cx, question{}, nil),
+		asking:       core.NewSignal(cx, false),
+		sheet:        core.NewSignalFunc(cx, sheet{}, nil),
+		sheetOpen:    core.NewSignal(cx, false),
+		sizes:        core.NewSignal(cx, sizes{}),
+		link:         core.NewPersisted(cx, "network", connection{}, core.PersistOptions{}),
+		locale:       core.NewPersisted(cx, "locale", "", core.PersistOptions{}),
+		appearance:   core.NewPersisted(cx, "appearance", "", core.PersistOptions{}),
+		battleNet:    core.NewSignal(cx, client.BattleNet{}),
+		hasBattleNet: core.NewSignal(cx, false),
+		noticed:      core.NewSignal(cx, core.Points(0)),
+		readAt:       core.NewSignalFunc(cx, time.Time{}, nil),
+		cancels:      map[string]context.CancelFunc{},
+		changing:     &sync.Mutex{},
 	}
 	m.examined = core.NewMemoFunc(cx, m.examine, nil)
 	link := m.link.GetUntracked()
@@ -200,6 +201,7 @@ func newModel(cx *core.Scope, d deps) *model {
 	}
 	m.found.Set(found)
 	m.loadPacks()
+	m.detectBattleNetNow()
 	c, err := client.Open(m.dir.GetUntracked())
 	if err != nil {
 		c, err = d.discover()
@@ -209,6 +211,45 @@ func newModel(cx *core.Scope, d deps) *model {
 	}
 	m.keepFresh()
 	return m
+}
+
+func (m *model) isManage(page string) bool {
+	return page == pageSettings || page == pageCheckup || page == pageBackups || page == pageHistory
+}
+
+func (m *model) detectBattleNetNow() {
+	if m.detectBattleNet == nil {
+		m.battleNet.Set(client.BattleNet{})
+		m.hasBattleNet.Set(false)
+		return
+	}
+	b, ok := m.detectBattleNet()
+	m.battleNet.Set(b)
+	m.hasBattleNet.Set(ok)
+}
+
+// detectEnvironment re-checks the Battle.net installation and the game folder.
+func (m *model) detectEnvironment() {
+	m.detectBattleNetNow()
+	if c := m.game.GetUntracked(); c != nil {
+		if _, err := client.Open(c.Dir); err == nil {
+			m.reread()
+			return
+		}
+		if m.unwatch != nil {
+			m.unwatch()
+			m.unwatch = nil
+		}
+		m.game.Set(nil)
+		m.running.Set(false)
+	}
+	c, err := client.Open(m.dir.GetUntracked())
+	if err != nil {
+		c, err = m.discover()
+	}
+	if err == nil {
+		m.open(c)
+	}
 }
 
 // spawn runs f off the engine's goroutine for as long as the app is open.
@@ -495,7 +536,7 @@ func (m *model) refresh() {
 		}
 		m.told = found
 		// These pages already show them.
-		if page := m.page.GetUntracked(); (page == pageInstalled || page == pageHome) && m.addon.GetUntracked() == "" {
+		if page := m.page.GetUntracked(); (page == pageInstalled || page == pagePacks || page == pageWelcome) && m.addon.GetUntracked() == "" {
 			return
 		}
 		m.toaster.Show(ui.ToastContent{ID: toastID, Type: ui.ToastInfo, Title: locales.Updates(m.cx, len(found)), Duration: -1,
@@ -529,7 +570,7 @@ func (m *model) show(page string) {
 	switch page {
 	case pageSettings:
 		m.measure()
-	case pageHome, pageBrowse, pageInstalled, pageBackups, pageCheckup, pageHistory:
+	case pageWelcome, pagePacks, pageBrowse, pageInstalled, pageBackups, pageCheckup, pageHistory:
 	default:
 		m.learnPack(page)
 	}

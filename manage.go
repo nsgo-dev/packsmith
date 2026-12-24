@@ -22,8 +22,8 @@ func (m *model) managePage(cx *core.Scope, page string) core.Node {
 		title    string
 		icon     func() *core.SVG
 	}{
-		{pageCheckup, "checkup", locales.Checkup(cx), lucide.Stethoscope}, {pageBackups, "backups", locales.SettingsBackups(cx), lucide.Archive},
-		{pageHistory, "history", locales.History(cx), lucide.Clock}, {pageSettings, "settings", locales.Settings(cx), lucide.Settings},
+		{pageSettings, "settings", locales.Settings(cx), lucide.Settings}, {pageCheckup, "checkup", locales.Checkup(cx), lucide.Stethoscope},
+		{pageBackups, "backups", locales.SettingsBackups(cx), lucide.Archive}, {pageHistory, "history", locales.History(cx), lucide.Clock},
 	}
 	colors := ui.ColorsOf(cx)
 	var spines []core.Node
@@ -51,15 +51,17 @@ func (m *model) managePage(cx *core.Scope, page string) core.Node {
 			}, Children: cells}))
 	}
 	var body []core.Node
-	switch page {
-	case pageCheckup:
-		body = m.checkupPage(cx)
-	case pageBackups:
-		body = m.backupsPage(cx)
-	case pageHistory:
-		body = m.historyPage(cx)
-	case pageSettings:
+	switch {
+	case page == pageSettings:
 		body = m.settingsPage(cx)
+	case m.game.Get() == nil:
+		body = []core.Node{empty(cx, locales.GameMissing(cx), big(ui.Button{TestID: "choose", Text: locales.ChooseFolder(cx), Icon: lucide.FolderOpen, OnPress: m.choose}))}
+	case page == pageCheckup:
+		body = m.checkupPage(cx)
+	case page == pageBackups:
+		body = m.backupsPage(cx)
+	case page == pageHistory:
+		body = m.historyPage(cx)
 	}
 	return m.twoColumns(cx, vstack(core.Style{Gap: 4}, spines...), body...)
 }

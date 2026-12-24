@@ -28,7 +28,7 @@ func (m *model) back() {
 			m.cx.Post(from.Focus)
 		}
 	case m.isPack(m.page.GetUntracked()):
-		m.show(pageHome)
+		m.show(pagePacks)
 	}
 }
 
@@ -44,14 +44,16 @@ func (m *model) backLink(cx *core.Scope, title string) core.Node {
 // pageName is what a link back to the page shown says.
 func (m *model) pageName(cx *core.Scope) string {
 	switch page := m.page.Get(); page {
-	case pageHome:
-		return locales.Home(cx)
+	case pageWelcome:
+		return locales.Welcome(cx)
+	case pagePacks:
+		return locales.Packs(cx)
 	case pageBrowse:
 		return locales.Library(cx)
 	case pageInstalled:
 		return locales.InstalledAddons(cx)
 	case pageCheckup, pageBackups, pageHistory, pageSettings:
-		return locales.Manage(cx)
+		return locales.Settings(cx)
 	default:
 		p, _ := m.pack(page)
 		return p.name
@@ -61,8 +63,7 @@ func (m *model) pageName(cx *core.Scope) string {
 // addonPage is everything about one addon.
 func (m *model) addonPage(cx *core.Scope, id string) core.Node {
 	a := m.about(id)
-	m.addonPassed.Set(false)
-	return ground(cx, core.Scroll{TestID: "details", Style: ui.FillRest, OnScroll: func(e core.ScrollEvent) { m.addonPassed.Set(e.Offset.Y > 8) }, Children: []core.Node{
+	return ground(cx, core.Scroll{TestID: "details", Style: ui.FillRest, Children: []core.Node{
 		m.addonHead(cx, a),
 		core.View{Style: core.Style{Gap: 44, Display: core.DisplayGrid, FlexShrink: core.NoShrink}, StyleFunc: func() core.Style {
 			s := core.Style{GridTemplateColumns: "minmax(0, 1fr) 260px 150px", Padding: core.Edges{Left: margin(cx), Right: margin(cx), Bottom: 32}}
@@ -103,7 +104,7 @@ func (m *model) packsOf(id string) []pack {
 func (m *model) addonHead(cx *core.Scope, a catalog.Addon) core.Node {
 	colors := ui.ColorsOf(cx)
 	return core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 28, FlexShrink: core.NoShrink}, StyleFunc: func() core.Style {
-		return core.Style{Padding: core.Edges{Left: margin(cx), Right: margin(cx), Top: navHeight + 16 + m.room()}}
+		return core.Style{Padding: core.Edges{Left: margin(cx), Right: margin(cx), Top: 28 + m.room()}}
 	}, Children: []core.Node{
 		m.plinth(plinth{addon: a, height: 140, size: 96, style: core.Style{Width: core.Pt(140), Height: core.Pt(140), CornerRadius: 24, BorderCurve: core.BorderCurveContinuous}}),
 		vstack(grow,
