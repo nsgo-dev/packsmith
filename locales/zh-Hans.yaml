@@ -247,3 +247,10 @@ clearSearch: 清除搜索
 updateNamed: "更新 {name}"
 repairNamed: "修复 {name}"
 openPack: 查看
+welcome: 欢迎
+battleNet: 战网客户端
+battleNetCheck: 战网检测
+battleNetFound: 已安装
+battleNetMissing: 未检测到
+detectAgain: 重新检测
+checkingUpdates: 正在检查更新…

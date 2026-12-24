@@ -247,3 +247,10 @@ clearSearch: Clear search
 updateNamed: "Update {name}"
 repairNamed: "Repair {name}"
 openPack: View Pack
+welcome: Welcome
+battleNet: Battle.net
+battleNetCheck: Battle.net Detection
+battleNetFound: Installed
+battleNetMissing: Not found
+detectAgain: Detect Again
+checkingUpdates: Checking for updates…

@@ -27,11 +27,11 @@ func (m *model) homePage(cx *core.Scope) core.Node {
 	shown := core.NewMemo(cx, func() string { return m.featured().id })
 	height := func() core.Points {
 		if narrow(cx) {
-			return 296
+			return 280
 		}
-		return 376
+		return 360
 	}
-	return m.scenePage("page", m.passed, height, core.Dynamic(func(cx *core.Scope) core.Node {
+	return m.scenePage("page", height, core.Dynamic(func(cx *core.Scope) core.Node {
 		p, ok := m.pack(shown.Get())
 		if !ok {
 			return core.View{}
@@ -78,7 +78,7 @@ func (m *model) homeCopy(p pack) core.Node {
 		return core.View{Style: core.Style{Position: core.Absolute}, StyleFunc: func() core.Style {
 			s := core.Style{Left: core.Pt(margin(cx)), Bottom: core.Pt(36), MaxWidth: core.Pt(520)}
 			if narrow(cx) {
-				s.Bottom, s.MaxWidth = core.Pt(22), core.Pt(470)
+				s.Bottom, s.MaxWidth = core.Pt(22), core.Pt(280)
 			}
 			return s
 		}, Children: body}
@@ -118,7 +118,7 @@ func (m *model) updatesPanel(p pack) core.Node {
 				StyleFunc: func() core.Style {
 					s := core.Style{Right: core.Pt(margin(cx)), Bottom: core.Pt(36), Width: core.Pt(324), Color: colors.Text(), BorderColor: colors.Line(), Background: either(cx, core.RGBA(0xFFFFFF, .9), core.RGBA(0x2E2F34, .9))}
 					if narrow(cx) {
-						s.Bottom, s.Width = core.Pt(22), core.Pt(304)
+						s.Bottom, s.Width = core.Pt(22), core.Pt(280)
 					}
 					return s
 				}, Children: []core.Node{
@@ -168,7 +168,7 @@ func (m *model) shelf(cx *core.Scope) core.Node {
 	}
 	// The books take the whole width, so that every row ends where the page does.
 	width := core.NewMemo(cx, func() core.Points {
-		least, room := core.Points(160), cx.Env().Window().Width-2*margin(cx)
+		least, room := core.Points(160), paneWidth(cx)-2*margin(cx)
 		if narrow(cx) {
 			least = 138
 		}
@@ -219,13 +219,13 @@ func (m *model) bookButton(cx *core.Scope, p pack, width core.Points) core.Node 
 func (m *model) startPage(cx *core.Scope) core.Node {
 	height := func() core.Points {
 		if narrow(cx) {
-			return 330
+			return 310
 		}
-		return 392
+		return 370
 	}
-	return m.scenePage("page", m.passed, height, themed(sceneTheme, func(cx *core.Scope) core.Node {
-		return core.View{Style: ui.FillRest.Merge(center).Merge(core.Style{}), StyleFunc: func() core.Style {
-			return core.Style{Background: ownGround(cx), Padding: core.Edges{Top: navHeight + m.room()}}
+	return m.scenePage("page", height, themed(sceneTheme, func(cx *core.Scope) core.Node {
+		return core.View{Style: ui.FillRest.Merge(center), StyleFunc: func() core.Style {
+			return core.Style{Background: ownGround(cx), Padding: core.Edges{Top: m.room()}}
 		}, Children: []core.Node{
 			core.Image{Source: core.ImageSource{Data: look.Logo}, ElementsHidden: true, Style: core.Style{Width: core.Pt(128), Height: core.Pt(128)}},
 			core.Text{TestID: "missing", Content: locales.GameMissing(cx), Style: core.Style{FontSize: 28, LineHeight: 38, FontWeight: ui.Bold, Margin: core.Edges{Top: 14, Bottom: 20}}, StyleFunc: ui.Colored(ui.ColorsOf(cx).Text)},

@@ -91,7 +91,7 @@ func TestFindsWay(t *testing.T) {
 	if app.Exists("id:addon-questie") {
 		t.Fatal("the bags show a quest addon")
 	}
-	app.Press("id:nav-home")
+	app.Press("id:nav-packs")
 	app.WaitFor("id:shelf", wait)
 	fill(app, "id:search", "questie")
 	app.WaitFor("id:addon-questie", wait)
@@ -131,7 +131,7 @@ func TestAddPack(t *testing.T) {
 	if got := on(t, game); got != "bartender4 bigwigs littlewigs mini-overshields quartz questie threat-plates threatclassic2" {
 		t.Fatalf("after adding the tank's: %q", got)
 	}
-	visit(app, "home")
+	visit(app, "packs")
 	app.WaitFor("id:current-light", wait)
 
 	// What is there already but off is only turned on.
@@ -159,7 +159,7 @@ func TestAddPack(t *testing.T) {
 	}
 }
 
-// TestShelf checks that every pack is on the home page without scrolling sideways, however wide the window is.
+// TestShelf checks that every pack is on the packs page without scrolling sideways, however wide the window is.
 func TestShelf(t *testing.T) {
 	c, err := catalog.Builtin()
 	if err != nil {
@@ -167,12 +167,14 @@ func TestShelf(t *testing.T) {
 	}
 	for _, width := range []core.Points{860, 1180, 1720} {
 		app := start(t, newSource("v1"), newGame(t), "zh-Hans", nsgotest.Size(width, 760))
+		visit(app, "packs")
 		app.WaitFor("id:shelf", wait)
 		settle(app)
 		var right core.Points
+		side := sidebarWidthFor(width)
 		for _, p := range c.Packs {
 			b := app.Find("id:nav-" + p.ID).Bounds()
-			if b.Origin.X < 24 || b.Origin.X+b.Size.Width > width-24 {
+			if b.Origin.X < side+24 || b.Origin.X+b.Size.Width > width-24 {
 				t.Errorf("at %v the book of %s is at %v", width, p.ID, b)
 			}
 			right = max(right, b.Origin.X+b.Size.Width)
@@ -187,24 +189,14 @@ func TestShelf(t *testing.T) {
 func TestKeepsPlace(t *testing.T) {
 	game := newGame(t)
 	app := start(t, newSource("v1"), game, "zh-Hans", nsgotest.Size(860, 560))
-	bar := func() core.Color { return app.Find("id:navigation").Style.Background }
 	visit(app, "full")
 	app.WaitFor("id:pack-full", wait)
 	settle(app)
 	app.Scroll("id:page", 290)
-	if bar() == 0 {
-		t.Fatal("the navigation has no ground over a scrolled page")
-	}
 	app.Press("id:addon-bigwigs")
 	app.WaitFor("id:details", wait)
-	if bar() != 0 {
-		t.Error("the navigation has a ground over the addon's scene")
-	}
 	app.Key("Escape")
 	app.WaitForGone("id:details", wait)
-	if bar() == 0 {
-		t.Error("back on the scrolled page the navigation has no ground")
-	}
 	app.Key("Escape")
 	app.WaitFor("id:shelf", wait)
 
@@ -234,7 +226,7 @@ func TestBannerMakesRoom(t *testing.T) {
 	app.DropFiles("id:shell", "file://"+bad)
 	app.WaitFor("id:error", wait)
 	settle(app)
-	for _, page := range []string{"browse", "installed", "checkup"} {
+	for _, page := range []string{"welcome", "browse", "installed", "checkup"} {
 		visit(app, page)
 		settle(app)
 		title, banner := app.Find("id:page-title").Bounds(), app.Find("id:error").Bounds()
@@ -688,6 +680,7 @@ func TestRelaunchSparesGitHub(t *testing.T) {
 	if slices.ContainsFunc(app.Texts(), func(s string) bool { return strings.Contains(s, "limiting requests") }) {
 		t.Error("an installed addon shows that its older versions could not be read, which looks like the uninstall failed")
 	}
+	visit(app, "welcome")
 	app.WaitFor("id:check", wait)
 	app.WaitUntil(wait, func() bool { return app.Enabled("id:check") })
 	app.Press("id:check")
@@ -733,6 +726,7 @@ func TestGameOpen(t *testing.T) {
 	app.WaitUntil(wait, func() bool {
 		return slices.ContainsFunc(app.Texts(), func(s string) bool { return strings.Contains(s, "/reload") })
 	})
+	visit(app, "welcome")
 	settle(app)
 	app.Screenshot("running")
 	if app.Exists("id:battlenet") {
@@ -778,4 +772,52 @@ func TestElvUI(t *testing.T) {
 	if got := on(t, game); got != "bigwigs elvui littlewigs questie" {
 		t.Fatalf("switched to %q", got)
 	}
+}
+
+// TestWelcomeAndSidebar verifies the sidebar navigation structure, bottom settings entry, Battle.net detection, and update check on the welcome page.
+func TestWelcomeAndSidebar(t *testing.T) {
+	game, src := newGame(t), newSource("v1")
+	hasBN := false
+	app := startWith(t, deps{
+		detectBattleNet: func() (client.BattleNet, bool) {
+			if !hasBN {
+				return client.BattleNet{}, false
+			}
+			return client.BattleNet{Path: "/Applications/Battle.net.app"}, true
+		},
+	}, src, game, "zh-Hans")
+
+	for _, id := range []string{"nav-welcome", "nav-packs", "nav-browse", "nav-installed", "nav-manage"} {
+		app.WaitFor("id:"+id, wait)
+	}
+	app.WaitFor("id:battlenet", wait)
+	app.WaitFor("id:battlenet-status", wait)
+	app.WaitFor("text:未检测到", wait)
+	app.WaitFor("id:check", wait)
+
+	// Re-detect picks up Battle.net once installed.
+	hasBN = true
+	app.WaitUntil(wait, func() bool { return app.Enabled("id:detect-battlenet") })
+	app.Press("id:detect-battlenet")
+	app.WaitFor("id:battlenet-status >> text:已安装", wait)
+
+	// Bottom settings entry opens the settings page with manage sections.
+	app.Press("id:nav-manage")
+	app.WaitFor("id:language", wait)
+	for _, id := range []string{"nav-settings", "nav-checkup", "nav-backups", "nav-history"} {
+		app.WaitFor("id:"+id, wait)
+	}
+
+	// Installing a pack and checking updates from the welcome page shows updates and updates all addons.
+	installPack(t, app, "light")
+	visit(app, "welcome")
+	src.version.Store("v2")
+	app.WaitFor("id:check", wait)
+	app.WaitUntil(wait, func() bool { return app.Enabled("id:check") })
+	app.Press("id:check")
+	app.WaitFor("id:update-all", wait)
+	settle(app)
+	app.Screenshot("welcome-updates")
+	app.Press("id:update-all")
+	app.WaitForGone("id:update-all", wait)
 }

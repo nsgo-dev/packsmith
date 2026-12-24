@@ -199,7 +199,9 @@ func TestPickFiles(t *testing.T) {
 
 	// Later versions are then found by the name of the file chosen.
 	src.version.Store("v2")
+	visit(app, "welcome")
 	ready(app, "check")
+	ready(app, "show-updates")
 	ready(app, "update-gh:someone/Quiet")
 	app.WaitForGone("id:update-gh:someone/Quiet", wait)
 }
@@ -218,7 +220,7 @@ func TestLinks(t *testing.T) {
 		if !slices.Contains(app.OpenedURLs, "https://github.com/Questie/Questie") {
 			t.Errorf("opened %q", app.OpenedURLs)
 		}
-		app.Press("id:nav-home")
+		app.Press("id:nav-welcome")
 		app.OpenURL = func(string) bool { return false }
 		ready(app, "battlenet")
 		app.WaitUntil(wait, func() bool {
@@ -234,7 +236,7 @@ func TestLinks(t *testing.T) {
 	app.PickDirectories = func(nsgotest.DirectoryPick) []core.Directory { return []core.Directory{{Path: other}} }
 	ready(app, "change-folder")
 	app.WaitUntil(wait, func() bool { return slices.Contains(app.Texts(), other) })
-	app.Press("id:nav-home")
+	app.Press("id:nav-welcome")
 	app.WaitForGone("id:show-updates", wait)
 }
 

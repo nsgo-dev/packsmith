@@ -130,7 +130,7 @@ func (m *model) notice(cx *core.Scope) core.Node {
 				ui.IconButton{Icon: lucide.X, Label: locales.Dismiss(cx), Size: 28, IconSize: 14, OnPress: dismiss},
 			}}
 	}
-	return core.View{OnLayout: func(b core.Bounds) { m.noticed.Set(b.Size.Height) }, Style: core.Style{Position: core.Absolute, Left: core.Pt(0), Right: core.Pt(0), Top: core.Pt(navHeight + 8), Gap: 8, PointerEvents: core.PointerEventsBoxNone}, StyleFunc: func() core.Style { return core.Style{Padding: core.Symmetric(0, margin(cx))} }, Children: []core.Node{
+	return core.View{OnLayout: func(b core.Bounds) { m.noticed.Set(b.Size.Height) }, Style: core.Style{Position: core.Absolute, Left: core.Pt(0), Right: core.Pt(0), Top: core.Pt(12), Gap: 8, PointerEvents: core.PointerEventsBoxNone}, StyleFunc: func() core.Style { return core.Style{Padding: core.Symmetric(0, margin(cx))} }, Children: []core.Node{
 		core.Show{When: m.recovered.Get, Then: func(*core.Scope) core.Node {
 			return banner("recovered", lucide.Info, colors.Muted, func() string { return locales.Recovered(cx) }, func() { m.recovered.Set(false) })
 		}},

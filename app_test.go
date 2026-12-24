@@ -185,6 +185,11 @@ func startWith(t *testing.T, d deps, src *fakeSource, game, locale string, opts 
 		return src
 	}
 	d.discover = func() (*client.Client, error) { return client.Open(game) }
+	if d.detectBattleNet == nil {
+		d.detectBattleNet = func() (client.BattleNet, bool) {
+			return client.BattleNet{Path: "/Applications/Battle.net.app"}, true
+		}
+	}
 	return nsgotest.StartApp(t, App(d), append([]nsgotest.Option{nsgotest.Size(1180, 760),
 		nsgotest.Environment(core.Environment{OS: core.OSMacOS, Idiom: core.IdiomDesktop, Locale: locale})}, opts...)...)
 }
@@ -198,14 +203,16 @@ func fill(app *nsgotest.App, field, text string) {
 	app.Type(field, text)
 }
 
-// visit goes to a page or a pack as a user does: a pack stands on the home page and the sections of the manage page beside each other.
+// visit goes to a page or a pack as a user does: a pack stands on the packs page and the sections of the manage page beside each other.
 func visit(app *nsgotest.App, page string) {
 	switch page {
 	case "checkup", "backups", "history", "settings":
+		app.WaitFor("id:nav-manage", wait)
 		app.Press("id:nav-manage")
-	case "home", "browse", "installed":
+	case "welcome", "packs", "browse", "installed":
 	default:
-		app.Press("id:nav-home")
+		app.WaitFor("id:nav-packs", wait)
+		app.Press("id:nav-packs")
 	}
 	app.WaitFor("id:nav-"+page, wait)
 	app.Press("id:nav-" + page)

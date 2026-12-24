@@ -27,9 +27,9 @@ func standWidth(cx *core.Scope) core.Points {
 // columnTop is the space over the columns.
 func columnTop(cx *core.Scope) core.Points {
 	if narrow(cx) {
-		return 2
+		return 18
 	}
-	return 16
+	return 24
 }
 
 // shade is the room a cover's shadow needs at its sides.
@@ -41,13 +41,16 @@ func (m *model) twoColumns(cx *core.Scope, stand core.Node, body ...core.Node) c
 		return core.Style{Padding: core.Edges{Top: columnTop(cx), Right: margin(cx), Left: 2, Bottom: 32}}
 	}, Children: body}}}}
 	if stand != nil {
-		cells = append([]core.Node{core.Scroll{HideIndicator: true, Style: core.Style{FlexShrink: core.NoShrink, Margin: core.Edges{Left: -shade, Right: -shade}}, StyleFunc: func() core.Style { return core.Style{Width: core.Pt(standWidth(cx) + 2*shade)} }, Children: []core.Node{
+		cells = append([]core.Node{core.View{Style: core.Style{FlexShrink: core.NoShrink, Margin: core.Edges{Left: -shade, Right: -shade}}, StyleFunc: func() core.Style {
+			w := standWidth(cx) + 2*shade
+			return core.Style{Width: core.Pt(w), MinWidth: core.Pt(w)}
+		}, Children: []core.Node{core.Scroll{HideIndicator: true, Style: ui.FillRest, Children: []core.Node{
 			core.View{StyleFunc: func() core.Style {
 				return core.Style{Padding: core.Edges{Top: columnTop(cx), Left: shade, Right: shade, Bottom: 40}}
-			}, Children: []core.Node{stand}}}}}, cells...)
+			}, Children: []core.Node{stand}}}}}}}, cells...)
 	}
 	return core.View{Style: ui.FillRest.Merge(core.Style{Direction: core.Row}), StyleFunc: func() core.Style {
-		s := core.Style{Padding: core.Edges{Top: navHeight + m.room(), Left: margin(cx)}, Gap: 30}
+		s := core.Style{Padding: core.Edges{Top: m.room(), Left: margin(cx)}, Gap: 30}
 		if narrow(cx) {
 			s.Gap = 20
 		}

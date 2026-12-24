@@ -14,9 +14,9 @@ import (
 // libraryPage is every addon on offer, by search and category.
 func (m *model) libraryPage(cx *core.Scope) core.Node {
 	return core.View{TestID: "page", Style: ui.FillRest.Merge(core.Style{Direction: core.Row}), StyleFunc: func() core.Style {
-		s := core.Style{Padding: core.Edges{Top: navHeight + 12 + m.room(), Left: margin(cx) - 10}, Gap: 26}
+		s := core.Style{Padding: core.Edges{Top: 22 + m.room(), Left: margin(cx) - 10}, Gap: 26}
 		if narrow(cx) {
-			s.Padding.Top -= 12
+			s.Padding.Top = 16 + m.room()
 			s.Gap = 10
 		}
 		return s
@@ -68,7 +68,8 @@ func (m *model) categoryColumn(cx *core.Scope) core.Node {
 		if narrow(cx) {
 			width = 44
 		}
-		return core.Scroll{TestID: "categories", HideIndicator: true, Style: core.Style{Width: core.Pt(width), FlexShrink: core.NoShrink}, Children: []core.Node{vstack(core.Style{Gap: 1, Padding: core.Edges{Bottom: 20}}, items...)}}
+		return core.View{Style: core.Style{Width: core.Pt(width), MinWidth: core.Pt(width), FlexShrink: core.NoShrink}, Children: []core.Node{
+			core.Scroll{TestID: "categories", HideIndicator: true, Style: ui.FillRest, Children: []core.Node{vstack(core.Style{Gap: 1, Padding: core.Edges{Bottom: 20}}, items...)}}}}
 	})
 }
 

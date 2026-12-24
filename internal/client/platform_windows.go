@@ -23,6 +23,13 @@ func installRoots() []string {
 	return roots
 }
 
+func battleNetPaths(root string) []string {
+	return []string{
+		filepath.Join(root, "Battle.net", "Battle.net Launcher.exe"),
+		filepath.Join(root, "Battle.net", "Battle.net.exe"),
+	}
+}
+
 // gameRunning opens the game's executables for writing without changing them: Windows refuses that with a sharing violation while one runs.
 func gameRunning(dir string) (bool, error) {
 	files, err := filepath.Glob(filepath.Join(dir, "*.exe"))

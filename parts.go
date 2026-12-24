@@ -255,7 +255,7 @@ func (m *model) scene(p pack) core.Node {
 		if p.mine {
 			layers = []core.Node{
 				core.View{Style: core.Style{Position: core.Absolute, Right: core.Pt(0), Top: core.Pt(0), Width: core.Pt(850), Height: core.Pct(100)}, Children: []core.Node{m.sheetOf(p.members, 9, 7, 96, 14, 0, 40)}},
-				core.View{Style: covering.Merge(center).Merge(core.Style{Top: core.Pt(navHeight)}), Children: []core.Node{m.stand(p, 170)}},
+				core.View{Style: covering.Merge(center), Children: []core.Node{m.stand(p, 170)}},
 			}
 		}
 		layers = append(layers, fade(90, func(shade core.Color) []core.ColorStop {
