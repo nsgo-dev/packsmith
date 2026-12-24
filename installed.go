@@ -16,73 +16,217 @@ import (
 	"github.com/nsgo-dev/packsmith/locales"
 )
 
-// standWidth is that of the cover at the start of a page.
-func standWidth(cx *core.Scope) core.Points {
+type gameVersion struct {
+	id     string
+	name   string
+	client *client.Client
+}
+
+func (m *model) gameVersions(cx *core.Scope) []gameVersion {
+	c := m.game.Get()
+	if c == nil {
+		return nil
+	}
+	return []gameVersion{{
+		id:     "forever",
+		name:   locales.Game(cx),
+		client: c,
+	}}
+}
+
+func versionColumnWidth(cx *core.Scope) core.Points {
 	if narrow(cx) {
 		return 164
 	}
-	return 220
+	return 216
 }
 
-// columnTop is the space over the columns.
-func columnTop(cx *core.Scope) core.Points {
-	if narrow(cx) {
-		return 18
-	}
-	return 24
-}
-
-// shade is the room a cover's shadow needs at its sides.
-const shade = 24
-
-// twoColumns puts stand at the start of a page, beside a body that scrolls.
-func (m *model) twoColumns(cx *core.Scope, stand core.Node, body ...core.Node) core.Node {
-	cells := []core.Node{core.Scroll{TestID: "page", Style: ui.FillRest, Children: []core.Node{core.View{StyleFunc: func() core.Style {
-		return core.Style{Padding: core.Edges{Top: columnTop(cx), Right: margin(cx), Left: 2, Bottom: 32}}
-	}, Children: body}}}}
-	if stand != nil {
-		cells = append([]core.Node{core.View{Style: core.Style{FlexShrink: core.NoShrink, Margin: core.Edges{Left: -shade, Right: -shade}}, StyleFunc: func() core.Style {
-			w := standWidth(cx) + 2*shade
-			return core.Style{Width: core.Pt(w), MinWidth: core.Pt(w)}
-		}, Children: []core.Node{core.Scroll{HideIndicator: true, Style: ui.FillRest, Children: []core.Node{
-			core.View{StyleFunc: func() core.Style {
-				return core.Style{Padding: core.Edges{Top: columnTop(cx), Left: shade, Right: shade, Bottom: 40}}
-			}, Children: []core.Node{stand}}}}}}}, cells...)
-	}
-	return core.View{Style: ui.FillRest.Merge(core.Style{Direction: core.Row}), StyleFunc: func() core.Style {
-		s := core.Style{Padding: core.Edges{Top: m.room(), Left: margin(cx)}, Gap: 30}
-		if narrow(cx) {
-			s.Gap = 20
-		}
-		return s
-	}, Children: cells}
-}
-
-// installedPage lists every addon in the game: those of the pack in use, the others managed here, then the ones that came another way.
+// installedPage has a top toolbar for checking updates across all games, a game-version selector on the left,
+// and the selected game version's dedicated addon list and actions on the right.
 func (m *model) installedPage(cx *core.Scope) core.Node {
 	colors := ui.ColorsOf(cx)
-	stand := core.Dynamic(func(cx *core.Scope) core.Node {
-		var cells []core.Node
-		if p, ok := m.pack(m.state.Get().ActivePack); ok {
-			cells = append(cells, core.View{Style: core.Style{Margin: core.Edges{Bottom: 20}}, Children: []core.Node{m.bookButton(cx, p, standWidth(cx))}})
-		}
-		return vstack(core.Style{}, append(cells, ringed(cx, -2, core.View{TestID: "open-folder", Role: core.RoleButton, Label: locales.ShowFolder(cx), OnPress: func(core.PressEvent) { m.revealPath(cx, m.game.GetUntracked().Dir) },
-			Style: core.Style{Padding: core.Symmetric(8, 10), Margin: core.Symmetric(0, -10), CornerRadius: 9, Gap: 2, Cursor: core.CursorPointer}, StyleFunc: func() core.Style { return core.Style{Hover: &core.Style{Background: colors.Hover()}} }, Children: []core.Node{
-				hstack(core.Style{Gap: 8}, glyph(lucide.FolderOpen, 16, colors.Text), text(locales.Game(cx), buttonText, colors.Text)),
-				core.Text{Content: m.game.Get().Dir, MaxLines: 2, Style: typeMeta, StyleFunc: ui.Colored(colors.Faint)},
-			}}))...)
-	})
-	return m.twoColumns(cx, stand,
-		header(pageTitle(func() string { return locales.InstalledAddons(cx) }), m.filters(cx), spacer(),
-			more(cx, "installed-menu",
-				ui.MenuItem{TestID: "add", Text: locales.AddAddon(cx), Icon: lucide.Plus, OnSelect: m.addSheet},
-				ui.MenuItem{TestID: "new-pack", Text: locales.NewPack(cx), Icon: lucide.PackagePlus, Disabled: func() bool { return len(m.state.Get().Addons) == 0 }, OnSelect: m.newPackSheet},
-				ui.MenuItem{TestID: "import-pack", Text: locales.ImportPack(cx), Icon: lucide.PackageOpen, OnSelect: m.importSheet}),
-			core.Show{When: func() bool { return len(m.updates()) > 0 }, Then: func(cx *core.Scope) core.Node {
-				return big(ui.Button{TestID: "update-all", Text: locales.UpdateAll(cx), Disabled: m.busy, OnPress: func() { m.updateAddons(m.updates()) }})
-			}}),
-		core.Func(m.installedLists),
-		core.Show{When: func() bool { return len(m.adoptable()) > 0 && m.filter.Get() == "" }, Then: m.adoptBanner})
+	selectedVersion := core.NewSignal(cx, "forever")
+
+	toolbar := header(
+		pageTitle(func() string { return locales.InstalledAddons(cx) }),
+		spacer(),
+		textFunc(func() string {
+			if at := m.checked.Get(); !at.IsZero() {
+				return locales.CheckedAt(cx, at.Local())
+			}
+			return ""
+		}, typeMeta.Merge(core.Style{FlexShrink: core.NoShrink, Margin: core.Edges{Right: 4}}), colors.Faint),
+		big(ui.Button{
+			TestID:   "check-updates",
+			Text:     locales.CheckUpdates(cx),
+			Icon:     lucide.RefreshCw,
+			Variant:  ui.ButtonSecondary,
+			Busy:     m.checking.Get,
+			Disabled: func() bool { return m.busy() || m.checking.Get() },
+			OnPress:  m.checkNow,
+		}),
+		core.Show{When: func() bool { return len(m.updates()) > 0 }, Then: func(cx *core.Scope) core.Node {
+			return big(ui.Button{TestID: "update-all", Text: locales.UpdateAll(cx), Disabled: m.busy, OnPress: func() { m.updateAddons(m.updates()) }})
+		}},
+	)
+
+	versionList := core.View{
+		Style: core.Style{FlexShrink: core.NoShrink},
+		StyleFunc: func() core.Style {
+			w := versionColumnWidth(cx)
+			return core.Style{Width: core.Pt(w), MinWidth: core.Pt(w)}
+		},
+		Children: []core.Node{
+			core.Scroll{
+				TestID:        "game-versions",
+				HideIndicator: true,
+				Style:         ui.FillRest,
+				Children: []core.Node{
+					core.Dynamic(func(cx *core.Scope) core.Node {
+						versions := m.gameVersions(cx)
+						var rows []core.Node
+						for _, v := range versions {
+							ver := v
+							selected := func() bool { return selectedVersion.Get() == ver.id }
+							total := func() int { return len(m.state.Get().Addons) + len(m.others.Get()) }
+							iconColor := func() core.Color {
+								if selected() {
+									return accentMark(cx)
+								}
+								return colors.Muted()
+							}
+							rows = append(rows, ringed(cx, -2, core.View{
+								TestID:   "game-version-" + ver.id,
+								Role:     core.RoleButton,
+								Label:    ver.name,
+								Selected: selected,
+								OnPress:  func(core.PressEvent) { selectedVersion.Set(ver.id) },
+								Style: core.Style{
+									Direction: core.Row, AlignItems: core.AlignCenter, Gap: 10,
+									Padding: core.Symmetric(10, 12), CornerRadius: 10,
+									BorderCurve: core.BorderCurveContinuous, Cursor: core.CursorPointer,
+									FlexShrink: core.NoShrink,
+								},
+								StyleFunc: func() core.Style {
+									if selected() {
+										return core.Style{Background: colors.Pressed()}
+									}
+									return core.Style{Hover: &core.Style{Background: colors.Hover()}}
+								},
+								Children: []core.Node{
+									core.Show{When: selected, Then: func(*core.Scope) core.Node {
+										return core.View{
+											Style:     core.Style{Position: core.Absolute, Left: core.Pt(0), Top: core.Pt(10), Bottom: core.Pt(10), Width: core.Pt(3), CornerRadius: 2, PointerEvents: core.PointerEventsNone},
+											StyleFunc: ui.Filled(func() core.Color { return accentMark(cx) }),
+										}
+									}},
+									glyph(lucide.Gamepad2, 17, iconColor),
+									vstack(grow,
+										core.Text{
+											Content:  ver.name,
+											MaxLines: 1,
+											Style:    typeName,
+											StyleFunc: func() core.Style {
+												if selected() {
+													return core.Style{Color: colors.Text()}
+												}
+												return core.Style{Color: colors.Muted()}
+											},
+										},
+										textFunc(func() string { return locales.CountAddons(cx, total()) }, typeMeta, colors.Faint),
+									),
+									core.Show{When: func() bool { return len(m.updates()) > 0 }, Then: func(*core.Scope) core.Node {
+										return pill("version-updates-"+ver.id, func() int { return len(m.updates()) }, false)
+									}},
+								},
+							}))
+						}
+						return vstack(core.Style{Gap: 4, Padding: core.Edges{Bottom: 24}}, rows...)
+					}),
+				},
+			},
+		},
+	}
+
+	versionPane := core.Scroll{
+		TestID: "page",
+		Style:  ui.FillRest,
+		Children: []core.Node{
+			core.Dynamic(func(cx *core.Scope) core.Node {
+				versions := m.gameVersions(cx)
+				if len(versions) == 0 {
+					return core.View{}
+				}
+				cur := versions[0]
+				for _, v := range versions {
+					if v.id == selectedVersion.Get() {
+						cur = v
+						break
+					}
+				}
+				return vstack(core.Style{Padding: core.Edges{Left: 2, Right: 2, Bottom: 32}},
+					m.versionHeader(cx, cur),
+					m.filters(cx),
+					core.Func(m.installedLists),
+					core.Show{When: func() bool { return len(m.adoptable()) > 0 && m.filter.Get() == "" }, Then: m.adoptBanner},
+				)
+			}),
+		},
+	}
+
+	return core.View{
+		Style: ui.FillRest,
+		StyleFunc: func() core.Style {
+			top := core.Points(22) + m.room()
+			if narrow(cx) {
+				top = 16 + m.room()
+			}
+			return core.Style{Padding: core.Edges{Top: top, Left: leftMargin(cx), Right: margin(cx)}}
+		},
+		Children: []core.Node{
+			toolbar,
+			core.View{
+				Style: ui.FillRest.Merge(core.Style{Direction: core.Row}),
+				StyleFunc: func() core.Style {
+					gap := core.Points(20)
+					if narrow(cx) {
+						gap = 14
+					}
+					return core.Style{Gap: gap}
+				},
+				Children: []core.Node{versionList, versionPane},
+			},
+		},
+	}
+}
+
+// versionHeader shows the selected game version's title, folder path, and per-version actions.
+func (m *model) versionHeader(cx *core.Scope, v gameVersion) core.Node {
+	colors := ui.ColorsOf(cx)
+	return core.View{
+		TestID:    "version-header-" + v.id,
+		Style:     core.Style{Padding: core.Symmetric(14, 16), Gap: 12, Margin: core.Edges{Bottom: 14}},
+		StyleFunc: surface(cx),
+		Children: []core.Node{
+			hstack(core.Style{Gap: 10},
+				vstack(grow,
+					core.Text{Content: v.name, Role: core.RoleHeader, MaxLines: 1, Style: typeSection, StyleFunc: ui.Colored(colors.Text)},
+					core.Text{Content: v.client.Dir, MaxLines: 1, Style: typeMeta, StyleFunc: ui.Colored(colors.Faint)},
+				),
+				more(cx, "installed-menu",
+					ui.MenuItem{TestID: "new-pack", Text: locales.NewPack(cx), Icon: lucide.PackagePlus, Disabled: func() bool { return len(m.state.Get().Addons) == 0 }, OnSelect: m.newPackSheet},
+					ui.MenuItem{TestID: "import-pack", Text: locales.ImportPack(cx), Icon: lucide.PackageOpen, OnSelect: m.importSheet}),
+			),
+			core.View{
+				Style: core.Style{Direction: core.Row, Wrap: core.Wrap, AlignItems: core.AlignCenter, Gap: 8},
+				Children: []core.Node{
+					little(ui.Button{TestID: "open-folder", Text: locales.OpenGameFolder(cx), Icon: lucide.FolderOpen, IconSize: 15, Variant: ui.ButtonSecondary, OnPress: func() { m.revealPath(cx, v.client.Dir) }}),
+					little(ui.Button{TestID: "add", Text: locales.AddAddon(cx), Icon: lucide.Plus, IconSize: 15, Variant: ui.ButtonSecondary, OnPress: m.addSheet}),
+					little(ui.Button{TestID: "sync-character-settings", Text: locales.SyncCharacterSettings(cx), Icon: lucide.Users, IconSize: 15, Variant: ui.ButtonSecondary, Disabled: m.busy, OnPress: m.copySheet}),
+				},
+			},
+		},
+	}
 }
 
 func (m *model) adoptBanner(cx *core.Scope) core.Node {
@@ -140,7 +284,7 @@ func (m *model) filters(cx *core.Scope) core.Node {
 		}}
 	}
 	return core.Show{When: func() bool { return len(m.state.Get().Addons) > 0 }, Then: func(cx *core.Scope) core.Node {
-		return hstack(core.Style{Gap: 2, Margin: core.Edges{Left: 10}}, item("all", "", locales.FilterAll), item("updates", filterUpdates, locales.FilterUpdates), item("off", filterOff, locales.FilterOff), item("problems", filterProblems, locales.FilterProblems))
+		return hstack(core.Style{Gap: 4, Margin: core.Edges{Bottom: 6}}, item("all", "", locales.FilterAll), item("updates", filterUpdates, locales.FilterUpdates), item("off", filterOff, locales.FilterOff), item("problems", filterProblems, locales.FilterProblems))
 	}}
 }
 
@@ -204,31 +348,33 @@ func (m *model) installedLists(cx *core.Scope) core.Node {
 			return m.installedRow(cx, core.Untracked(cx, id))
 		})
 	}
+	listCols := func() core.GridTracks {
+		available := paneWidth(cx) - versionColumnWidth(cx) - 2*margin(cx) - 20
+		if available < 600 {
+			return columns(1)
+		}
+		return columns(2)
+	}
 	group := func(title func() string, top core.Points, any func() bool, rows ...core.Node) core.Node {
 		return core.Show{When: any, Then: func(cx *core.Scope) core.Node {
 			return core.Group{
 				core.Show{When: func() bool { return title() != "" }, Then: func(cx *core.Scope) core.Node {
 					return core.Text{ContentFunc: title, Role: core.RoleHeader, Style: buttonText.Merge(core.Style{LineHeight: 20}), StyleFunc: func() core.Style {
-						s := core.Style{Color: ui.ColorsOf(cx).Muted(), Margin: core.Edges{Top: 14, Bottom: 8}}
+						s := core.Style{Color: ui.ColorsOf(cx).Muted(), Margin: core.Edges{Top: 12, Bottom: 8}}
 						if narrow(cx) {
 							s.Margin.Top = top
 						}
 						return s
 					}}
 				}},
-				grid(func() core.GridTracks {
-					if narrow(cx) {
-						return columns(1)
-					}
-					return columns(2)
-				}, 10, rows...),
+				grid(listCols, 10, rows...),
 			}
 		}}
 	}
 	return core.Show{When: func() bool { return total() > 0 }, Then: func(cx *core.Scope) core.Node {
 		return vstack(core.Style{},
 			group(func() string { return shown.Get().first }, 0, func() bool { return len(shown.Get().a) > 0 }, managed(func() []string { return shown.Get().a })),
-			group(func() string { return shown.Get().second }, 14, func() bool { return len(shown.Get().b)+len(shown.Get().found) > 0 }, managed(func() []string { return shown.Get().b }),
+			group(func() string { return shown.Get().second }, 12, func() bool { return len(shown.Get().b)+len(shown.Get().found) > 0 }, managed(func() []string { return shown.Get().b }),
 				core.Each(func() []string { return shown.Get().found }, itself, func(cx *core.Scope, name func() string, _ func() int) core.Node {
 					row := core.NewMemoFunc(cx, func() []client.Found {
 						return slices.DeleteFunc(slices.Clone(m.others.Get()), func(f client.Found) bool { return f.Name != name() })
@@ -251,8 +397,8 @@ func (m *model) installedLists(cx *core.Scope) core.Node {
 func (m *model) installedRow(cx *core.Scope, id string) core.Node {
 	a, colors := m.about(id), ui.ColorsOf(cx)
 	off := func() bool { return m.state.Get().Addons[id].Disabled }
-	return m.pressCard(cx, a, core.Style{Padding: core.Edges{Right: 14}, Gap: 12},
-		m.plinth(plinth{addon: a, height: cardHeight, off: off, style: core.Style{Width: core.Pt(cardHeight), Height: core.Pt(cardHeight), CornerRadii: cardCorners}}),
+	return m.pressCard(cx, a, core.Style{Padding: core.Edges{Right: 12}, Gap: 10},
+		m.plinth(plinth{addon: a, height: cardHeight, off: off, style: core.Style{Width: core.Pt(62), Height: core.Pt(cardHeight), CornerRadii: cardCorners}}),
 		vstack(grow, core.Text{Content: a.Name, MaxLines: 1, Style: typeName, StyleFunc: func() core.Style {
 			if off() {
 				return core.Style{Color: colors.Faint()}

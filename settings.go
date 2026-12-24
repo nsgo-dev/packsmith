@@ -95,48 +95,33 @@ func (m *model) settingsPage(cx *core.Scope) []core.Node {
 			Options: []ui.Option[string]{{Value: "", Label: locales.FollowSystem(cx)}, {Value: "zh-Hans", Label: "简体中文"}, {Value: "en", Label: "English"}}}),
 		m.lookChoice(cx),
 	)
-	game := list(cx, setting(
-		name(cx, locales.GameFolder(cx), textFunc(func() string {
-			if c := m.game.Get(); c != nil {
-				return c.Dir
-			}
-			return locales.GameMissing(cx)
-		}, typeMeta, colors.Faint)),
-		reveal("reveal-game", func() string { return m.game.GetUntracked().Dir }, noGame),
-		little(ui.Button{TestID: "change-folder", Text: locales.Change(cx), Variant: ui.ButtonSecondary, Disabled: m.busy, OnPress: m.choose}),
-	))
-	storage := list(cx,
+	gameAndStorage := list(cx,
+		setting(
+			name(cx, locales.GameFolder(cx), textFunc(func() string {
+				if c := m.game.Get(); c != nil {
+					return c.Dir
+				}
+				return locales.GameMissing(cx)
+			}, typeMeta, colors.Faint)),
+			reveal("reveal-game", func() string { return m.game.GetUntracked().Dir }, noGame),
+			little(ui.Button{TestID: "change-folder", Text: locales.Change(cx), Variant: ui.ButtonSecondary, Disabled: m.busy, OnPress: m.choose}),
+		),
 		setting(name(cx, locales.Downloads(cx)), number(func() int64 { return m.sizes.Get().downloads }),
 			little(ui.Button{TestID: "clear", Text: locales.Clear(cx), Variant: ui.ButtonSecondary, Disabled: func() bool { return m.busy() || m.sizes.Get().downloads == 0 }, OnPress: m.clearDownloads})),
 		setting(name(cx, locales.Backups(cx)), number(func() int64 { return m.sizes.Get().backups }),
 			reveal("reveal-backups", func() string { return filepath.Dir(m.game.GetUntracked().Backups()) }, func() bool { return noGame() || m.sizes.Get().backups == 0 })),
 	)
 	section := func(title string, body core.Node) core.Node {
-		return core.View{StyleFunc: func() core.Style {
-			if narrow(cx) {
-				return core.Style{Gap: 6}
-			}
-			return core.Style{Direction: core.Row, Gap: 20}
-		}, Children: []core.Node{
-			core.View{StyleFunc: func() core.Style {
-				if narrow(cx) {
-					return core.Style{}
-				}
-				return core.Style{Width: core.Pt(84), Padding: core.Edges{Top: 14}, FlexShrink: core.NoShrink}
-			}, Children: []core.Node{core.Text{Content: title, Role: core.RoleHeader, Style: heroText}}},
-			core.View{StyleFunc: func() core.Style {
-				if narrow(cx) {
-					return core.Style{}
-				}
-				return grow
-			}, Children: []core.Node{body}},
-		}}
+		return vstack(core.Style{Gap: 8},
+			core.Text{Content: title, Role: core.RoleHeader, Style: typeSmall.Merge(core.Style{FontWeight: ui.Semibold, Padding: core.Edges{Left: 4}}), StyleFunc: ui.Colored(colors.Muted)},
+			body,
+		)
 	}
-	return []core.Node{vstack(core.Style{Gap: 14},
+	return []core.Node{vstack(core.Style{Gap: 18},
 		section(locales.General(cx), general),
-		section(locales.GameSection(cx), game),
+		section(locales.GameAndStorage(cx), gameAndStorage),
 		section(locales.Network(cx), m.networkCard(cx)),
-		section(locales.Storage(cx), storage))}
+	)}
 }
 
 var selectStyle = core.Style{Width: core.Pt(176), Height: core.Pt(32), CornerRadius: 8, AlignSelf: core.AlignCenter}
@@ -146,7 +131,7 @@ func setting(cells ...core.Node) core.Node {
 	return hstack(core.Style{Gap: 10, MinHeight: core.Pt(48), Padding: core.Edges{Left: 16, Right: 14, Top: 7, Bottom: 7}}, cells...)
 }
 
-// lookChoice shows each appearance as a small window.
+// lookChoice shows each appearance as a small window preview card.
 func (m *model) lookChoice(cx *core.Scope) core.Node {
 	colors := ui.ColorsOf(cx)
 	light, dark := core.RGB(0xF6F6F8), core.RGB(0x222327)
@@ -184,7 +169,9 @@ func (m *model) lookChoice(cx *core.Scope) core.Node {
 	}, Children: []core.Node{
 		name(cx, locales.Appearance(cx)),
 		hstack(core.Style{Gap: 8},
-			option("system", "", locales.FollowSystem(cx), light, dark), option("light", "light", locales.Light(cx), light, light), option("dark", "dark", locales.Dark(cx), dark, dark)),
+			option("system", "", locales.FollowSystem(cx), light, dark),
+			option("light", "light", locales.Light(cx), light, light),
+			option("dark", "dark", locales.Dark(cx), dark, dark)),
 	}}
 }
 
@@ -243,7 +230,7 @@ func (m *model) networkCard(cx *core.Scope) core.Node {
 			Options: []ui.Option[network.Mode]{{Value: network.System, Label: locales.FollowSystem(cx)}, {Value: network.Manual, Label: locales.ProxyManual(cx)}, {Value: network.None, Label: locales.ProxyNone(cx)}}}), core.Show{When: func() bool { return mode.Get() == network.Manual }, Then: func(cx *core.Scope) core.Node {
 			return core.Group{divider(cx), setting(name(cx, locales.ProxyAddress(cx)), field("proxy", locales.ProxyAddress(cx), "http://127.0.0.1:7890", proxy))}
 		}}},
-		setting(name(cx, locales.Prefix(cx), core.Text{Content: locales.PrefixHint(cx), Style: typeMeta, StyleFunc: ui.Colored(colors.Faint)}), field("prefix", locales.Prefix(cx), "https://", prefix)),
+		setting(name(cx, locales.Prefix(cx)), field("prefix", locales.Prefix(cx), "https://", prefix)),
 		setting(core.Text{TestID: "network-result", ContentFunc: func() string { return cmp.Or(problem.Get(), result.Get()) }, Style: grow.Merge(buttonText), StyleFunc: func() core.Style {
 			if problem.Get() != "" {
 				return core.Style{Color: colors.Danger()}

@@ -259,9 +259,9 @@ func (m *model) scene(p pack) core.Node {
 			}
 		}
 		layers = append(layers, fade(90, func(shade core.Color) []core.ColorStop {
-			return []core.ColorStop{stop(shade.Faded(.8), core.Pct(0)), stop(shade.Faded(.45), core.Pct(29)), stop(shade.Faded(0), core.Pct(46))}
+			return []core.ColorStop{stop(shade.Faded(.08), core.Pct(0)), stop(shade.Faded(.45), core.Pct(24)), stop(shade.Faded(.28), core.Pct(42)), stop(shade.Faded(0), core.Pct(60))}
 		}), fade(180, func(shade core.Color) []core.ColorStop {
-			return []core.ColorStop{stop(shade.Faded(.5), core.Pt(0)), stop(shade.Faded(0), core.Pt(90))}
+			return []core.ColorStop{stop(shade.Faded(.36), core.Pt(0)), stop(shade.Faded(0), core.Pt(80))}
 		}))
 		return core.View{Style: covering.Merge(core.Style{Overflow: core.Hidden}), StyleFunc: func() core.Style { return core.Style{Background: ownGround(cx)} }, Children: layers}
 	})

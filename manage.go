@@ -15,40 +15,56 @@ import (
 	"github.com/nsgo-dev/packsmith/locales"
 )
 
-// managePage puts the four sections beside the one shown.
+// managePage shows Settings and its companion tools (Checkup, Backups, History) under one compact top tab bar.
 func (m *model) managePage(cx *core.Scope, page string) core.Node {
 	sections := []struct {
 		page, id string
 		title    string
 		icon     func() *core.SVG
 	}{
-		{pageSettings, "settings", locales.Settings(cx), lucide.Settings}, {pageCheckup, "checkup", locales.Checkup(cx), lucide.Stethoscope},
-		{pageBackups, "backups", locales.SettingsBackups(cx), lucide.Archive}, {pageHistory, "history", locales.History(cx), lucide.Clock},
+		{pageSettings, "settings", locales.Settings(cx), lucide.Settings},
+		{pageCheckup, "checkup", locales.Checkup(cx), lucide.Stethoscope},
+		{pageBackups, "backups", locales.SettingsBackups(cx), lucide.Archive},
+		{pageHistory, "history", locales.History(cx), lucide.Clock},
 	}
 	colors := ui.ColorsOf(cx)
-	var spines []core.Node
+	var tabs []core.Node
 	for _, s := range sections {
-		on := s.page == page
+		sec := s
+		on := sec.page == page
 		color := colors.Muted
 		if on {
 			color = colors.Text
 		}
 		cells := []core.Node{
-			glyph(s.icon, 18, color), core.Text{Content: s.title, MaxLines: 1, Style: grow.Merge(heroText), StyleFunc: ui.Colored(color)},
+			glyph(sec.icon, 15, color),
+			core.Text{Content: sec.title, MaxLines: 1, Style: buttonText, StyleFunc: ui.Colored(color)},
 		}
-		if s.page == pageCheckup {
+		if sec.page == pageCheckup {
 			cells = append(cells, core.Show{When: func() bool { return len(m.findings()) > 0 }, Then: func(*core.Scope) core.Node {
 				return pill("problem-count", func() int { return len(m.findings()) }, true)
 			}})
 		}
-		spines = append(spines, ringed(cx, 2, core.View{TestID: "nav-" + s.id, Role: core.RoleButton, Label: s.title, Selected: func() bool { return on }, OnPress: func(core.PressEvent) { m.show(s.page) },
-			Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 12, Height: core.Pt(44), Padding: core.Symmetric(0, 14), CornerRadius: 10, BorderCurve: core.BorderCurveContinuous, Cursor: core.CursorPointer},
+		tabs = append(tabs, ringed(cx, -2, core.View{
+			TestID:   "nav-" + sec.id,
+			Role:     core.RoleButton,
+			Label:    sec.title,
+			Selected: func() bool { return on },
+			OnPress:  func(core.PressEvent) { m.show(sec.page) },
+			Style: core.Style{
+				Direction: core.Row, AlignItems: core.AlignCenter, Gap: 7,
+				Height: core.Pt(34), Padding: core.Symmetric(0, 12),
+				CornerRadius: 9, BorderCurve: core.BorderCurveContinuous,
+				Cursor: core.CursorPointer, FlexShrink: core.NoShrink,
+			},
 			StyleFunc: func() core.Style {
 				if on {
 					return core.Style{Background: colors.Pressed()}
 				}
 				return core.Style{Hover: &core.Style{Background: colors.Hover()}}
-			}, Children: cells}))
+			},
+			Children: cells,
+		}))
 	}
 	var body []core.Node
 	switch {
@@ -63,7 +79,31 @@ func (m *model) managePage(cx *core.Scope, page string) core.Node {
 	case page == pageHistory:
 		body = m.historyPage(cx)
 	}
-	return m.twoColumns(cx, vstack(core.Style{Gap: 4}, spines...), body...)
+	return core.Scroll{
+		TestID: "page",
+		Style:  ui.FillRest,
+		Children: []core.Node{
+			core.View{
+				StyleFunc: func() core.Style {
+					top := core.Points(22) + m.room()
+					if narrow(cx) {
+						top = 16 + m.room()
+					}
+					return core.Style{Padding: core.Edges{Top: top, Left: leftMargin(cx), Right: margin(cx), Bottom: 36}}
+				},
+				Children: []core.Node{
+					vstack(core.Style{MaxWidth: core.Pt(860), Width: core.Pct(100)},
+						header(pageTitle(func() string { return locales.Settings(cx) })),
+						core.View{
+							Style:    core.Style{Direction: core.Row, Wrap: core.Wrap, AlignItems: core.AlignCenter, Gap: 6, Margin: core.Edges{Bottom: 20}},
+							Children: tabs,
+						},
+						vstack(core.Style{}, body...),
+					),
+				},
+			},
+		},
+	}
 }
 
 func (m *model) checkupPage(cx *core.Scope) []core.Node {
@@ -120,23 +160,28 @@ func (m *model) checkupPage(cx *core.Scope) []core.Node {
 			}}))
 	}
 	return []core.Node{
-		header(pageTitle(func() string {
-			if n := len(m.findings()); n > 0 {
-				return locales.Problems(cx, n)
-			}
-			return locales.NoProblems(cx)
-		}), spacer(), textFunc(func() string {
-			if at := m.readAt.Get(); !at.IsZero() {
-				return locales.CheckedAt(cx, at.Local())
-			}
-			return ""
-		}, typeText.Merge(core.Style{FontVariant: core.FontTabularNums, Margin: core.Edges{Right: 4}}), colors.Faint), big(ui.Button{TestID: "recheck", Text: locales.CheckAgain(cx), Icon: lucide.RefreshCw, Variant: ui.ButtonSecondary, Disabled: m.busy, OnPress: func() {
-			m.do(func(context.Context) error { return nil }, func() {
-				if len(m.findings()) == 0 {
-					m.say(locales.NoProblems(cx))
+		header(
+			core.Text{ContentFunc: func() string {
+				if n := len(m.findings()); n > 0 {
+					return locales.Problems(cx, n)
 				}
-			})
-		}})),
+				return locales.NoProblems(cx)
+			}, Role: core.RoleHeader, MaxLines: 1, Style: typeSection.Merge(core.Style{FlexShrink: core.NoShrink})},
+			spacer(),
+			textFunc(func() string {
+				if at := m.readAt.Get(); !at.IsZero() {
+					return locales.CheckedAt(cx, at.Local())
+				}
+				return ""
+			}, typeText.Merge(core.Style{FontVariant: core.FontTabularNums, Margin: core.Edges{Right: 4}}), colors.Faint),
+			big(ui.Button{TestID: "recheck", Text: locales.CheckAgain(cx), Icon: lucide.RefreshCw, Variant: ui.ButtonSecondary, Disabled: m.busy, OnPress: func() {
+				m.do(func(context.Context) error { return nil }, func() {
+					if len(m.findings()) == 0 {
+						m.say(locales.NoProblems(cx))
+					}
+				})
+			}}),
+		),
 		grid(func() core.GridTracks {
 			if narrow(cx) {
 				return columns(4)
@@ -190,7 +235,7 @@ func (m *model) backupsPage(cx *core.Scope) []core.Node {
 		client.ReasonImport: {locales.ReasonImport(cx), lucide.Upload}, reasonQuit: {locales.ReasonQuit(cx), lucide.LogOut}, "": {locales.ReasonManual(cx), lucide.Hand}}
 	return []core.Node{
 		header(core.Show{When: func() bool { return len(m.snapshots.Get()) > 0 }, Then: func(cx *core.Scope) core.Node {
-			return pageTitle(func() string { return locales.BackupCount(cx, len(m.snapshots.Get())) })
+			return core.Text{ContentFunc: func() string { return locales.BackupCount(cx, len(m.snapshots.Get())) }, Role: core.RoleHeader, MaxLines: 1, Style: typeSection.Merge(core.Style{FlexShrink: core.NoShrink})}
 		}}, spacer(),
 			more(cx, "backups-menu",
 				ui.MenuItem{TestID: "copy-settings", Text: locales.CopySettings(cx), Icon: lucide.Users, OnSelect: m.copySheet},

@@ -254,3 +254,14 @@ battleNetFound: 已安装
 battleNetMissing: 未检测到
 detectAgain: 重新检测
 checkingUpdates: 正在检查更新…
+addonDescription: 插件说明
+noReleaseNotes: 暂无更新说明
+openGameFolder: 打开游戏目录
+syncCharacterSettings: 同步配置到其他角色
+gameAndStorage: 游戏与存储
+previousSlide: 上一页
+nextSlide: 下一页
+includedInPacks: 所属整合包
+folders: 插件目录
+license: 许可证
+category: 分类

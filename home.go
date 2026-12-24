@@ -2,6 +2,7 @@ package main
 
 import (
 	"slices"
+	"strconv"
 	"time"
 	"unicode/utf8"
 
@@ -13,39 +14,121 @@ import (
 	"github.com/nsgo-dev/packsmith/locales"
 )
 
-// featured is the pack the home page opens with: the one in use, or the first on offer.
-func (m *model) featured() pack {
+// carouselPacks picks the packs featured in the top carousel: the active pack first, then curated built-in packs.
+func (m *model) carouselPacks() []pack {
 	all := m.allPacks()
-	if i := slices.IndexFunc(all, func(p pack) bool { return p.id == m.state.Get().ActivePack }); i >= 0 {
-		return all[i]
+	if len(all) == 0 {
+		return nil
 	}
-	return all[0]
+	var slides []pack
+	seen := map[string]bool{}
+	add := func(id string) {
+		if id == "" || seen[id] {
+			return
+		}
+		if i := slices.IndexFunc(all, func(p pack) bool { return p.id == id }); i >= 0 {
+			seen[id] = true
+			slides = append(slides, all[i])
+		}
+	}
+	add(m.state.Get().ActivePack)
+	for _, id := range []string{"leveling", "full", "elvui-pack", "dungeon", "light"} {
+		if len(slides) >= 5 {
+			break
+		}
+		add(id)
+	}
+	for _, p := range all {
+		if len(slides) >= 5 {
+			break
+		}
+		add(p.id)
+	}
+	return slides
 }
 
 func (m *model) homePage(cx *core.Scope) core.Node {
-	// Installing an addon must not draw the page anew, only another pack.
-	shown := core.NewMemo(cx, func() string { return m.featured().id })
+	// Keep the carousel stable when addons install; only rebuild slide order when packs or active pack change.
+	slideIDs := core.NewMemoFunc(cx, func() []string {
+		slides := m.carouselPacks()
+		ids := make([]string, len(slides))
+		for i, p := range slides {
+			ids[i] = p.id
+		}
+		return ids
+	}, slices.Equal[[]string])
+	index := core.NewSignal(cx, 0)
+	reset := make(chan struct{}, 1)
+	stop := make(chan struct{})
+	cx.Cleanup(func() { close(stop) })
+	go func() {
+		ticker := time.NewTicker(8 * time.Second)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-stop:
+				return
+			case <-reset:
+				ticker.Reset(8 * time.Second)
+			case <-ticker.C:
+				cx.Post(func() {
+					n := len(core.Untracked(cx, slideIDs.Get))
+					if n > 1 {
+						index.Set((index.GetUntracked() + 1) % n)
+					}
+				})
+			}
+		}
+	}()
+	jump := func(next int) {
+		n := len(slideIDs.GetUntracked())
+		if n == 0 {
+			return
+		}
+		next = ((next % n) + n) % n
+		index.Set(next)
+		select {
+		case reset <- struct{}{}:
+		default:
+		}
+	}
 	height := func() core.Points {
 		if narrow(cx) {
-			return 280
+			return 276
 		}
-		return 360
+		return 348
 	}
-	return m.scenePage("page", height, core.Dynamic(func(cx *core.Scope) core.Node {
-		p, ok := m.pack(shown.Get())
+	heroCarousel := core.Dynamic(func(cx *core.Scope) core.Node {
+		ids := slideIDs.Get()
+		if len(ids) == 0 {
+			return core.View{}
+		}
+		cur := index.Get()
+		if cur >= len(ids) {
+			cur = 0
+		}
+		p, ok := m.pack(ids[cur])
 		if !ok {
 			return core.View{}
 		}
-		return core.View{Style: ui.FillRest, Children: []core.Node{m.scene(p), m.homeCopy(p), m.updatesPanel(p)}}
-	}), m.shelf(cx))
+		return core.View{
+			TestID: "packs-carousel",
+			Style:  ui.FillRest,
+			Children: []core.Node{
+				m.scene(p),
+				m.carouselOverlay(p, cur, len(ids), jump),
+			},
+		}
+	})
+	return m.scenePage("page", height, heroCarousel, m.shelf(cx))
 }
 
-// homeCopy is what the scene says of the pack.
-func (m *model) homeCopy(p pack) core.Node {
+// carouselOverlay displays the active carousel pack's title and description on the left,
+// a View Pack action on the right, and slide controls along the bottom.
+func (m *model) carouselOverlay(p pack, current, total int, jump func(int)) core.Node {
 	return themed(sceneTheme, func(cx *core.Scope) core.Node {
 		colors := ui.ColorsOf(cx)
-		updates := core.NewMemo(cx, func() bool { return len(m.updates()) > 0 })
-		body := []core.Node{
+		leftBody := []core.Node{
 			core.Show{When: func() bool { return m.state.Get().ActivePack == p.id }, Then: func(cx *core.Scope) core.Node {
 				return core.View{TestID: "current-" + p.id, Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 6, Margin: core.Edges{Bottom: 4}}, Children: []core.Node{
 					glyph(lucide.Check, 14, colors.Text), text(locales.InUse(cx), buttonText, colors.Text)}}
@@ -53,35 +136,93 @@ func (m *model) homeCopy(p pack) core.Node {
 			heroTitle(cx, p.name),
 		}
 		if p.summary != "" {
-			body = append(body, core.Text{Content: p.summary, MaxLines: 1, Style: typeLead.Merge(core.Style{Margin: core.Edges{Top: 6}}), StyleFunc: ui.Colored(colors.Muted)})
+			leftBody = append(leftBody, core.Text{Content: p.summary, MaxLines: 2, Style: typeLead.Merge(core.Style{Margin: core.Edges{Top: 6}}), StyleFunc: ui.Colored(colors.Muted)})
 		}
-		body = append(body, hstack(core.Style{Gap: 8, Margin: core.Edges{Top: 20}},
-			core.Show{When: func() bool { return m.state.Get().ActivePack == p.id }, Then: func(cx *core.Scope) core.Node {
-				return core.Show{When: m.running.Get, Then: m.playButton, Else: func(cx *core.Scope) core.Node {
-					// Updates come before playing, and only one button is the next thing to do.
-					return core.Dynamic(func(cx *core.Scope) core.Node {
-						b := ui.Button{TestID: "battlenet", Text: locales.OpenBattleNet(cx), Icon: lucide.Play, OnPress: m.openBattleNet}
-						if updates.Get() {
-							b.Variant = ui.ButtonSecondary
-						}
-						return hero(b)
-					})
-				}}
-			}},
-			core.Dynamic(func(cx *core.Scope) core.Node {
-				b := ui.Button{TestID: "open-pack", Text: locales.OpenPack(cx), OnPress: func() { m.show(p.id) }}
-				if m.state.Get().ActivePack == p.id {
-					b.Variant = ui.ButtonSecondary
-				}
-				return hero(b)
-			})))
-		return core.View{Style: core.Style{Position: core.Absolute}, StyleFunc: func() core.Style {
-			s := core.Style{Left: core.Pt(margin(cx)), Bottom: core.Pt(36), MaxWidth: core.Pt(520)}
-			if narrow(cx) {
-				s.Bottom, s.MaxWidth = core.Pt(22), core.Pt(280)
+		viewBtn := hero(ui.Button{
+			TestID:   "open-pack",
+			Text:     locales.OpenPack(cx),
+			Icon:     lucide.ArrowRight,
+			IconSize: 16,
+			OnPress:  func() { m.show(p.id) },
+			Style:    core.Style{FlexShrink: core.NoShrink, Padding: core.Symmetric(0, 20)},
+		})
+		navBtn := func(testID, label string, icon func() *core.SVG, onPress func()) core.Node {
+			return ringed(cx, 0, core.View{
+				TestID:  testID,
+				Role:    core.RoleButton,
+				Label:   label,
+				OnPress: func(core.PressEvent) { onPress() },
+				Style: core.Style{
+					Width: core.Pt(30), Height: core.Pt(30), CornerRadius: 15,
+					AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter,
+					BorderWidth: 1, Cursor: core.CursorPointer, FlexShrink: core.NoShrink,
+					BackdropFilters: []core.Filter{core.Blur(16)},
+				},
+				StyleFunc: func() core.Style {
+					return core.Style{
+						Background:  either(cx, core.RGBA(0xFFFFFF, .72), core.RGBA(0x1B1C20, .62)),
+						BorderColor: colors.Line(),
+						Hover:       &core.Style{Background: either(cx, core.RGBA(0xFFFFFF, .92), core.RGBA(0x2E2F34, .85))},
+					}
+				},
+				Children: []core.Node{glyph(icon, 15, colors.Text)},
+			})
+		}
+		var dots []core.Node
+		for i := range total {
+			idx := i
+			active := idx == current
+			w := core.Points(7)
+			if active {
+				w = 22
 			}
-			return s
-		}, Children: body}
+			dots = append(dots, ringed(cx, 2, core.View{
+				TestID:   "carousel-dot-" + strconv.Itoa(idx),
+				Role:     core.RoleButton,
+				Label:    strconv.Itoa(idx+1) + " / " + strconv.Itoa(total),
+				Selected: func() bool { return active },
+				OnPress:  func(core.PressEvent) { jump(idx) },
+				Style:    core.Style{Height: core.Pt(18), Padding: core.Symmetric(0, 2), JustifyContent: core.JustifyCenter, Cursor: core.CursorPointer},
+				Children: []core.Node{
+					core.View{
+						Style: core.Style{Width: core.Pt(w), Height: core.Pt(6), CornerRadius: 3},
+						StyleFunc: func() core.Style {
+							if active {
+								return core.Style{Background: accentMark(cx)}
+							}
+							return core.Style{Background: colors.Text().Faded(.32)}
+						},
+					},
+				},
+			}))
+		}
+		controls := core.Show{When: func() bool { return total > 1 }, Then: func(*core.Scope) core.Node {
+			return hstack(core.Style{Gap: 10, Margin: core.Edges{Top: 18}},
+				navBtn("carousel-prev", locales.PreviousSlide(cx), lucide.ChevronLeft, func() { jump(current - 1) }),
+				hstack(core.Style{Gap: 4}, dots...),
+				navBtn("carousel-next", locales.NextSlide(cx), lucide.ChevronRight, func() { jump(current + 1) }),
+			)
+		}}
+		return core.View{
+			Style: core.Style{Position: core.Absolute, Left: core.Pt(0), Right: core.Pt(0), Top: core.Pt(0), Bottom: core.Pt(0), JustifyContent: core.JustifyEnd},
+			StyleFunc: func() core.Style {
+				pad := core.Edges{Top: 28 + m.room(), Left: leftMargin(cx), Right: margin(cx), Bottom: 24}
+				if narrow(cx) {
+					pad.Top, pad.Bottom = 20+m.room(), 18
+				}
+				return core.Style{Padding: pad}
+			},
+			Children: []core.Node{
+				core.View{
+					Style: core.Style{Direction: core.Row, Wrap: core.Wrap, AlignItems: core.AlignEnd, JustifyContent: core.JustifySpaceBetween, Gap: 20, RowGap: 14},
+					Children: []core.Node{
+						vstack(core.Style{FlexGrow: 1, FlexBasis: core.Pt(260), MinWidth: core.Pt(0), MaxWidth: core.Pt(560)}, leftBody...),
+						viewBtn,
+					},
+				},
+				controls,
+			},
+		}
 	})
 }
 
@@ -95,67 +236,6 @@ func heroTitle(cx *core.Scope, title string) core.Node {
 		}
 		return typeHero.Merge(core.Style{Color: colors.Text(), Margin: core.Edges{Left: -3}})
 	}}}}
-}
-
-// updatesPanel lists the updates over the scene, or what the pack holds when there are none.
-func (m *model) updatesPanel(p pack) core.Node {
-	const most = 3
-	return core.Show{When: func() bool { return len(m.state.Get().Addons) > 0 }, Then: func(*core.Scope) core.Node {
-		return themed(sceneTheme, func(cx *core.Scope) core.Node {
-			colors := ui.ColorsOf(cx)
-			ids := core.NewMemoFunc(cx, func() []string {
-				list := m.updates()
-				if len(list) == 0 {
-					for _, id := range p.members {
-						if _, ok := m.state.Get().Addons[id]; ok {
-							list = append(list, id)
-						}
-					}
-				}
-				return list
-			}, slices.Equal[[]string])
-			return core.View{Style: core.Style{Position: core.Absolute, CornerRadius: 14, BorderCurve: core.BorderCurveContinuous, BorderWidth: 1, Padding: core.Edges{Top: 14, Left: 8, Right: 8, Bottom: 8}, BackdropFilters: []core.Filter{core.Blur(24)}, Shadows: []core.BoxShadow{ui.Shadow(0, 12, 32, 0, ui.Black(.16))}},
-				StyleFunc: func() core.Style {
-					s := core.Style{Right: core.Pt(margin(cx)), Bottom: core.Pt(36), Width: core.Pt(324), Color: colors.Text(), BorderColor: colors.Line(), Background: either(cx, core.RGBA(0xFFFFFF, .9), core.RGBA(0x2E2F34, .9))}
-					if narrow(cx) {
-						s.Bottom, s.Width = core.Pt(22), core.Pt(280)
-					}
-					return s
-				}, Children: []core.Node{
-					hstack(core.Style{Gap: 8, Padding: core.Edges{Left: 8, Right: 6}, Margin: core.Edges{Bottom: 8}, MinHeight: core.Pt(28)},
-						core.Show{When: func() bool { return len(m.updates()) > 0 }, Then: func(cx *core.Scope) core.Node {
-							return core.Group{
-								ringed(cx, 2, core.View{TestID: "show-updates", Role: core.RoleButton, Style: grow.Merge(core.Style{Cursor: core.CursorPointer}), OnPress: func(core.PressEvent) { m.filter.Set(filterUpdates); m.show(pageInstalled) }, Children: []core.Node{
-									core.Text{ContentFunc: func() string { return locales.Updates(cx, len(m.updates())) }, MaxLines: 1, Style: typeLead.Merge(core.Style{FontWeight: ui.Semibold})}}}),
-								little(ui.Button{TestID: "update-all", Text: locales.UpdateAll(cx), Disabled: m.busy, OnPress: func() { m.updateAddons(m.updates()) }}),
-							}
-						}, Else: func(cx *core.Scope) core.Node {
-							return core.Group{
-								core.Text{Content: locales.AllCurrent(cx), MaxLines: 1, Style: grow.Merge(typeLead).Merge(core.Style{FontWeight: ui.Semibold})},
-								core.Text{TestID: "checked", ContentFunc: func() string {
-									if at := m.checked.Get(); !at.IsZero() {
-										return at.Local().Format("15:04")
-									}
-									return ""
-								}, Style: typeText.Merge(core.Style{FontVariant: core.FontTabularNums}), StyleFunc: ui.Colored(colors.Faint)},
-							}
-						}}),
-					core.Dynamic(func(cx *core.Scope) core.Node {
-						var rows []core.Node
-						for _, id := range ids.Get()[:min(most, len(ids.Get()))] {
-							a := m.about(id)
-							rows = append(rows, ringed(cx, -2, core.View{Role: core.RoleButton, Label: a.Name, OnPress: func(core.PressEvent) { m.showAddon(id) },
-								Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 12, Height: core.Pt(52), Padding: core.Edges{Left: 8, Right: 6}, CornerRadius: 9, Cursor: core.CursorPointer}, StyleFunc: func() core.Style { return core.Style{Hover: &core.Style{Background: colors.Hover()}} }, Children: []core.Node{
-									m.plinth(plinth{addon: a, height: 40, style: core.Style{Width: core.Pt(40), Height: core.Pt(40), CornerRadius: 10}}),
-									vstack(grow, text(a.Name, typeName.Merge(core.Style{FontSize: 14}), colors.Text), m.line(cx, id, func(cx *core.Scope) core.Node { return m.versionLine(cx, id) })),
-									core.Show{When: func() bool { return m.next(id) != actionInstalled }, Then: func(cx *core.Scope) core.Node { return m.action(cx, id) }},
-								}}))
-						}
-						return vstack(core.Style{}, rows...)
-					}),
-				}}
-		})
-	}}
 }
 
 // shelf shows every pack as a book, in as many rows as they need.
@@ -178,7 +258,7 @@ func (m *model) shelf(cx *core.Scope) core.Node {
 	active := core.NewMemo(cx, func() string { return m.state.Get().ActivePack })
 	return vstack(core.Style{FlexShrink: core.NoShrink},
 		core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 8, Height: core.Pt(34)}, StyleFunc: func() core.Style {
-			return core.Style{Margin: core.Edges{Top: 22, Left: margin(cx), Right: margin(cx)}}
+			return core.Style{Margin: core.Edges{Top: 22, Left: leftMargin(cx), Right: margin(cx)}}
 		}, Children: []core.Node{
 			sectionTitle(locales.Packs(cx)), spacer(),
 			big(ui.Button{TestID: "import-pack", Text: locales.ImportPack(cx), Icon: lucide.Import, Variant: ui.ButtonSecondary, OnPress: m.importSheet}),
@@ -203,7 +283,7 @@ func (m *model) shelf(cx *core.Scope) core.Node {
 				books = append(books, m.bookButton(cx, p, w))
 			}
 			return core.View{TestID: "shelf", Style: core.Style{Direction: core.Row, Wrap: core.Wrap}, StyleFunc: func() core.Style {
-				return core.Style{Gap: gap(), Padding: core.Edges{Top: 14, Bottom: 36, Left: margin(cx), Right: margin(cx)}}
+				return core.Style{Gap: gap(), Padding: core.Edges{Top: 14, Bottom: 36, Left: leftMargin(cx), Right: margin(cx)}}
 			}, Children: books}
 		}))
 }
@@ -225,7 +305,7 @@ func (m *model) startPage(cx *core.Scope) core.Node {
 	}
 	return m.scenePage("page", height, themed(sceneTheme, func(cx *core.Scope) core.Node {
 		return core.View{Style: ui.FillRest.Merge(center), StyleFunc: func() core.Style {
-			return core.Style{Background: ownGround(cx), Padding: core.Edges{Top: m.room()}}
+			return core.Style{Background: ownGround(cx), Padding: core.Edges{Top: m.room(), Left: sidebarWidth(cx)}}
 		}, Children: []core.Node{
 			core.Image{Source: core.ImageSource{Data: look.Logo}, ElementsHidden: true, Style: core.Style{Width: core.Pt(128), Height: core.Pt(128)}},
 			core.Text{TestID: "missing", Content: locales.GameMissing(cx), Style: core.Style{FontSize: 28, LineHeight: 38, FontWeight: ui.Bold, Margin: core.Edges{Top: 14, Bottom: 20}}, StyleFunc: ui.Colored(ui.ColorsOf(cx).Text)},

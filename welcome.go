@@ -25,13 +25,13 @@ func (m *model) welcomeSceneID() string {
 	return ""
 }
 
-// welcomePage is the launcher-style home page: full-bleed hero with Open Battle.net, paired with Battle.net detection and update check cards.
+// welcomePage is the launcher-style home page: full-bleed hero with Logo/name at top-left and Battle.net launch at top-right, paired with detection and update cards.
 func (m *model) welcomePage(cx *core.Scope) core.Node {
 	height := func() core.Points {
 		if narrow(cx) {
-			return 204
+			return 184
 		}
-		return 276
+		return 232
 	}
 	return m.scenePage("page", height, m.welcomeHero(cx), m.welcomePanels(cx))
 }
@@ -49,16 +49,16 @@ func (m *model) welcomeHero(cx *core.Scope) core.Node {
 				}
 				return core.View{}
 			}),
-			// Soft side readability veil.
+			// Subtle readability veil only behind foreground content, keeping the left artwork rich under the frosted sidebar.
 			core.View{Style: covering, StyleFunc: func() core.Style {
 				shade := colors.Background()
 				return core.Style{Gradients: []core.Gradient{{
 					Kind: core.GradientLinear, Angle: 90,
 					Stops: []core.ColorStop{
-						stop(shade.Faded(.88), core.Pct(0)),
-						stop(shade.Faded(.56), core.Pct(38)),
-						stop(shade.Faded(.14), core.Pct(72)),
-						stop(shade.Faded(0), core.Pct(100)),
+						stop(shade.Faded(.08), core.Pct(0)),
+						stop(shade.Faded(.28), core.Pct(24)),
+						stop(shade.Faded(.18), core.Pct(56)),
+						stop(shade.Faded(0), core.Pct(85)),
 					},
 				}}}
 			}},
@@ -80,19 +80,19 @@ func (m *model) welcomeHero(cx *core.Scope) core.Node {
 	foreground := themed(sceneTheme, func(cx *core.Scope) core.Node {
 		colors := ui.ColorsOf(cx)
 		return core.View{
-			Style: core.Style{Position: core.Absolute, Left: core.Pt(0), Right: core.Pt(0), Top: core.Pt(0), Bottom: core.Pt(0), JustifyContent: core.JustifyEnd},
+			Style: core.Style{Position: core.Absolute, Left: core.Pt(0), Right: core.Pt(0), Top: core.Pt(0), Bottom: core.Pt(0), JustifyContent: core.JustifyStart},
 			StyleFunc: func() core.Style {
-				pad := core.Edges{Top: 28 + m.room(), Left: margin(cx), Right: margin(cx), Bottom: 28}
+				pad := core.Edges{Top: 28 + m.room(), Left: leftMargin(cx), Right: margin(cx), Bottom: 24}
 				if narrow(cx) {
-					pad.Top, pad.Bottom = 22+m.room(), 22
+					pad.Top, pad.Bottom = 22+m.room(), 18
 				}
 				return core.Style{Padding: pad}
 			},
 			Children: []core.Node{
-				vstack(core.Style{Gap: 18, AlignItems: core.AlignStart},
-					hstack(core.Style{Gap: 16},
-						core.Image{Source: core.ImageSource{Data: look.Logo}, ElementsHidden: true, Style: core.Style{Width: core.Pt(56), Height: core.Pt(56), FlexShrink: core.NoShrink}},
-						core.Text{TestID: "page-title", Content: "Packsmith", Role: core.RoleHeader, MaxLines: 1, Style: typeDisplay, StyleFunc: ui.Colored(colors.Text)},
+				hstack(core.Style{JustifyContent: core.JustifySpaceBetween, Gap: 16},
+					hstack(core.Style{Gap: 14, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)},
+						core.Image{Source: core.ImageSource{Data: look.Logo}, ElementsHidden: true, Style: core.Style{Width: core.Pt(44), Height: core.Pt(44), FlexShrink: core.NoShrink}},
+						core.Text{TestID: "page-title", Content: "Packsmith", Role: core.RoleHeader, MaxLines: 1, Style: core.Style{FontSize: 28, LineHeight: 36, FontWeight: ui.Bold, LetterSpacingEm: -0.015}, StyleFunc: ui.Colored(colors.Text)},
 					),
 					m.playButton(cx),
 				),
@@ -106,7 +106,7 @@ func (m *model) welcomePanels(cx *core.Scope) core.Node {
 	return core.View{
 		Style: core.Style{FlexShrink: core.NoShrink},
 		StyleFunc: func() core.Style {
-			return core.Style{Padding: core.Edges{Top: 4, Left: margin(cx), Right: margin(cx), Bottom: 36}}
+			return core.Style{Padding: core.Edges{Top: 4, Left: leftMargin(cx), Right: margin(cx), Bottom: 36}}
 		},
 		Children: []core.Node{
 			grid(func() core.GridTracks {

@@ -50,7 +50,7 @@ func (m *model) packPage(cx *core.Scope, id string) core.Node {
 	}
 	return m.scenePage("page", height, core.View{Style: ui.FillRest, Children: []core.Node{m.scene(p), m.packCopy(p)}},
 		core.View{Style: core.Style{Gap: 18, FlexShrink: core.NoShrink}, StyleFunc: func() core.Style {
-			return core.Style{Padding: core.Edges{Top: 20, Bottom: 32, Left: margin(cx), Right: margin(cx)}}
+			return core.Style{Padding: core.Edges{Top: 20, Bottom: 32, Left: leftMargin(cx), Right: margin(cx)}}
 		}, Children: []core.Node{members, m.turnedOffBy(cx, p)}})
 }
 
@@ -69,38 +69,54 @@ func (m *model) packCopy(p pack) core.Node {
 				ui.MenuSeparator{},
 				ui.MenuItem{TestID: "remove-pack", Text: locales.DeletePack(cx), Icon: lucide.Trash, Variant: ui.MenuItemDanger, OnSelect: func() { m.deletePack(p) }})
 		}
-		body := []core.Node{m.backLink(cx, locales.Packs(cx)), heroTitle(cx, p.name)}
+		info := []core.Node{heroTitle(cx, p.name)}
 		if p.summary != "" {
-			body = append(body, core.Text{Content: p.summary, MaxLines: 2, Style: typeLead.Merge(core.Style{Margin: core.Edges{Top: 6}}), StyleFunc: ui.Colored(colors.Muted)})
+			info = append(info, core.Text{Content: p.summary, MaxLines: 2, Style: typeLead.Merge(core.Style{Margin: core.Edges{Top: 6}}), StyleFunc: ui.Colored(colors.Muted)})
 		}
-		body = append(body,
-			core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 8}, StyleFunc: below(cx, 20, 12), Children: []core.Node{m.packAction(cx, p),
-				round(ui.Button{TestID: "share", Icon: lucide.Share2, Label: locales.CopyCode(cx), OnPress: func() { m.sharePack(p) }}),
-				// The menu opens over the scene but looks as everywhere.
-				themed(calm, func(cx *core.Scope) core.Node {
-					b := round(ui.Button{Icon: lucide.Ellipsis, Label: locales.More(cx)})
-					b.Tint = ui.ColorsOf(cx).Text
-					b.Variant = ui.ButtonGhost
-					return core.View{Style: core.Style{CornerRadius: 10}, StyleFunc: ui.Filled(ui.ColorsOf(cx).Hover), Children: []core.Node{ui.Menu{TestID: "pack-menu", Trigger: b, Children: menu}}}
-				})}},
-			core.Text{TestID: "pack-info", ContentFunc: func() string {
-				var size int64
-				for _, id := range p.members {
-					r := m.found.Get()[id].Release
-					if r.URL == "" {
-						return locales.CountAddons(cx, len(p.members))
-					}
-					size += r.Size
+		info = append(info, core.Text{TestID: "pack-info", ContentFunc: func() string {
+			var size int64
+			for _, id := range p.members {
+				r := m.found.Get()[id].Release
+				if r.URL == "" {
+					return locales.CountAddons(cx, len(p.members))
 				}
-				return locales.PackInfo(cx, len(p.members), megabytes(size))
-			}, MaxLines: 1, Style: buttonText.Merge(core.Style{FontVariant: core.FontTabularNums}), StyleFunc: func() core.Style { return below(cx, 14, 10)().Merge(core.Style{Color: colors.Text()}) }})
-		return core.View{Style: core.Style{Position: core.Absolute}, StyleFunc: func() core.Style {
-			s := core.Style{Left: core.Pt(margin(cx)), Top: core.Pt(32 + m.room()), MaxWidth: core.Pt(520)}
-			if narrow(cx) {
-				s.Top = core.Pt(24 + m.room())
+				size += r.Size
 			}
-			return s
-		}, Children: body}
+			return locales.PackInfo(cx, len(p.members), megabytes(size))
+		}, MaxLines: 1, Style: buttonText.Merge(core.Style{FontVariant: core.FontTabularNums, Margin: core.Edges{Top: 10}}), StyleFunc: ui.Colored(colors.Text)})
+
+		actions := hstack(core.Style{Gap: 8, FlexShrink: core.NoShrink},
+			m.packAction(cx, p),
+			round(ui.Button{TestID: "share", Icon: lucide.Share2, Label: locales.CopyCode(cx), OnPress: func() { m.sharePack(p) }}),
+			// The menu opens over the scene but looks as everywhere.
+			themed(calm, func(cx *core.Scope) core.Node {
+				b := round(ui.Button{Icon: lucide.Ellipsis, Label: locales.More(cx)})
+				b.Tint = ui.ColorsOf(cx).Text
+				b.Variant = ui.ButtonGhost
+				return core.View{Style: core.Style{CornerRadius: 10}, StyleFunc: ui.Filled(ui.ColorsOf(cx).Hover), Children: []core.Node{ui.Menu{TestID: "pack-menu", Trigger: b, Children: menu}}}
+			}),
+		)
+
+		return core.View{
+			Style: core.Style{Position: core.Absolute, Left: core.Pt(0), Right: core.Pt(0), Top: core.Pt(0), Bottom: core.Pt(0), JustifyContent: core.JustifySpaceBetween},
+			StyleFunc: func() core.Style {
+				pad := core.Edges{Top: 24 + m.room(), Bottom: 28, Left: leftMargin(cx), Right: margin(cx)}
+				if narrow(cx) {
+					pad.Top, pad.Bottom = 18+m.room(), 20
+				}
+				return core.Style{Padding: pad}
+			},
+			Children: []core.Node{
+				m.backLink(cx, locales.Packs(cx)),
+				core.View{
+					Style: core.Style{Direction: core.Row, Wrap: core.Wrap, AlignItems: core.AlignEnd, JustifyContent: core.JustifySpaceBetween, Gap: 20, RowGap: 14},
+					Children: []core.Node{
+						vstack(core.Style{FlexGrow: 1, FlexBasis: core.Pt(260), MinWidth: core.Pt(0), MaxWidth: core.Pt(560)}, info...),
+						actions,
+					},
+				},
+			},
+		}
 	})
 }
 

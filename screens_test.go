@@ -52,8 +52,11 @@ func TestScreens(t *testing.T) {
 			app.Press("id:nav-installed")
 			shot("installed")
 			app.Press("id:addon-bigwigs")
-			app.WaitFor("id:notes", wait)
+			app.WaitFor("id:addon-overview", wait)
 			shot("addon")
+			app.Press("id:tab-notes")
+			app.WaitFor("id:notes", wait)
+			shot("addon-notes")
 			for _, section := range []string{"checkup", "backups", "history"} {
 				visit(app, section)
 				shot(section)
