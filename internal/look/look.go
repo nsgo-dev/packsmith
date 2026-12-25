@@ -31,6 +31,9 @@ func Cover(id string, dark bool) []byte { return art()[id+"-cover-"+appearance(d
 // Scene returns the wide drawing of a built-in pack, or nil.
 func Scene(id string, dark bool) []byte { return art()[id+"-scene-"+appearance(dark)+".jpg"] }
 
+// Font returns a line written in a font on offer, 330 by 32 at twice its size, or nil.
+func Font(id string, dark bool) []byte { return art()["font-"+id+"-"+appearance(dark)+".png"] }
+
 func appearance(dark bool) string {
 	if dark {
 		return "dark"

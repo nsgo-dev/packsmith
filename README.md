@@ -40,6 +40,7 @@
 - Undo the last change, and back up and restore the game's interface settings.
 - Save your own addons as a pack and share it as a code or a file.
 - Install while the game is open, then type `/reload`.
+- Change the game's font to one of five free Chinese fonts or your own file.
 - Use it in English or Simplified Chinese, in light or dark.
 
 ## Install

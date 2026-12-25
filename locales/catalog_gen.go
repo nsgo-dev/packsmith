@@ -111,6 +111,7 @@ var Parameters = map[string][]string{
 	"BackupCount":      {"count"},
 	"UpdateNamed":      {"name"},
 	"RepairNamed":      {"name"},
+	"FontSet":          {"name"},
 }
 
 // Translation is a language's messages another package supplies:
@@ -169,6 +170,7 @@ type Translation struct {
 	BackupCount      func(count int) string
 	UpdateNamed      func(name string) string
 	RepairNamed      func(name string) string
+	FontSet          func(name string) string
 }
 
 var supplyMu sync.Mutex
@@ -394,6 +396,14 @@ const (
 	textFolders
 	textLicense
 	textCategory
+	textFonts
+	textGameFont
+	textUseFont
+	textPickFont
+	textFontReset
+	textFontRestart
+	textErrNotFont
+	textErrFontLacks
 	numTexts
 )
 
@@ -617,10 +627,18 @@ var keyOfText = [numTexts]string{
 	"folders",
 	"license",
 	"category",
+	"fonts",
+	"gameFont",
+	"useFont",
+	"pickFont",
+	"fontReset",
+	"fontRestart",
+	"errNotFont",
+	"errFontLacks",
 }
 
 // textsEn are the messages without arguments in en.
-var textsEn = i18n.NewTexts("FileEditWindowPacksManageInstalledHistoryWoW: ForeverWorld of Warcraft Forever was not foundChoose Folder…Check for UpdatesInstalledLatestSizeInstallUpdateSwitch to This PackAdd to CurrentInstalling…CancelOther AddonsNo addons installedNothing changed yetUndoneUndo…Undo the last change?Your addons go back to how they were before it. Settings can go back too, losing changes made in the game since then.Addons OnlyAddons and SettingsAn interrupted install was undone.Quit the game first: it writes over the settings when it closes.That folder has no WoW Forever client.GitHub is limiting requests. Try again in an hour.It has no release for WoW Forever.A download was damaged. Try again.ViewOpen Battle.netBattle.net is not installedYour earlier addons are backEverything is up to dateType /reload in the game to load the changeDetailsRelease NotesShow in FolderAuthorReleasedSearchNo matching addonsLoadingDismiss, SettingsSettings…GeneralLanguageAppearanceFollow SystemLightDarkGameGame folderChange…StorageDownload cacheClearBackups and originalsLibraryCheckupSettings BackupsUse instead:Add Addon…InstalledUpdate AllAllUpdatesOffProblemsNothing hereOpen LibraryShowFiles changedRepairReinstallUninstall…Turn OffMoreIn UseInstall PackVersionsNeedsLock This VersionKeep BothTurn Off AllYou can undo this in History.Addon and Its SettingsUninstallEvery copy is deleted, backups included. This cannot be undone.Delete for Good…Quit and reopen the game to load the changeType /reload in the game. If the addon does not appear, restart the game.Choose…Manage existing addonsNothing in the game changes now. An update replaces the files and keeps your copy.ManageSettings backed upSettings restoredSavedSettings imported. Restore them from the list.Settings copiedDelete this backup?DeleteDelete…No settings backups yetBack Up NowRestoreRestore…What to restoreEverythingKey bindingsMacrosInterface layoutsOne addonOne characterThe settings of now are backed up first. The game may load its own copy of key bindings, macros and layouts from the server.Copy Settings to a Character…FromToKey bindings and macros tooAddon settings of the second character are replaced, after a backup. Addons that keep named profiles may still need the profile picked in the game.CopyThis needs two characters that have logged in.Import Settings…Before addons changedBefore a restoreBefore copying to a characterImportedAfter playingMade by youCheck AgainNo problems foundFixFiles are missing or were changedThe folder is in the wrong place or has the wrong name, so the game does not see itDeclares no support for WoW ForeverBoth do the same job and can get in each other’s wayGitHub addressFindWhich file is for WoW Forever?Choose Zip…Choose File…Install these addons?From a zip file. Later versions must be added by hand.Not from the Packsmith library. Install only what you trust.Save as a Pack…NameSaveImport a Pack…Pack codeContinueRename…Delete Pack…Its addons stay in the game.Copy Share CodeShare code copiedSave to File…NetworkProxyManualNoneProxy addressDownload address prefixOptional. Files are still checked against GitHub.Test ConnectionGitHub can be reachedThe file holds no addon.Another Packsmith window is changing the game. Try again when it is done.This addon is not allowed on Chinese servers.GitHub lists no checksum for the file, so it cannot be checked.Nothing was found at that address.Enter an address such as github.com/owner/addon.That address is not valid.The proxy does not answer.GitHub cannot be reached. Check the network settings.This pack was made by a newer Packsmith.The pack code or file is damaged.HomeBackSwitching turns offGame runningBannedFilesDependenciesFoldersGame versionOverlapsSettings filesAllClear searchView PackWelcomeBattle.netBattle.net DetectionInstalledNot foundDetect AgainChecking for updates…DescriptionNo release notes availableOpen Game FolderSync to CharacterGame & StoragePreviousNextIncluded in PacksFoldersLicenseCategory",
+var textsEn = i18n.NewTexts("FileEditWindowPacksManageInstalledHistoryWoW: ForeverWorld of Warcraft Forever was not foundChoose Folder…Check for UpdatesInstalledLatestSizeInstallUpdateSwitch to This PackAdd to CurrentInstalling…CancelOther AddonsNo addons installedNothing changed yetUndoneUndo…Undo the last change?Your addons go back to how they were before it. Settings can go back too, losing changes made in the game since then.Addons OnlyAddons and SettingsAn interrupted install was undone.Quit the game first: it writes over the settings when it closes.That folder has no WoW Forever client.GitHub is limiting requests. Try again in an hour.It has no release for WoW Forever.A download was damaged. Try again.ViewOpen Battle.netBattle.net is not installedYour earlier addons are backEverything is up to dateType /reload in the game to load the changeDetailsRelease NotesShow in FolderAuthorReleasedSearchNo matching addonsLoadingDismiss, SettingsSettings…GeneralLanguageAppearanceFollow SystemLightDarkGameGame folderChange…StorageDownload cacheClearBackups and originalsLibraryCheckupSettings BackupsUse instead:Add Addon…InstalledUpdate AllAllUpdatesOffProblemsNothing hereOpen LibraryShowFiles changedRepairReinstallUninstall…Turn OffMoreIn UseInstall PackVersionsNeedsLock This VersionKeep BothTurn Off AllYou can undo this in History.Addon and Its SettingsUninstallEvery copy is deleted, backups included. This cannot be undone.Delete for Good…Quit and reopen the game to load the changeType /reload in the game. If the addon does not appear, restart the game.Choose…Manage existing addonsNothing in the game changes now. An update replaces the files and keeps your copy.ManageSettings backed upSettings restoredSavedSettings imported. Restore them from the list.Settings copiedDelete this backup?DeleteDelete…No settings backups yetBack Up NowRestoreRestore…What to restoreEverythingKey bindingsMacrosInterface layoutsOne addonOne characterThe settings of now are backed up first. The game may load its own copy of key bindings, macros and layouts from the server.Copy Settings to a Character…FromToKey bindings and macros tooAddon settings of the second character are replaced, after a backup. Addons that keep named profiles may still need the profile picked in the game.CopyThis needs two characters that have logged in.Import Settings…Before addons changedBefore a restoreBefore copying to a characterImportedAfter playingMade by youCheck AgainNo problems foundFixFiles are missing or were changedThe folder is in the wrong place or has the wrong name, so the game does not see itDeclares no support for WoW ForeverBoth do the same job and can get in each other’s wayGitHub addressFindWhich file is for WoW Forever?Choose Zip…Choose File…Install these addons?From a zip file. Later versions must be added by hand.Not from the Packsmith library. Install only what you trust.Save as a Pack…NameSaveImport a Pack…Pack codeContinueRename…Delete Pack…Its addons stay in the game.Copy Share CodeShare code copiedSave to File…NetworkProxyManualNoneProxy addressDownload address prefixOptional. Files are still checked against GitHub.Test ConnectionGitHub can be reachedThe file holds no addon.Another Packsmith window is changing the game. Try again when it is done.This addon is not allowed on Chinese servers.GitHub lists no checksum for the file, so it cannot be checked.Nothing was found at that address.Enter an address such as github.com/owner/addon.That address is not valid.The proxy does not answer.GitHub cannot be reached. Check the network settings.This pack was made by a newer Packsmith.The pack code or file is damaged.HomeBackSwitching turns offGame runningBannedFilesDependenciesFoldersGame versionOverlapsSettings filesAllClear searchView PackWelcomeBattle.netBattle.net DetectionInstalledNot foundDetect AgainChecking for updates…DescriptionNo release notes availableOpen Game FolderSync to CharacterGame & StoragePreviousNextIncluded in PacksFoldersLicenseCategoryGame FontBuilt-inUseChoose Font File…The game’s own font is backRestart the game to see it.That file is not a font the game can use.That font lacks characters of the game’s language, which would show as boxes.",
 	[]uint16{
 		4, 4, 6, 5, 6, 9, 7, 12, 39, 16, 17, 9, 6, 4, 7, 6,
 		19, 14, 13, 6, 12, 19, 19, 6, 7, 21, 117, 11, 19, 34, 64, 38,
@@ -635,11 +653,12 @@ var textsEn = i18n.NewTexts("FileEditWindowPacksManageInstalledHistoryWoW: Forev
 		14, 28, 15, 17, 15, 7, 5, 6, 4, 13, 23, 49, 15, 21, 24, 73,
 		45, 63, 34, 48, 26, 26, 53, 40, 33, 4, 4, 19, 12, 6, 5, 12,
 		7, 12, 8, 14, 3, 12, 9, 7, 10, 20, 9, 9, 12, 23, 11, 26,
-		16, 17, 14, 8, 4, 17, 7, 7, 8,
+		16, 17, 14, 8, 4, 17, 7, 7, 8, 9, 8, 3, 19, 29, 27, 41,
+		79,
 	})
 
 // textsZhHans are the messages without arguments in zh-Hans.
-var textsZhHans = i18n.NewTexts("文件编辑窗口整合包管理已安装安装记录魔兽世界：无限没有找到《魔兽世界：无限》选择文件夹…检查更新已装版本最新版本大小安装更新换成这套加到现有插件正在安装…取消其他插件还没有安装插件还没有记录已撤销撤销…撤销上一次改动？插件会恢复到安装之前的样子。界面设置也可以一起恢复，但之后在游戏里改过的设置会丢失。只恢复插件插件和设置上次安装中断了，已恢复原样。请先退出游戏，否则游戏退出时会覆盖设置。这个文件夹里没有《魔兽世界：无限》。GitHub 限制了请求次数，请一小时后再试。没有适用于《魔兽世界：无限》的版本。下载的文件已损坏，请重试。显示打开战网没有找到战网客户端已恢复到安装之前全部都是最新版本在游戏里输入 /reload 生效查看详情更新说明在文件夹中显示作者发布日期搜索没有匹配的插件正在加载关闭、设置设置…通用语言外观跟随系统浅色深色游戏游戏位置更改…存储空间下载缓存清除备份和原始文件插件库体检设置备份可以换用：添加插件…已安装全部更新全部有更新已关闭有问题这里没有插件打开插件库查看文件有改动修复重新安装卸载…关闭更多使用中安装整套历史版本依赖锁定当前版本两个都要一起关闭之后可以在“安装记录”里撤销。连同设置一起删除卸载会删除所有副本，包括备份里的，无法撤销。永久删除…退出并重新打开游戏后生效在游戏里输入 /reload 生效；如果没有出现，请重启游戏选择…接管已有插件现在不会改动游戏里的文件。更新时才会替换，并保留你原来的那份。接管设置已备份设置已恢复已保存已导入，可以在列表里恢复设置已复制删除这份备份？删除删除…还没有设置备份立即备份恢复恢复…恢复哪些内容全部设置按键绑定宏界面布局单个插件单个角色会先备份当前设置。按键、宏和布局，游戏登录时可能会用服务器上的那份覆盖。把设置复制到另一个角色…从复制到同时复制按键绑定和宏会替换目标角色的插件设置，并先做备份。使用配置文件的插件，可能还要在游戏里选一次配置。复制需要至少两个登录过游戏的角色。导入设置…插件变动前自动备份恢复设置前自动备份复制到角色前自动备份导入退出游戏后自动备份手动备份重新检查没有发现问题修正文件缺失或被改动过文件夹位置或名字不对，游戏读不到没有声明支持《魔兽世界：无限》两个插件功能重复，可能互相干扰GitHub 地址查找哪个文件适用于《魔兽世界：无限》？选择 zip 文件…选择文件…安装这些插件？来自 zip 文件，以后需要手动更新不在 Packsmith 插件库里，请只安装你信任的来源。保存为整合包…名称保存导入整合包…整合包分享码继续重命名…删除整合包…里面的插件会留在游戏里。复制分享码分享码已复制保存为文件…网络代理手动设置不使用代理地址下载加速前缀可选。文件仍会按 GitHub 的校验值检查。测试连接可以连接 GitHub文件里没有插件。另一个 Packsmith 窗口正在改动游戏，请稍后再试。国服禁止使用这个插件。GitHub 没有提供这个文件的校验值，无法确认是否完整。没有找到这个地址。请输入 github.com/作者/插件 这样的地址。地址格式不正确。代理没有响应。连接不上 GitHub，请检查网络设置。这个整合包来自更新版本的 Packsmith。整合包分享码或文件已损坏。首页返回换成这套会关闭游戏运行中禁用名单文件完整依赖文件夹位置游戏版本功能重复设置文件全部清除搜索查看欢迎战网客户端战网检测已安装未检测到重新检测正在检查更新…插件说明暂无更新说明打开游戏目录同步配置到其他角色游戏与存储上一页下一页所属整合包插件目录许可证分类",
+var textsZhHans = i18n.NewTexts("文件编辑窗口整合包管理已安装安装记录魔兽世界：无限没有找到《魔兽世界：无限》选择文件夹…检查更新已装版本最新版本大小安装更新换成这套加到现有插件正在安装…取消其他插件还没有安装插件还没有记录已撤销撤销…撤销上一次改动？插件会恢复到安装之前的样子。界面设置也可以一起恢复，但之后在游戏里改过的设置会丢失。只恢复插件插件和设置上次安装中断了，已恢复原样。请先退出游戏，否则游戏退出时会覆盖设置。这个文件夹里没有《魔兽世界：无限》。GitHub 限制了请求次数，请一小时后再试。没有适用于《魔兽世界：无限》的版本。下载的文件已损坏，请重试。显示打开战网没有找到战网客户端已恢复到安装之前全部都是最新版本在游戏里输入 /reload 生效查看详情更新说明在文件夹中显示作者发布日期搜索没有匹配的插件正在加载关闭、设置设置…通用语言外观跟随系统浅色深色游戏游戏位置更改…存储空间下载缓存清除备份和原始文件插件库体检设置备份可以换用：添加插件…已安装全部更新全部有更新已关闭有问题这里没有插件打开插件库查看文件有改动修复重新安装卸载…关闭更多使用中安装整套历史版本依赖锁定当前版本两个都要一起关闭之后可以在“安装记录”里撤销。连同设置一起删除卸载会删除所有副本，包括备份里的，无法撤销。永久删除…退出并重新打开游戏后生效在游戏里输入 /reload 生效；如果没有出现，请重启游戏选择…接管已有插件现在不会改动游戏里的文件。更新时才会替换，并保留你原来的那份。接管设置已备份设置已恢复已保存已导入，可以在列表里恢复设置已复制删除这份备份？删除删除…还没有设置备份立即备份恢复恢复…恢复哪些内容全部设置按键绑定宏界面布局单个插件单个角色会先备份当前设置。按键、宏和布局，游戏登录时可能会用服务器上的那份覆盖。把设置复制到另一个角色…从复制到同时复制按键绑定和宏会替换目标角色的插件设置，并先做备份。使用配置文件的插件，可能还要在游戏里选一次配置。复制需要至少两个登录过游戏的角色。导入设置…插件变动前自动备份恢复设置前自动备份复制到角色前自动备份导入退出游戏后自动备份手动备份重新检查没有发现问题修正文件缺失或被改动过文件夹位置或名字不对，游戏读不到没有声明支持《魔兽世界：无限》两个插件功能重复，可能互相干扰GitHub 地址查找哪个文件适用于《魔兽世界：无限》？选择 zip 文件…选择文件…安装这些插件？来自 zip 文件，以后需要手动更新不在 Packsmith 插件库里，请只安装你信任的来源。保存为整合包…名称保存导入整合包…整合包分享码继续重命名…删除整合包…里面的插件会留在游戏里。复制分享码分享码已复制保存为文件…网络代理手动设置不使用代理地址下载加速前缀可选。文件仍会按 GitHub 的校验值检查。测试连接可以连接 GitHub文件里没有插件。另一个 Packsmith 窗口正在改动游戏，请稍后再试。国服禁止使用这个插件。GitHub 没有提供这个文件的校验值，无法确认是否完整。没有找到这个地址。请输入 github.com/作者/插件 这样的地址。地址格式不正确。代理没有响应。连接不上 GitHub，请检查网络设置。这个整合包来自更新版本的 Packsmith。整合包分享码或文件已损坏。首页返回换成这套会关闭游戏运行中禁用名单文件完整依赖文件夹位置游戏版本功能重复设置文件全部清除搜索查看欢迎战网客户端战网检测已安装未检测到重新检测正在检查更新…插件说明暂无更新说明打开游戏目录同步配置到其他角色游戏与存储上一页下一页所属整合包插件目录许可证分类游戏字体游戏自带使用选择字体文件…已恢复游戏自带的字体重启游戏后生效。这个文件不是可用的字体。这个字体缺少游戏所用语言的文字，换上后会显示成方块。",
 	[]uint16{
 		6, 6, 6, 9, 6, 9, 12, 21, 39, 18, 12, 12, 12, 6, 6, 6,
 		12, 18, 15, 6, 12, 21, 15, 9, 9, 24, 126, 15, 15, 42, 60, 54,
@@ -654,7 +673,8 @@ var textsZhHans = i18n.NewTexts("文件编辑窗口整合包管理已安装安�
 		18, 36, 15, 18, 18, 6, 6, 12, 9, 12, 18, 53, 12, 19, 24, 65,
 		33, 73, 27, 53, 24, 21, 46, 49, 39, 6, 6, 21, 15, 12, 12, 6,
 		15, 12, 12, 12, 6, 12, 6, 6, 15, 12, 9, 12, 12, 21, 12, 18,
-		18, 27, 15, 9, 9, 15, 12, 9, 6,
+		18, 27, 15, 9, 9, 15, 12, 9, 6, 12, 12, 6, 21, 30, 24, 36,
+		78,
 	})
 
 // texts returns the messages without arguments in lang, nil for a
@@ -777,6 +797,7 @@ func init() {
 		i18n.MessageSpec{Key: "backupCount", Params: []i18n.Param{{Name: "count", Kind: i18n.ParamInt}}},
 		i18n.MessageSpec{Key: "updateNamed", Params: []i18n.Param{{Name: "name", Kind: i18n.ParamString}}},
 		i18n.MessageSpec{Key: "repairNamed", Params: []i18n.Param{{Name: "name", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "fontSet", Params: []i18n.Param{{Name: "name", Kind: i18n.ParamString}}},
 	)
 }
 
@@ -959,6 +980,9 @@ func Supply(lang string, t Translation) {
 	}
 	if t.RepairNamed != nil {
 		s.RepairNamed = t.RepairNamed
+	}
+	if t.FontSet != nil {
+		s.FontSet = t.FontSet
 	}
 	next[lang] = s
 	supplied.Store(&next)
@@ -4785,6 +4809,105 @@ func Category(cx *core.Scope) string { return textFor(cx, textCategory) }
 
 // Category is the package's Category in the language of msgs.
 func (msgs Messages) Category() string { return msgs.text(textCategory) }
+
+// Fonts says "Game Font"
+// in the language the app shows under cx.
+func Fonts(cx *core.Scope) string { return textFor(cx, textFonts) }
+
+// Fonts is the package's Fonts in the language of msgs.
+func (msgs Messages) Fonts() string { return msgs.text(textFonts) }
+
+// GameFont says "Built-in"
+// in the language the app shows under cx.
+func GameFont(cx *core.Scope) string { return textFor(cx, textGameFont) }
+
+// GameFont is the package's GameFont in the language of msgs.
+func (msgs Messages) GameFont() string { return msgs.text(textGameFont) }
+
+// UseFont says "Use"
+// in the language the app shows under cx.
+func UseFont(cx *core.Scope) string { return textFor(cx, textUseFont) }
+
+// UseFont is the package's UseFont in the language of msgs.
+func (msgs Messages) UseFont() string { return msgs.text(textUseFont) }
+
+// PickFont says "Choose Font File…"
+// in the language the app shows under cx.
+func PickFont(cx *core.Scope) string { return textFor(cx, textPickFont) }
+
+// PickFont is the package's PickFont in the language of msgs.
+func (msgs Messages) PickFont() string { return msgs.text(textPickFont) }
+
+// FontSet says "Font changed to {name}"
+// in the language the app shows under cx.
+func FontSet(cx *core.Scope, name string) string { return For(cx).FontSet(name) }
+
+// FontSet is the package's FontSet in the language of msgs.
+func (msgs Messages) FontSet(name string) string {
+	if i18n.IsPseudo(msgs.lang) {
+		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.FontSet(name))
+	}
+	s := supplied.Load()
+	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "fontSet", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].FontSet; f != nil {
+					return f(name)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "fontSet", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].FontSet; f != nil {
+					return f(name)
+				}
+			}
+		}
+		switch lang {
+		case "", "en":
+			return "Font changed to " + msgs.arg(name)
+		case "zh-Hans":
+			return "已换成 " + name
+		}
+	}
+}
+
+// FontReset says "The game’s own font is back"
+// in the language the app shows under cx.
+func FontReset(cx *core.Scope) string { return textFor(cx, textFontReset) }
+
+// FontReset is the package's FontReset in the language of msgs.
+func (msgs Messages) FontReset() string { return msgs.text(textFontReset) }
+
+// FontRestart says "Restart the game to see it."
+// in the language the app shows under cx.
+func FontRestart(cx *core.Scope) string { return textFor(cx, textFontRestart) }
+
+// FontRestart is the package's FontRestart in the language of msgs.
+func (msgs Messages) FontRestart() string { return msgs.text(textFontRestart) }
+
+// ErrNotFont says "That file is not a font the game can use."
+// in the language the app shows under cx.
+func ErrNotFont(cx *core.Scope) string { return textFor(cx, textErrNotFont) }
+
+// ErrNotFont is the package's ErrNotFont in the language of msgs.
+func (msgs Messages) ErrNotFont() string { return msgs.text(textErrNotFont) }
+
+// ErrFontLacks says "That font lacks characters of the game’s language, which would show as boxes."
+// in the language the app shows under cx.
+func ErrFontLacks(cx *core.Scope) string { return textFor(cx, textErrFontLacks) }
+
+// ErrFontLacks is the package's ErrFontLacks in the language of msgs.
+func (msgs Messages) ErrFontLacks() string { return msgs.text(textErrFontLacks) }
 
 // dated is lang with the hour cycle the user set, which times take.
 func (msgs Messages) dated(lang string) string {

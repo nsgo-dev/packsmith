@@ -33,6 +33,7 @@ const (
 	pageBackups   = "/backups"
 	pageCheckup   = "/checkup"
 	pageHistory   = "/history"
+	pageFonts     = "/fonts"
 	pageSettings  = "/settings"
 )
 
@@ -93,6 +94,7 @@ type model struct {
 	history   *core.Signal[[]client.Entry]
 	snapshots *core.Signal[[]client.Snapshot]
 	problems  *core.Signal[[]client.Problem]
+	font      *core.Signal[client.Font] // The one the game was given.
 	mine      *core.Signal[[]packs.Pack]
 	page      *core.Signal[string] // A pack's id, or one of the pages above.
 	found     *core.Signal[map[string]setup.Found]
@@ -146,6 +148,7 @@ func newModel(cx *core.Scope, d deps) *model {
 		history:      core.NewSignalFunc[[]client.Entry](cx, nil, same),
 		snapshots:    core.NewSignalFunc[[]client.Snapshot](cx, nil, same),
 		problems:     core.NewSignalFunc[[]client.Problem](cx, nil, same),
+		font:         core.NewSignal(cx, client.Font{}),
 		mine:         core.NewSignalFunc[[]packs.Pack](cx, nil, nil),
 		page:         core.NewSignal(cx, pageWelcome),
 		found:        core.NewSignalFunc(cx, map[string]setup.Found{}, nil),
@@ -214,7 +217,7 @@ func newModel(cx *core.Scope, d deps) *model {
 }
 
 func (m *model) isManage(page string) bool {
-	return page == pageSettings || page == pageCheckup || page == pageBackups || page == pageHistory
+	return page == pageSettings || page == pageCheckup || page == pageBackups || page == pageFonts || page == pageHistory
 }
 
 func (m *model) detectBattleNetNow() {
@@ -326,7 +329,7 @@ func (m *model) open(c *client.Client) {
 		if recovered {
 			m.cx.Post(func() { m.recovered.Set(true) })
 		}
-		return err
+		return errors.Join(err, c.RefreshFont())
 	}, func() { m.watch(c); m.refresh() })
 }
 
@@ -389,9 +392,10 @@ func (m *model) read(c *client.Client) func() {
 	history, err4 := c.History()
 	snapshots, err5 := c.Snapshots()
 	problems, err6 := c.Health()
+	font, err7 := c.Font()
 	// What to do next depends on whether the game is open now.
 	running, unknown := c.Running()
-	err := errors.Join(err1, err2, err3, err4, err5, err6)
+	err := errors.Join(err1, err2, err3, err4, err5, err6, err7)
 	return func() {
 		m.state.Set(state)
 		m.others.Set(others)
@@ -399,6 +403,7 @@ func (m *model) read(c *client.Client) func() {
 		m.history.Set(history)
 		m.snapshots.Set(snapshots)
 		m.problems.Set(problems)
+		m.font.Set(font)
 		m.readAt.Set(time.Now())
 		m.saw(c, running, unknown)
 		if err != nil {
@@ -570,6 +575,8 @@ func (m *model) show(page string) {
 	switch page {
 	case pageSettings:
 		m.measure()
+	case pageFonts:
+		m.checkFont()
 	case pageWelcome, pagePacks, pageBrowse, pageInstalled, pageBackups, pageCheckup, pageHistory:
 	default:
 		m.learnPack(page)
@@ -714,6 +721,10 @@ func message(cx *core.Scope, err error) string {
 		return locales.ErrNoRelease(cx)
 	case errors.Is(err, client.ErrNoAddon):
 		return locales.ErrNoAddon(cx)
+	case errors.Is(err, client.ErrNotFont):
+		return locales.ErrNotFont(cx)
+	case errors.Is(err, client.ErrFontLacks):
+		return locales.ErrFontLacks(cx)
 	case errors.Is(err, client.ErrFolderTaken):
 		return locales.ErrFolderTaken(cx, err.Error())
 	case errors.Is(err, client.ErrBusy):

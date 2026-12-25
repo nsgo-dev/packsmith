@@ -509,12 +509,14 @@ func (m *model) say(title string) {
 // backUpAfterGame keeps the settings the game just wrote.
 func (m *model) backUpAfterGame(c *client.Client) {
 	m.do(func(context.Context) error {
+		// A font changed while the game was open needs the game closed to be finished.
+		fontErr := c.RefreshFont()
 		_, _, err := c.TakeSnapshot(reasonQuit, false)
 		// A game that never saved anything has nothing to back up.
 		if errors.Is(err, client.ErrNoSettings) {
-			return nil
+			err = nil
 		}
-		return err
+		return errors.Join(fontErr, err)
 	}, nil)
 }
 

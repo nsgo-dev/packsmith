@@ -24,6 +24,7 @@ func (m *model) menu(cx *core.Scope) []desktop.MenuItem {
 	page(locales.Settings(cx), pageSettings)
 	page(locales.Checkup(cx), pageCheckup)
 	page(locales.SettingsBackups(cx), pageBackups)
+	page(locales.Fonts(cx), pageFonts)
 	page(locales.History(cx), pageHistory)
 	view = append(view, desktop.MenuItem{Separator: true},
 		desktop.MenuItem{Label: locales.Back(cx), Shortcut: "mod+[", Disabled: !m.canGoBack(), OnSelect: m.back})

@@ -265,3 +265,12 @@ includedInPacks: Included in Packs
 folders: Folders
 license: License
 category: Category
+fonts: Game Font
+gameFont: Built-in
+useFont: Use
+pickFont: Choose Font File…
+fontSet: "Font changed to {name}"
+fontReset: The game’s own font is back
+fontRestart: Restart the game to see it.
+errNotFont: That file is not a font the game can use.
+errFontLacks: That font lacks characters of the game’s language, which would show as boxes.
