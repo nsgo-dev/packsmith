@@ -265,3 +265,12 @@ includedInPacks: 所属整合包
 folders: 插件目录
 license: 许可证
 category: 分类
+fonts: 游戏字体
+gameFont: 游戏自带
+useFont: 使用
+pickFont: 选择字体文件…
+fontSet: "已换成 {name}"
+fontReset: 已恢复游戏自带的字体
+fontRestart: 重启游戏后生效。
+errNotFont: 这个文件不是可用的字体。
+errFontLacks: 这个字体缺少游戏所用语言的文字，换上后会显示成方块。

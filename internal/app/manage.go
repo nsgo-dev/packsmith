@@ -15,7 +15,7 @@ import (
 	"github.com/nsgo-dev/packsmith/locales"
 )
 
-// managePage shows Settings and its companion tools (Checkup, Backups, History) under one compact top tab bar.
+// managePage shows Settings and its companion tools (Checkup, Backups, Fonts, History) under one compact top tab bar.
 func (m *model) managePage(cx *core.Scope, page string) core.Node {
 	sections := []struct {
 		page, id string
@@ -25,6 +25,7 @@ func (m *model) managePage(cx *core.Scope, page string) core.Node {
 		{pageSettings, "settings", locales.Settings(cx), lucide.Settings},
 		{pageCheckup, "checkup", locales.Checkup(cx), lucide.Stethoscope},
 		{pageBackups, "backups", locales.SettingsBackups(cx), lucide.Archive},
+		{pageFonts, "fonts", locales.Fonts(cx), lucide.Type},
 		{pageHistory, "history", locales.History(cx), lucide.Clock},
 	}
 	colors := ui.ColorsOf(cx)
@@ -76,6 +77,8 @@ func (m *model) managePage(cx *core.Scope, page string) core.Node {
 		body = m.checkupPage(cx)
 	case page == pageBackups:
 		body = m.backupsPage(cx)
+	case page == pageFonts:
+		body = m.fontsPage(cx)
 	case page == pageHistory:
 		body = m.historyPage(cx)
 	}

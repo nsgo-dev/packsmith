@@ -3,6 +3,7 @@ package app
 import (
 	"archive/zip"
 	"context"
+	_ "embed"
 	"errors"
 	"fmt"
 	"os"
@@ -24,6 +25,11 @@ import (
 )
 
 const wait = 15 * time.Second
+
+// boxes is a small font with the characters the Chinese game needs, all drawn as boxes.
+//
+//go:embed testdata/boxes.ttf
+var boxes []byte
 
 // TestMain gives the platform the main thread under nsgo test -target.
 func TestMain(m *testing.M) { nsgotest.Main(m) }
@@ -101,6 +107,10 @@ func (s *fakeSource) Download(ctx context.Context, r source.Release, dir string,
 		if a.GitHub == r.Repo {
 			folder = a.Folders[0]
 		}
+	}
+	if slices.ContainsFunc(catalog.Fonts, func(f catalog.Font) bool { return f.GitHub == r.Repo }) {
+		path := filepath.Join(dir, "font.ttf")
+		return path, errors.Join(os.MkdirAll(dir, 0o755), os.WriteFile(path, boxes, 0o644))
 	}
 	path := filepath.Join(dir, strings.ReplaceAll(r.Repo, "/", "-")+r.Version+".zip")
 	return path, writeZip(path, folder, r.Version)
@@ -206,7 +216,7 @@ func fill(app *nsgotest.App, field, text string) {
 // visit goes to a page or a pack as a user does: a pack stands on the packs page and the sections of the manage page beside each other.
 func visit(app *nsgotest.App, page string) {
 	switch page {
-	case "checkup", "backups", "history", "settings":
+	case "checkup", "backups", "fonts", "history", "settings":
 		app.WaitFor("id:nav-manage", wait)
 		app.Press("id:nav-manage")
 	case "welcome", "packs", "browse", "installed":

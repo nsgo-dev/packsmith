@@ -25,6 +25,7 @@ Packsmith is a desktop app built with [NSGo](https://github.com/nsgo-dev/nsgo). 
 - **Shared packs only name addons.** They hold no files, settings, local paths or anything read from the game folder, because they come from strangers.
 - **The player's own folders are kept.** A folder Packsmith did not install is set aside when an addon replaces it, and never cleaned up.
 - **Deleting a banned addon is final.** It skips the journal and removes every kept copy, because on Chinese servers even an unloaded one counts as a violation.
+- **The font folder is shared with the player.** Files they put there come back with the built-in font, and only the glyph caches the game makes itself are deleted, once it is closed.
 - **Settings change only while the game is closed.** The game writes its settings as it quits and would overwrite them. Addon folders may change while it runs.
 - **Downloads are verified by SHA-256.** GitHub lists the checksum. tukui.org lists none, so Packsmith computes it on the first read, which cannot prove that the server was right.
 - **An invalid proxy fails requests.** Going out directly would expose traffic the player wanted to send through the proxy.
@@ -36,6 +37,8 @@ Packsmith is a desktop app built with [NSGo](https://github.com/nsgo-dev/nsgo). 
 **Installing.** The model adds the addons that the chosen ones require, checks stale releases and downloads to the cache. Archives with a banned folder are refused. What succeeded goes into the game as one change; the rest is reported.
 
 **Changing the game folder.** New files are unpacked inside `.packsmith` first, on the same volume, so that putting them in place is only a series of renames. A record of those renames is written before the first one. At the next start, an unfinished change is taken back, and undo replays the record in reverse.
+
+**Changing the font.** The game reads `Fonts` before its own archives, so one font goes there under every stock name its language uses. A record of its own, outside the journal, marks the change as unfinished until all files are in place, and the next start takes an unfinished one back.
 
 **Checking for updates.** GitHub allows 60 anonymous API requests an hour, fewer than the catalog has addons. The app therefore starts from a release index built into it and asks for the newest tag, which does not count towards the limit. It reads the releases again only when the tag changed or the last look is a day old.
 
@@ -63,7 +66,8 @@ The token is needed because the catalog exceeds the anonymous limit. `TestLiveCa
 | --- | --- | --- |
 | `Interface/AddOns` in the game folder | The addons in use | `internal/client` |
 | `WTF` in the game folder | The game's settings | The game, and `internal/client` when restoring or copying |
-| `.packsmith` in the game folder | Managed addons, change records, replaced and disabled folders, settings backups | `internal/client` |
+| `Fonts` in the game folder | Fonts that replace the built-in ones, and the game's glyph caches | The game, the player and `internal/client` |
+| `.packsmith` in the game folder | Managed addons, change records, replaced and disabled folders, settings backups, the font in use | `internal/client` |
 | The app's data folder | The player's own packs | `internal/packs` |
 | The app's cache folder | Downloaded archives | `internal/source` |
 | NSGo's saved state | The game folder, the last check, the proxy, language and appearance | `internal/app` |

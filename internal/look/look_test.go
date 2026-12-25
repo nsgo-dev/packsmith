@@ -19,4 +19,11 @@ func TestArt(t *testing.T) {
 			}
 		}
 	}
+	for _, f := range catalog.Fonts {
+		for _, dark := range []bool{false, true} {
+			if look.Font(f.ID, dark) == nil {
+				t.Errorf("the font %s has no preview, dark %v", f.ID, dark)
+			}
+		}
+	}
 }

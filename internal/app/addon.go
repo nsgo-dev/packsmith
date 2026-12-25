@@ -72,7 +72,7 @@ func (m *model) pageName(cx *core.Scope) string {
 		return locales.Library(cx)
 	case pageInstalled:
 		return locales.InstalledAddons(cx)
-	case pageCheckup, pageBackups, pageHistory, pageSettings:
+	case pageCheckup, pageBackups, pageFonts, pageHistory, pageSettings:
 		return locales.Settings(cx)
 	default:
 		p, _ := m.pack(page)

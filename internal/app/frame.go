@@ -300,7 +300,7 @@ func (m *model) content(cx *core.Scope) core.Node {
 		return m.welcomePage(cx)
 	case pageBrowse:
 		return m.libraryPage(cx)
-	case pageCheckup, pageBackups, pageHistory, pageSettings:
+	case pageCheckup, pageBackups, pageFonts, pageHistory, pageSettings:
 		return m.managePage(cx, page)
 	case pageInstalled:
 		if m.game.Get() == nil {
