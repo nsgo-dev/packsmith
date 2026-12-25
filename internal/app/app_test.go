@@ -1,4 +1,4 @@
-package main
+package app
 
 import (
 	"archive/zip"
@@ -190,7 +190,7 @@ func startWith(t *testing.T, d deps, src *fakeSource, game, locale string, opts 
 			return client.BattleNet{Path: "/Applications/Battle.net.app"}, true
 		}
 	}
-	return nsgotest.StartApp(t, App(d), append([]nsgotest.Option{nsgotest.Size(1180, 760),
+	return nsgotest.StartApp(t, window(d), append([]nsgotest.Option{nsgotest.Size(1180, 760),
 		nsgotest.Environment(core.Environment{OS: core.OSMacOS, Idiom: core.IdiomDesktop, Locale: locale})}, opts...)...)
 }
 
