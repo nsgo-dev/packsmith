@@ -1,12 +1,13 @@
 # Packsmith architecture
 
-Packsmith is a desktop app built with [NSGo](https://github.com/nsgo-dev/nsgo). A built-in catalog says where authors publish their addons, `internal/setup` turns a choice into downloads, and `internal/client` puts them into the game as one step that can be undone. The window in the root package only shows state and starts work.
+Packsmith is a desktop app built with [NSGo](https://github.com/nsgo-dev/nsgo). A built-in catalog says where authors publish their addons, `internal/setup` turns a choice into downloads, and `internal/client` puts them into the game as one step that can be undone. The window in `internal/app` only shows state and starts work.
 
 ## Code map
 
 | Path | Responsibility |
 | --- | --- |
-| Root package | The window: pages, dialogs, the menu and the model behind them |
+| Root package | `main.go`, which opens the window |
+| `internal/app` | The window: pages, dialogs, the menu and the model behind them |
 | `internal/catalog` | Addons, packs, unavailable addons and the list of banned folders, with their validation |
 | `internal/source` | Finding and downloading releases on GitHub and tukui.org |
 | `internal/network` | The HTTP client: proxies, timeouts and the connection test |
@@ -28,7 +29,7 @@ Packsmith is a desktop app built with [NSGo](https://github.com/nsgo-dev/nsgo). 
 - **Downloads are verified by SHA-256.** GitHub lists the checksum. tukui.org lists none, so Packsmith computes it on the first read, which cannot prove that the server was right.
 - **An invalid proxy fails requests.** Going out directly would expose traffic the player wanted to send through the proxy.
 - **Signals belong to the engine's goroutine.** Workers do disk and network work elsewhere and post their results back.
-- **Outside dependencies come in through `deps`.** The network, game discovery and storage folders are passed to `App`, so tests run the whole window without them.
+- **Outside dependencies come in through `deps`.** The network, game discovery and storage folders are passed to `window`, so tests run the whole window without them.
 
 ## Core flows
 
@@ -65,7 +66,7 @@ The token is needed because the catalog exceeds the anonymous limit. `TestLiveCa
 | `.packsmith` in the game folder | Managed addons, change records, replaced and disabled folders, settings backups | `internal/client` |
 | The app's data folder | The player's own packs | `internal/packs` |
 | The app's cache folder | Downloaded archives | `internal/source` |
-| NSGo's saved state | The game folder, the last check, the proxy, language and appearance | The root package |
+| NSGo's saved state | The game folder, the last check, the proxy, language and appearance | `internal/app` |
 
 `.packsmith` sits inside the game folder because renames are atomic only within one volume. An older build refuses data written by a newer schema instead of guessing.
 
