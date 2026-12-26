@@ -8,6 +8,7 @@ Packsmith is a desktop app built with [NSGo](https://github.com/nsgo-dev/nsgo). 
 | --- | --- |
 | Root package | `main.go`, which opens the window |
 | `internal/app` | The window: pages, dialogs, the menu and the model behind them |
+| `internal/game` | The versions of the game: their folders, products, interface numbers and names in releases |
 | `internal/catalog` | Addons, packs, unavailable addons and the list of banned folders, with their validation |
 | `internal/source` | Finding and downloading releases on GitHub and tukui.org |
 | `internal/network` | The HTTP client: proxies, timeouts and the connection test |
@@ -23,6 +24,8 @@ Packsmith is a desktop app built with [NSGo](https://github.com/nsgo-dev/nsgo). 
 
 - **Only `internal/client` touches the game folder.** Whatever moves addons or settings goes through its journal, so a crash or an undo never leaves a mix of old and new files.
 - **Addons are never redistributed.** The catalog and shared packs name addons; files always come from the author's release.
+- **Every version of the game is on its own.** Addons, releases and the state in `.packsmith` belong to one version, and an archive goes in only if a `.toc` file in it is made for that version. A file name or a `release.json` alone is not trusted.
+- **The catalog is made for Forever.** For another version, an addon is on offer once it and all it requires had a release there, which the release index records. The packs follow from that.
 - **Shared packs only name addons.** They hold no files, settings, local paths or anything read from the game folder, because they come from strangers.
 - **The player's own folders are kept.** A folder Packsmith did not install is set aside when an addon replaces it, and never cleaned up.
 - **Deleting a banned addon is final.** It skips the journal and removes every kept copy, because on Chinese servers even an unloaded one counts as a violation.
@@ -41,7 +44,7 @@ Packsmith is a desktop app built with [NSGo](https://github.com/nsgo-dev/nsgo). 
 
 **Changing the font.** The game reads `Fonts` before its own archives, so one font goes there under every stock name its language uses. A record of its own, outside the journal, marks the change as unfinished until all files are in place, and the next start takes an unfinished one back.
 
-**Checking for updates.** GitHub allows 60 anonymous API requests an hour, fewer than the catalog has addons. The app therefore starts from a release index built into it and asks for the newest tag, which does not count towards the limit. It reads the releases again only when the tag changed or the last look is a day old.
+**Checking for updates.** GitHub allows 60 anonymous API requests an hour, fewer than the catalog has addons. The app therefore starts from a release index built into it, one file for each version of the game, and asks for the newest tag, which does not count towards the limit. It reads the releases again only when the tag changed or the last look is a day old.
 
 **Backing up settings.** Settings are copied before every change that moves files, and when the game quits. Automatic copies are thinned out over time; manual ones stay.
 
@@ -55,11 +58,11 @@ Packsmith is a desktop app built with [NSGo](https://github.com/nsgo-dev/nsgo). 
 export GITHUB_TOKEN=$(gh auth token)
 go run ./cmd/genindex
 uv run cmd/genicons/genicons.py
-go test -tags live -run 'TestLiveCatalog/^questie$' ./internal/setup   # one addon, by its id
-go test -tags live -run TestLivePacks ./internal/setup                 # every pack
+go test -tags live -run 'TestLiveCatalog/^forever$/^questie$' ./internal/setup   # one addon in one version, by their ids
+go test -tags live -run TestLivePacks ./internal/setup                           # every pack in every version
 ```
 
-The token is needed because the catalog exceeds the anonymous limit. `TestLiveCatalog` without an id downloads every addon, about 400 MB.
+The token is needed because the catalog exceeds the anonymous limit. `genindex` downloads the archives that are new for the versions besides Forever, because some lack what their `release.json` says. `TestLiveCatalog` without ids downloads every addon, about 400 MB for each version.
 
 ## Data and state
 
@@ -71,7 +74,7 @@ The token is needed because the catalog exceeds the anonymous limit. `TestLiveCa
 | `.packsmith` in the game folder | Managed addons, change records, replaced and disabled folders, settings backups, the font in use | `internal/client` |
 | The app's data folder | The player's own packs | `internal/packs` |
 | The app's cache folder | Downloaded archives | `internal/source` |
-| NSGo's saved state | The game folder, the last check, the proxy, language and appearance | `internal/app` |
+| NSGo's saved state | The game folders, the releases last read, the proxy, language and appearance | `internal/app` |
 
 `.packsmith` sits inside the game folder because renames are atomic only within one volume. An older build refuses data written by a newer schema instead of guessing.
 

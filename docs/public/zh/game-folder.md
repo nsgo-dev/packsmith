@@ -7,7 +7,7 @@ order: 12
 
 ## 游戏文件夹里
 
-Packsmith 只改动 `_forever_` 里的这些文件夹：
+Packsmith 只改动你所选[游戏版本](first-pack.md#多个游戏版本)的文件夹（例如 `_forever_`）里的这些文件夹：
 
 | 文件夹 | Packsmith 做什么 |
 | --- | --- |

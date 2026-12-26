@@ -5,8 +5,14 @@ packs: 整合包
 manage: 管理
 installedAddons: 已安装
 history: 安装记录
-game: 魔兽世界：无限
-gameMissing: 没有找到《魔兽世界：无限》
+gameForever: 魔兽世界：无限
+gameRetail: 魔兽世界：正式服
+gameClassic: 魔兽世界：熊猫人之谜怀旧服
+gameAnniversary: 魔兽世界：周年服
+gameEra: 魔兽世界：经典旧世
+gameTitan: 魔兽世界：泰坦重铸
+gameAny: 魔兽世界
+gameMissing: 没有找到《魔兽世界》
 chooseFolder: 选择文件夹…
 checkUpdates: 检查更新
 packInfo: "{count, plural, other {# 个插件}} · {size}"
@@ -34,9 +40,9 @@ undoAddons: 只恢复插件
 undoAll: 插件和设置
 recovered: 上次安装中断了，已恢复原样。
 errGameRunning: "请先退出游戏，否则游戏退出时会覆盖设置。"
-errNotForever: 这个文件夹里没有《魔兽世界：无限》。
+errNoGame: 这个文件夹里没有 Packsmith 支持的《魔兽世界》。
 errRateLimited: GitHub 限制了请求次数，请一小时后再试。
-errNoRelease: 没有适用于《魔兽世界：无限》的版本。
+errNoRelease: 没有适用于当前游戏版本的发布。
 errChecksum: 下载的文件已损坏，请重试。
 errOther: 出错了：{detail}
 view: 显示
@@ -178,12 +184,12 @@ bannedReported: "据媒体报道（{date}），国服禁止使用"
 problemFiles: 文件缺失或被改动过
 problemPlace: 文件夹位置或名字不对，游戏读不到
 problemNeeds: "缺少依赖 {name}"
-problemOld: 没有声明支持《魔兽世界：无限》
+problemOld: "没有声明支持“{game}”"
 problemFile: "残留或过大的设置文件，{size}"
 problemRivals: 两个插件功能重复，可能互相干扰
 repoAddress: GitHub 地址
 find: 查找
-pickAsset: 哪个文件适用于《魔兽世界：无限》？
+pickAsset: "哪个文件适用于“{game}”？"
 pickZip: 选择 zip 文件…
 chooseFile: 选择文件…
 reviewTitle: 安装这些插件？
@@ -199,6 +205,7 @@ packCode: 整合包分享码
 continue: 继续
 outsideLibrary: "{repo}（不在插件库）"
 unknownAddons: "{count, plural, other {# 个插件是当前版本不认识的，已略过。}}"
+packLeftOut: "{count, plural, other {# 个插件没有适用于“{game}”的发布，已略去。}}"
 renamePack: 重命名…
 deletePack: 删除整合包…
 deletePackTitle: "删除整合包“{name}”？"

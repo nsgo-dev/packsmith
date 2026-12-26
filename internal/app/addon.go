@@ -261,7 +261,7 @@ func (m *model) addonErrors(cx *core.Scope, a catalog.Addon) core.Node {
 	if err := m.failed.Get()[a.ID]; err != nil {
 		rows = append(rows, boxed("addon-error", message(cx, err)))
 	}
-	if err := m.found.Get()[a.ID].Err; err != nil && r.URL == "" {
+	if err := m.known()[a.ID].Err; err != nil && r.URL == "" {
 		rows = append(rows, boxed("details-error", message(cx, err)))
 	}
 	if len(rows) == 0 {
@@ -286,7 +286,7 @@ func (m *model) addonAction(cx *core.Scope, id string) core.Node {
 	colors := ui.ColorsOf(cx)
 	kind := core.NewMemo(cx, func() actionKind { return m.next(id) })
 	return core.Dynamic(func(cx *core.Scope) core.Node {
-		latest := func() string { return version(m.found.Get()[id].Release.Version) }
+		latest := func() string { return version(m.known()[id].Release.Version) }
 		switch kind.Get() {
 		case actionBusy:
 			return hstack(core.Style{Gap: 10}, core.View{Style: core.Style{Width: core.Pt(180)}, Children: []core.Node{m.progress(cx, id)}}, m.action(cx, id))
@@ -408,7 +408,7 @@ func notesStyles(cx *core.Scope) textview.Styles {
 
 // latest is the newest release known of an addon. A check can find one that the list of versions does not have yet.
 func (m *model) latest(id string) source.Release {
-	r := m.found.Get()[id].Release
+	r := m.known()[id].Release
 	if list := m.versions.Get()[id]; len(list) > 0 && !r.Published.After(list[0].Published) {
 		return list[0]
 	}

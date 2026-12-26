@@ -1,6 +1,7 @@
 package app
 
 import (
+	"slices"
 	"strconv"
 
 	"github.com/nsgo-dev/nsgo/core"
@@ -8,6 +9,7 @@ import (
 	"github.com/nsgo-dev/nsgo/ui"
 
 	"github.com/nsgo-dev/packsmith/internal/catalog"
+	"github.com/nsgo-dev/packsmith/internal/game"
 	"github.com/nsgo-dev/packsmith/locales"
 )
 
@@ -37,7 +39,7 @@ func (m *model) libraryHeader(cx *core.Scope) core.Node {
 	title := locales.Library(cx)
 	head := []core.Node{}
 	if query != "" {
-		found := m.catalog.Search(query, category, language(cx))
+		found := m.offer(m.catalog.Search(query, category, language(cx)))
 		title = "“" + query + "”"
 		head = append(head, pageTitle(func() string { return title }),
 			text(strconv.Itoa(len(found)), typeText.Merge(core.Style{FontVariant: core.FontTabularNums}), colors.Faint))
@@ -102,7 +104,11 @@ func (m *model) categoryFilters(cx *core.Scope) core.Node {
 	}
 	return core.Dynamic(func(cx *core.Scope) core.Node {
 		items := []core.Node{chip("", locales.AllAddons(cx), lucide.LayoutGrid)}
+		offer := m.offer(m.catalog.Addons)
 		for _, c := range m.catalog.Categories {
+			if !slices.ContainsFunc(offer, func(a catalog.Addon) bool { return a.Category == c.ID }) {
+				continue
+			}
 			items = append(items, chip(c.ID, c.Name.In(language(cx)), categoryIcon(c.ID)))
 		}
 		return core.Scroll{
@@ -127,10 +133,13 @@ func (m *model) categoryFilters(cx *core.Scope) core.Node {
 // results are the addons of the chosen filter that match the search.
 func (m *model) results(cx *core.Scope) core.Node {
 	query, category := m.query.Get(), m.category.Get()
-	found := m.catalog.Search(query, category, language(cx))
+	found := m.offer(m.catalog.Search(query, category, language(cx)))
 	var gone []core.Node
-	for _, u := range m.catalog.SearchUnavailable(query) {
-		gone = append(gone, m.unavailableRow(cx, u))
+	// The reasons are about Forever.
+	if m.version() == game.Forever {
+		for _, u := range m.catalog.SearchUnavailable(query) {
+			gone = append(gone, m.unavailableRow(cx, u))
+		}
 	}
 	n := 3
 	if narrow(cx) {

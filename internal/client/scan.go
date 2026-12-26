@@ -6,6 +6,8 @@ import (
 	"os"
 	"slices"
 	"strings"
+
+	"github.com/nsgo-dev/packsmith/internal/game"
 )
 
 // Found is an addon in the game that this app does not manage.
@@ -14,7 +16,7 @@ type Found struct {
 	Title, Version string
 	Folders        []string // All its folders, sorted.
 	Requires       []string // Folders of other addons it does not load without.
-	Forever        bool
+	Supported      bool     // Whether one of the folders is made for this version of the game.
 }
 
 // Folders lists every folder in the game's addon folder, whether it is a working addon or not.
@@ -44,7 +46,7 @@ func (c *Client) Scan() ([]Found, error) {
 	if err != nil {
 		return nil, err
 	}
-	return group(unmanaged(tocs, s)), nil
+	return group(unmanaged(tocs, s), c.Game), nil
 }
 
 // readAddons reads the .toc files of every folder the game would show as an addon.
@@ -57,7 +59,7 @@ func (c *Client) readAddons() (map[string]toc, error) {
 	fsys := os.DirFS(c.addons())
 	for _, name := range folders {
 		// The game cannot read a folder this app cannot, so it is no addon.
-		if t, ok, err := readTOC(fsys, name, name); err == nil && ok {
+		if t, ok, err := readTOC(fsys, name, name, c.Game); err == nil && ok {
 			out[name] = t
 		}
 	}
@@ -83,7 +85,7 @@ func family(name string) string {
 }
 
 // group joins folders into addons. Dependencies alone do not make two folders one addon, as LittleWigs needs BigWigs; they must also share the start of their names.
-func group(tocs map[string]toc) []Found {
+func group(tocs map[string]toc, v game.Version) []Found {
 	real := map[string]string{}
 	parent := map[string]string{}
 	for name := range tocs {
@@ -142,7 +144,7 @@ func group(tocs map[string]toc) []Found {
 		})
 		f := Found{Name: main, Title: tocs[main].Title, Version: tocs[main].Version, Folders: folders}
 		for _, name := range folders {
-			f.Forever = f.Forever || tocs[name].Forever
+			f.Supported = f.Supported || tocs[name].supports(v)
 			for _, d := range tocs[name].Requires {
 				if !containsFold(folders, d) && !containsFold(f.Requires, d) && !ofGame(d) {
 					f.Requires = append(f.Requires, d)

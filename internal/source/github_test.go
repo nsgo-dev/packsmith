@@ -14,6 +14,8 @@ import (
 	"testing"
 	"time"
 	"unicode/utf8"
+
+	"github.com/nsgo-dev/packsmith/internal/game"
 )
 
 var ctx = context.Background()
@@ -84,7 +86,7 @@ func TestLatest(t *testing.T) {
 		{Tag: "v1", Published: day(1), Assets: []asset{info, zip("a.zip", "old")}},
 		{Tag: "v2", Published: day(2), Page: "page", Notes: "news", Assets: []asset{info, zip("a.zip", "data")}},
 	}, map[string]string{"v1/release.json": foreverMeta, "v2/release.json": foreverMeta})
-	got, err := h.Latest(ctx, Query{Repo: "o/r"})
+	got, err := h.Latest(ctx, Query{Game: game.Forever, Repo: "o/r"})
 	want := Release{Repo: "o/r", Version: "v2", Asset: "a.zip", URL: h.API + "/v2/a.zip", Size: 4, SHA256: sum("data"), Published: day(2), Page: "page", Notes: "news"}
 	if err != nil || got != want {
 		t.Fatalf("got %+v, %v", got, err)
@@ -114,7 +116,7 @@ func TestReleaseSelection(t *testing.T) {
 		"no files":             {query: `a`, err: ErrNoRelease},
 	} {
 		h := newHub(t, []release{{Tag: "v", Assets: c.assets}}, map[string]string{"v/release.json": c.meta})
-		q := Query{Repo: "o/r", Asset: c.query}
+		q := Query{Game: game.Forever, Repo: "o/r", Asset: c.query}
 		r, err := h.Latest(ctx, q)
 		if !errors.Is(err, c.err) || r.Asset != c.want {
 			t.Errorf("%s: latest is %q, %v", name, r.Asset, err)
@@ -124,10 +126,10 @@ func TestReleaseSelection(t *testing.T) {
 		}
 	}
 	h := newHub(t, nil, nil)
-	if _, err := h.Latest(ctx, Query{Repo: "o/r", Asset: "("}); err == nil {
+	if _, err := h.Latest(ctx, Query{Game: game.Forever, Repo: "o/r", Asset: "("}); err == nil {
 		t.Error("accepted a broken pattern")
 	}
-	if _, err := h.Latest(ctx, Query{Repo: "o/r"}); !errors.Is(err, ErrNoRelease) {
+	if _, err := h.Latest(ctx, Query{Game: game.Forever, Repo: "o/r"}); !errors.Is(err, ErrNoRelease) {
 		t.Errorf("no releases: got %v", err)
 	}
 	if _, err := h.Latest(ctx, Query{Repo: "o/gone"}); !errors.Is(err, ErrNotFound) {
@@ -135,6 +137,32 @@ func TestReleaseSelection(t *testing.T) {
 	}
 	if _, err := h.Latest(ctx, Query{Repo: "../user"}); !errors.Is(err, ErrNotRepo) {
 		t.Errorf("a path: got %v", err)
+	}
+}
+
+// TestFilePerVersion picks the file and the release made for each version of the game.
+func TestFilePerVersion(t *testing.T) {
+	h := newHub(t, []release{
+		{Tag: "v3", Published: day(3), Assets: []asset{info, zip("a.zip", "retail"), zip("a-bcc.zip", "bcc"), zip("a-forever.zip", "forever")}},
+		{Tag: "v2", Published: day(2), Assets: []asset{info, zip("a.zip", "old")}},
+	}, map[string]string{
+		"v3/release.json": `{"releases":[{"filename":"a.zip","metadata":[{"flavor":"mainline","interface":120107}]},{"filename":"a-bcc.zip","metadata":[{"flavor":"bcc","interface":20506}]},{"filename":"a-forever.zip","metadata":[{"flavor":"forever","interface":16001}]},{"filename":"a.zip","metadata":[{"flavor":"mists","interface":40402}]}]}`,
+		"v2/release.json": `{"releases":[{"filename":"a.zip","metadata":[{"flavor":"classic","interface":11509},{"flavor":"mainline","interface":110207}]}]}`,
+	})
+	for v, want := range map[game.Version]string{game.Forever: "v3 a-forever.zip", game.Retail: "v3 a.zip", game.Anniversary: "v3 a-bcc.zip", game.Era: "v2 a.zip"} {
+		r, err := h.Latest(ctx, Query{Game: v, Repo: "o/r"})
+		if got := r.Version + " " + r.Asset; err != nil || got != want {
+			t.Errorf("%s: got %q, %v, want %q", v.ID, got, err, want)
+		}
+	}
+	// The release from the last expansion does not count, nor does a number that does not fit its flavor.
+	if list, err := h.Releases(ctx, Query{Game: game.Retail, Repo: "o/r"}); err != nil || len(list) != 1 {
+		t.Errorf("retail: got %+v, %v", list, err)
+	}
+	for _, v := range []game.Version{game.Classic, game.Titan} {
+		if _, err := h.Latest(ctx, Query{Game: v, Repo: "o/r"}); !errors.Is(err, ErrNoRelease) {
+			t.Errorf("%s: got %v", v.ID, err)
+		}
 	}
 }
 
@@ -151,11 +179,11 @@ func TestReleasesPerGameVersion(t *testing.T) {
 	all[17].Assets[1].Digest = "" // v3, from before GitHub had checksums.
 	files["v5/release.json"] = "not json"
 	h := newHub(t, all, files)
-	got, err := h.Releases(ctx, Query{Repo: "o/r"})
+	got, err := h.Releases(ctx, Query{Game: game.Forever, Repo: "o/r"})
 	if err != nil || len(got) != 2 || got[0].Version != "v12" || got[1].Version != "v2" {
 		t.Fatalf("got %+v, %v", got, err)
 	}
-	if r, err := h.Latest(ctx, Query{Repo: "o/r"}); err != nil || r.Version != "v12" {
+	if r, err := h.Latest(ctx, Query{Game: game.Forever, Repo: "o/r"}); err != nil || r.Version != "v12" {
 		t.Errorf("latest is %q, %v", r.Version, err)
 	}
 }
@@ -169,7 +197,7 @@ func TestReleasesFailsRatherThanLeaveGaps(t *testing.T) {
 		}
 		return base.RoundTrip(r)
 	})}
-	if _, err := h.Releases(ctx, Query{Repo: "o/r"}); !errors.Is(err, ErrNetwork) {
+	if _, err := h.Releases(ctx, Query{Game: game.Forever, Repo: "o/r"}); !errors.Is(err, ErrNetwork) {
 		t.Errorf("got %v, want ErrNetwork", err)
 	}
 }
@@ -180,7 +208,7 @@ func (f roundTrip) RoundTrip(r *http.Request) (*http.Response, error) { return f
 
 func TestNotesAreCapped(t *testing.T) {
 	h := newHub(t, []release{{Tag: "v", Notes: "x" + strings.Repeat("魔", maxNotes), Assets: []asset{zip("a.zip", "data")}}}, nil)
-	r, err := h.Latest(ctx, Query{Repo: "o/r", Asset: "a"})
+	r, err := h.Latest(ctx, Query{Game: game.Forever, Repo: "o/r", Asset: "a"})
 	if err != nil || len(r.Notes) > maxNotes || len(r.Notes) < maxNotes-3 || !utf8.ValidString(r.Notes) {
 		t.Errorf("got %d bytes, %v", len(r.Notes), err)
 	}
@@ -259,7 +287,7 @@ func TestRetries(t *testing.T) {
 			}
 			fmt.Fprintf(w, `[{"tag_name":"v","assets":[{"name":"a.zip","digest":"sha256:%s"}]}]`, sum("x"))
 		}))
-		_, err := GitHub{API: srv.URL, pause: time.Millisecond}.Latest(ctx, Query{Repo: "o/r", Asset: "a"})
+		_, err := GitHub{API: srv.URL, pause: time.Millisecond}.Latest(ctx, Query{Game: game.Forever, Repo: "o/r", Asset: "a"})
 		srv.Close()
 		if !errors.Is(err, c.err) || requests != c.requests {
 			t.Errorf("%s: got %v after %d requests", name, err, requests)
@@ -273,7 +301,7 @@ func TestCancelStopsRetries(t *testing.T) {
 	short, cancel := context.WithTimeout(ctx, 50*time.Millisecond)
 	defer cancel()
 	start := time.Now()
-	_, err := GitHub{API: srv.URL, pause: time.Hour}.Latest(short, Query{Repo: "o/r"})
+	_, err := GitHub{API: srv.URL, pause: time.Hour}.Latest(short, Query{Game: game.Forever, Repo: "o/r"})
 	if !errors.Is(err, context.DeadlineExceeded) || time.Since(start) > 5*time.Second {
 		t.Errorf("got %v after %v", err, time.Since(start))
 	}

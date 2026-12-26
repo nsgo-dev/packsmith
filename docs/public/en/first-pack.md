@@ -9,12 +9,29 @@ order: 3
 
 Packsmith looks for the game in the usual places when it starts. The **Welcome** page shows what it found, under **Battle.net Detection**.
 
-If it says “World of Warcraft Forever was not found”:
+If it says “World of Warcraft was not found”:
 
 1. Press **Choose Folder…**.
-2. Pick the `_forever_` folder, which is inside your `World of Warcraft` folder. Picking `World of Warcraft` itself works too.
+2. Pick your `World of Warcraft` folder. To choose one version of the game, pick its own folder inside, such as `_forever_`.
 
 To use another folder later, press **Change…** in the same place or in **Settings**.
+
+## Several versions of the game
+
+Packsmith looks after each version of the game on its own:
+
+| Version | Folder |
+| --- | --- |
+| Forever | `_forever_` |
+| Retail | `_retail_` |
+| Mists of Pandaria Classic | `_classic_` |
+| Anniversary | `_anniversary_` |
+| Classic Era | `_classic_era_` |
+| Titan Reforged | `_classic_titan_` |
+
+With more than one installed, choose the version at the top of the sidebar or on the **Installed** page. Everything you see then belongs to it: the library, the packs, your addons, the history and the backups. Many authors publish a separate file for each version, and Packsmith takes the one made for yours.
+
+The library is put together for Forever. Under another version it shows only the addons that have a release for it. Test realms and betas are not supported.
 
 ## Install a pack
 

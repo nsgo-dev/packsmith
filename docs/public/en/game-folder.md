@@ -7,7 +7,7 @@ order: 12
 
 ## In the game folder
 
-Packsmith only changes these folders inside `_forever_`:
+Packsmith only changes these folders inside the folder of the [version of the game](first-pack.md#several-versions-of-the-game) you chose, such as `_forever_`:
 
 | Folder | What Packsmith does there |
 | --- | --- |

@@ -250,7 +250,7 @@ func (m *model) sidebar(cx *core.Scope) core.Node {
 		},
 		Children: []core.Node{
 			topSpacer,
-			core.View{Style: core.Style{Padding: core.Symmetric(0, 14), FlexShrink: core.NoShrink}, Children: []core.Node{m.searchField(cx)}},
+			core.View{Style: core.Style{Padding: core.Symmetric(0, 14), FlexShrink: core.NoShrink}, Children: []core.Node{m.gameSelect(cx), m.searchField(cx)}},
 			primary,
 			footer,
 		},
@@ -350,7 +350,7 @@ func (m *model) searchField(cx *core.Scope) core.Node {
 			if cx.Env().Window().Width < narrowWindow {
 				return locales.Search(cx)
 			}
-			return locales.SearchLibrary(cx, strconv.Itoa(len(m.catalog.Addons)))
+			return locales.SearchLibrary(cx, strconv.Itoa(len(m.offer(m.catalog.Addons))))
 		}, Label: locales.Search(cx),
 			Style: core.Style{Height: core.Pt(32), Width: core.Pct(100), CornerRadius: 9, BorderWidth: 1, Padding: core.Edges{Left: 30, Right: 28}}}),
 		core.View{Style: at(9, 8, 16, 16).Merge(core.Style{PointerEvents: core.PointerEventsNone}), Children: []core.Node{glyph(lucide.Search, 14, colors.Faint)}},

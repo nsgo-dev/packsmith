@@ -26,7 +26,7 @@ Open **Settings** in the sidebar, then **Checkup**. It looks for:
 | **Files** | Missing or changed files |
 | **Dependencies** | Addons that need another one you do not have |
 | **Folders** | Folders in the wrong place or with the wrong name, common after unpacking a zip file by hand |
-| **Game version** | Addons that do not say they support World of Warcraft Forever |
+| **Game version** | Addons that do not say they support this version of the game |
 | **Overlaps** | Two addons that do the same job |
 | **Settings files** | Leftover or oversized settings files |
 
@@ -34,9 +34,9 @@ Most findings have a button that fixes them.
 
 ## An addon is missing or outdated
 
-Packsmith can only offer what authors publish on GitHub, and ElvUI on tukui.org. Some publish only elsewhere, or not for World of Warcraft Forever.
+Packsmith can only offer what authors publish on GitHub, and ElvUI on tukui.org. Some publish only elsewhere, or not for your version of the game.
 
-- Search for the addon in the library. For many well-known ones, Packsmith gives the reason and names others to use.
+- Search for the addon in the library. For many well-known ones, Packsmith gives the reason under Forever and names others to use.
 - If the author has a GitHub page, [add the addon yourself](library.md#add-an-addon-that-is-not-in-the-library).
 - Otherwise, [open an issue](https://github.com/nsgo-dev/packsmith/issues) with a link to the addon's repository.
 
@@ -59,7 +59,7 @@ The list is put together from official notices and media reports and cannot be c
 | Quit the game first: it writes over the settings when it closes. | Close the game and try again. |
 | GitHub is limiting requests. Try again in an hour. | Wait. GitHub allows only so many requests an hour from one address. |
 | GitHub cannot be reached. Check the network settings. | See [Network and proxy](network.md). |
-| It has no release for WoW Forever. | The author has not published a version for this game. |
+| It has no release for this version of the game. | The author has not published a file for it. |
 | A download was damaged. Try again. | Try again. The damaged file was not installed. |
 | Another addon already uses the same folder. | Uninstall the other addon first. |
 

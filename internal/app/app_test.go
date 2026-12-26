@@ -19,6 +19,7 @@ import (
 
 	"github.com/nsgo-dev/packsmith/internal/catalog"
 	"github.com/nsgo-dev/packsmith/internal/client"
+	"github.com/nsgo-dev/packsmith/internal/game"
 	"github.com/nsgo-dev/packsmith/internal/network"
 	"github.com/nsgo-dev/packsmith/internal/setup"
 	"github.com/nsgo-dev/packsmith/internal/source"
@@ -41,7 +42,7 @@ type fakeSource struct {
 	fail    atomic.Value // The repository that does not answer, or "*" for all.
 	hold    chan struct{}
 	looks   atomic.Int32
-	loose   string // The repository whose release does not say that it is for Forever.
+	loose   string // The repository whose release does not say which game it is for.
 	links   []connection
 }
 
@@ -127,7 +128,7 @@ func writeZip(path, folder, version string) error {
 	z := zip.NewWriter(f)
 	w, err := z.Create(folder + "/" + folder + ".toc")
 	if err == nil {
-		_, err = w.Write([]byte("## Interface: 16001\n## Title: " + folder + "\n## Version: " + version + "\n"))
+		_, err = w.Write([]byte("## Interface: 16001, 120107, 50504, 20506, 11509, 38002\n## Title: " + folder + "\n## Version: " + version + "\n"))
 	}
 	return errors.Join(err, z.Close(), f.Close())
 }
@@ -168,6 +169,14 @@ func newGame(t *testing.T) string {
 	return dir
 }
 
+// addVersion installs another version of the game beside game.
+func addVersion(t *testing.T, beside string, v game.Version) string {
+	t.Helper()
+	dir := filepath.Join(filepath.Dir(beside), v.Dir)
+	write(t, filepath.Join(dir, ".flavor.info"), "Product Flavor!STRING:0\n"+v.Code+"\n")
+	return dir
+}
+
 func newSource(version string) *fakeSource {
 	cat, err := catalog.Builtin()
 	if err != nil {
@@ -190,11 +199,13 @@ func startWith(t *testing.T, d deps, src *fakeSource, game, locale string, opts 
 	if d.packs == "" {
 		d.packs = t.TempDir()
 	}
-	d.connect = func(cfg network.Config, prefix string) setup.Source {
-		src.links = append(src.links, connection{cfg, prefix})
-		return src
+	if d.connect == nil {
+		d.connect = func(cfg network.Config, prefix string) setup.Source {
+			src.links = append(src.links, connection{cfg, prefix})
+			return src
+		}
 	}
-	d.discover = func() (*client.Client, error) { return client.Open(game) }
+	d.discover = func() []*client.Client { return client.Versions(game) }
 	if d.detectBattleNet == nil {
 		d.detectBattleNet = func() (client.BattleNet, bool) {
 			return client.BattleNet{Path: "/Applications/Battle.net.app"}, true

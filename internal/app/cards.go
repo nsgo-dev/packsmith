@@ -246,6 +246,6 @@ func (m *model) versionLine(cx *core.Scope, id string) core.Node {
 		core.Show{When: func() bool { return m.state.Get().Addons[id].Pin != "" }, Then: func(*core.Scope) core.Node { return glyph(lucide.Lock, 12, colors.Faint) }},
 		textFunc(installed, typeSmall.Merge(core.Style{FontVariant: core.FontTabularNums, FlexShrink: core.Shrink(1)}), colors.Faint),
 		core.Show{When: func() bool { _, ok := m.update(id); return ok }, Then: func(cx *core.Scope) core.Node {
-			return core.Group{glyph(lucide.ArrowRight, 12, colors.Faint), textFunc(func() string { return version(m.found.Get()[id].Release.Version) }, typeSmall.Merge(core.Style{FontVariant: core.FontTabularNums, FontWeight: ui.Semibold}), colors.Text)}
+			return core.Group{glyph(lucide.ArrowRight, 12, colors.Faint), textFunc(func() string { return version(m.known()[id].Release.Version) }, typeSmall.Merge(core.Style{FontVariant: core.FontTabularNums, FontWeight: ui.Semibold}), colors.Text)}
 		}})
 }

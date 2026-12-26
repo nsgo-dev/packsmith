@@ -15,6 +15,7 @@ import (
 
 	"github.com/nsgo-dev/packsmith/internal/catalog"
 	"github.com/nsgo-dev/packsmith/internal/client"
+	"github.com/nsgo-dev/packsmith/internal/game"
 	"github.com/nsgo-dev/packsmith/internal/source"
 )
 
@@ -160,8 +161,18 @@ func TestIndexCoversCatalog(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, a := range cat.Addons {
-		if f := index[a.ID]; f.Release.Repo != a.GitHub || f.Release.URL == "" || len(f.Release.SHA256) != 64 {
+		if f := index[game.Forever.ID][a.ID]; f.Release.Repo != a.GitHub || f.Release.URL == "" || len(f.Release.SHA256) != 64 {
 			t.Errorf("%s: %+v", a.ID, f)
+		}
+	}
+	for _, v := range game.All {
+		if len(index[v.ID]) == 0 {
+			t.Errorf("%s has no addons", v.ID)
+		}
+		for id, f := range index[v.ID] {
+			if a, ok := cat.Addon(id); !ok || f.Release.Repo != a.GitHub || f.Release.URL == "" || len(f.Release.SHA256) != 64 {
+				t.Errorf("%s, %s: %+v", v.ID, id, f)
+			}
 		}
 	}
 }

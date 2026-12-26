@@ -10,6 +10,8 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+
+	"github.com/nsgo-dev/packsmith/internal/game"
 )
 
 const maxTOC = 1 << 20
@@ -19,7 +21,7 @@ type toc struct {
 	Title, Version string
 	Group, PartOf  string   // The addon this folder belongs to, by its Group and X-Part-Of tags.
 	Requires       []string // Folders it does not load without.
-	Forever        bool     // Whether one of the files declares interface 16xxx, WoW Forever's.
+	Interfaces     []int    // The interface numbers it is made for.
 }
 
 // markup is the game's inline color, texture and link codes.
@@ -56,14 +58,17 @@ func parseTOC(text string) toc {
 			}
 		case strings.HasPrefix(name, "interface"):
 			for v := range strings.SplitSeq(value, ",") {
-				if n, err := strconv.Atoi(strings.TrimSpace(v)); err == nil && n/1000 == 16 {
-					t.Forever = true
+				if n, err := strconv.Atoi(strings.TrimSpace(v)); err == nil {
+					t.Interfaces = append(t.Interfaces, n)
 				}
 			}
 		}
 	}
 	return t
 }
+
+// supports reports whether the addon is made for v.
+func (t toc) supports(v game.Version) bool { return slices.ContainsFunc(t.Interfaces, v.Loads) }
 
 // tocStem returns the file's name without .toc, and whether it is a .toc file.
 func tocStem(file string) (string, bool) {
@@ -117,8 +122,8 @@ func stems(fsys fs.FS, dir string) ([]string, error) {
 	return out, nil
 }
 
-// readTOC reads the .toc files of the addon name in dir and reports whether it has any. Where several exist, the one for WoW Forever describes the addon.
-func readTOC(fsys fs.FS, dir, name string) (toc, bool, error) {
+// readTOC reads the .toc files of the addon name in dir and reports whether it has any. Where several exist, the one for v describes the addon.
+func readTOC(fsys fs.FS, dir, name string, v game.Version) (toc, bool, error) {
 	entries, err := fs.ReadDir(fsys, dir)
 	if err != nil {
 		return toc{}, false, err
@@ -142,9 +147,9 @@ func readTOC(fsys fs.FS, dir, name string) (toc, bool, error) {
 		// The game prefers Name_Flavor.toc of its own flavor to Name.toc, and ignores other flavors'.
 		rank := 0
 		switch flavored := len(stem) > len(name); {
-		case t.Forever && flavored:
+		case t.supports(v) && flavored:
 			rank = 3
-		case t.Forever:
+		case t.supports(v):
 			rank = 2
 		case !flavored:
 			rank = 1

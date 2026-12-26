@@ -13,6 +13,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/nsgo-dev/packsmith/internal/game"
 )
 
 // everyUndo undoes the latest change on copies of start, crashing before every step, and hands each recovered copy to verify.
@@ -305,7 +307,7 @@ func TestGameRunning(t *testing.T) {
 	}
 	root, err := filepath.EvalSymlinks(t.TempDir())
 	check(t, err)
-	dir := filepath.Join(root, "Game", flavorDir)
+	dir := filepath.Join(root, "Game", game.Forever.Dir)
 	exe := filepath.Join(dir, "World of Warcraft Forever.app", "Contents", "MacOS", "World of Warcraft")
 	self, err := os.Executable()
 	check(t, err)
@@ -339,7 +341,7 @@ func TestGameRunning(t *testing.T) {
 
 func TestFolderNamesWindowsChanges(t *testing.T) {
 	for _, name := range []string{"Foo.", "Foo "} {
-		_, err := Inspect(archive(t, map[string]string{name + "/" + name + ".toc": forever}))
+		_, err := Inspect(archive(t, map[string]string{name + "/" + name + ".toc": forever}), game.Forever)
 		want(t, err, ErrUnsafeArchive)
 	}
 }

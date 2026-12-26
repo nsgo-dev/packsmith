@@ -29,18 +29,18 @@ func (m *model) checkFont() {
 	if i < 0 {
 		return
 	}
-	key, src := fontKey(catalog.Fonts[i].ID), m.source
-	known := map[string]setup.Found{key: m.found.GetUntracked()[key]}
+	key, src, v := fontKey(catalog.Fonts[i].ID), m.source, m.versionNow()
+	known := map[string]setup.Found{key: m.knownNow()[key]}
 	m.spawn(func(ctx context.Context) {
 		found := setup.Check(ctx, src, map[string]source.Query{key: fontQuery(catalog.Fonts[i])}, known)
-		m.cx.Post(func() { m.learn(found) })
+		m.cx.Post(func() { m.learn(v, found) })
 	})
 }
 
 // newerFont reports whether the font in use has a newer release.
 func (m *model) newerFont() bool {
 	in := m.font.Get()
-	r := m.found.Get()[fontKey(in.ID)].Release
+	r := m.known()[fontKey(in.ID)].Release
 	return in.ID != "" && r.URL != "" && r.Version != in.Version
 }
 
@@ -50,8 +50,8 @@ func (m *model) useFont(f catalog.Font) {
 	if c == nil {
 		return
 	}
-	key, src := fontKey(f.ID), m.source
-	known := map[string]setup.Found{key: m.found.GetUntracked()[key]}
+	key, src, v := fontKey(f.ID), m.source, c.Game
+	known := map[string]setup.Found{key: m.knownNow()[key]}
 	name := f.Name.In(language(m.cx))
 	ctx, cancel := context.WithCancel(context.Background())
 	m.cancels[key] = cancel
@@ -93,7 +93,7 @@ func (m *model) useFont(f catalog.Font) {
 		m.cx.Post(func() {
 			m.setTasks(func(t map[string]task) { delete(t, key) })
 			delete(m.cancels, key)
-			m.learn(found)
+			m.learn(v, found)
 			reread()
 			switch {
 			case err == nil:

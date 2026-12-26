@@ -31,6 +31,8 @@ A pack is a set of addons that go together. The **Packs** page shows the ready-m
 
 The packs have not been tried in the game yet. If one does not work well, please [open an issue](https://github.com/nsgo-dev/packsmith/issues).
 
+The packs are put together for Forever. Under [another version of the game](first-pack.md#several-versions-of-the-game), a pack leaves out the addons that have no release for it and says how many. A pack that would lose more than half of its addons is not shown.
+
 ## Switch or combine
 
 Once a pack is in use, the page of every other pack offers two buttons:
