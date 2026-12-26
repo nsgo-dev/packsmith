@@ -17,7 +17,7 @@
 </p>
 
 <p align="center">
-  An addon manager for World of Warcraft Forever on macOS and Windows, built with <a href="https://github.com/nsgo-dev/nsgo">NSGo</a>. Pick a ready-made pack, install it in one step, and undo it if you change your mind.
+  An addon manager for World of Warcraft on macOS and Windows, built with <a href="https://github.com/nsgo-dev/nsgo">NSGo</a>. Pick a ready-made pack, install it in one step, and undo it if you change your mind.
 </p>
 
 <p align="center">
@@ -37,6 +37,7 @@
 ## Features
 
 - Install one of 17 ready-made packs in one step, or pick from a library of 223 addons.
+- Look after Forever, Retail and every Classic version side by side, each with the files made for it.
 - Switch packs, or add one to the addons you already use. Packsmith asks before turning off addons that clash, but checks only those it manages.
 - Update everything at once, stay on a version, go back to an older one, or repair changed files.
 - Undo the last change, and back up and restore the game's interface settings.
@@ -57,7 +58,7 @@ The app is in `dist/releases/`. Packsmith is developed and tested on macOS. The 
 
 ## Getting started
 
-1. Open Packsmith. If it does not find the game by itself, choose the `_forever_` folder.
+1. Open Packsmith. If it does not find the game by itself, choose your `World of Warcraft` folder.
 2. Open a pack on the **Packs** page and press **Install Pack**.
 3. Start the game, or type `/reload` if it is already open. Packsmith says when a restart is needed instead.
 

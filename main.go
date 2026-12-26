@@ -1,6 +1,6 @@
 //go:generate go run ./cmd/genicon
 
-// Command packsmith installs World of Warcraft: Forever addon packs straight from their authors' releases, and undoes it.
+// Command packsmith installs World of Warcraft addon packs straight from their authors' releases, and undoes it.
 package main
 
 import (

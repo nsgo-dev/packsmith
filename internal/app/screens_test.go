@@ -5,6 +5,8 @@ import (
 
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/nsgotest"
+
+	"github.com/nsgo-dev/packsmith/internal/game"
 )
 
 // TestScreens visits every page in each form the window takes, for the screenshots.
@@ -61,6 +63,40 @@ func TestScreens(t *testing.T) {
 				visit(app, section)
 				shot(section)
 			}
+		})
+	}
+}
+
+// TestGameScreens shows the pages that differ with several versions of the game installed.
+func TestGameScreens(t *testing.T) {
+	for _, tt := range []struct {
+		name, locale string
+		width, high  core.Points
+	}{{"games", "zh-Hans", 1180, 760}, {"games-narrow", "en", 860, 560}} {
+		t.Run(tt.name, func(t *testing.T) {
+			forever := newGame(t)
+			for _, v := range game.All[1:] {
+				addVersion(t, forever, v)
+			}
+			app := startWith(t, deps{index: staleIndex(t)}, newSource("v1.0"), forever, tt.locale, nsgotest.Size(tt.width, tt.high))
+			shot := func(name string) {
+				settle(app)
+				app.Screenshot(tt.name + "-" + name)
+			}
+			app.WaitUntil(wait, func() bool { return app.Exists("id:game") && app.Enabled("id:game") })
+			shot("welcome")
+			app.Press("id:game")
+			app.WaitFor("id:game-titan", wait)
+			shot("menu")
+			app.Press("id:game-anniversary")
+			app.WaitUntil(wait, func() bool { return app.Enabled("id:game") })
+			visit(app, "browse")
+			shot("library")
+			installPack(t, app, "dungeon")
+			shot("pack")
+			visit(app, "installed")
+			app.WaitFor("id:version-header-anniversary", wait)
+			shot("installed")
 		})
 	}
 }

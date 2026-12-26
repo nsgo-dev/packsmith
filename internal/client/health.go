@@ -23,7 +23,7 @@ const (
 	ProblemChanged    ProblemKind = "changed"    // Files of a managed addon are not those that were installed.
 	ProblemNested     ProblemKind = "nested"     // The addon is one folder too deep. Detail lists the folders inside. FixFolder repairs it.
 	ProblemBranch     ProblemKind = "branch"     // The folder has a GitHub name such as Name-main. Detail is the right one. FixFolder repairs it.
-	ProblemNoForever  ProblemKind = "no-forever" // The addon declares no support for WoW Forever.
+	ProblemVersion    ProblemKind = "version"    // The addon declares no support for this version of the game.
 	ProblemDependency ProblemKind = "dependency" // A folder it needs, in Detail, is not in the game.
 	ProblemTemporary  ProblemKind = "temporary"  // A leftover temporary settings file; Detail is its path in the game directory.
 	ProblemHuge       ProblemKind = "huge"       // A settings file over 1 GB; Detail is its path in the game directory.
@@ -65,23 +65,23 @@ func (c *Client) Health() ([]Problem, error) {
 		if a.Disabled {
 			continue
 		}
-		read, forever := "", false
+		read, supported := "", false
 		for name, t := range tocs {
 			if containsFold(a.Folders, name) {
 				owner[name] = id
-				forever = forever || t.Forever
+				supported = supported || t.supports(c.Game)
 				if read == "" || name < read {
 					read = name
 				}
 			}
 		}
-		if read != "" && !forever {
-			out = append(out, Problem{Kind: ProblemNoForever, Addon: id, Folder: read})
+		if read != "" && !supported {
+			out = append(out, Problem{Kind: ProblemVersion, Addon: id, Folder: read})
 		}
 	}
-	for _, f := range group(unmanaged(tocs, s)) {
-		if !f.Forever {
-			out = append(out, Problem{Kind: ProblemNoForever, Folder: f.Name})
+	for _, f := range group(unmanaged(tocs, s), c.Game) {
+		if !f.Supported {
+			out = append(out, Problem{Kind: ProblemVersion, Folder: f.Name})
 		}
 	}
 

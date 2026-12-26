@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"errors"
+	"maps"
 	"slices"
 	"strings"
 	"time"
@@ -143,11 +144,11 @@ func (m *model) addSheet() {
 				return
 			}
 			finding.Set(true)
-			src := m.source
+			src, v := m.source, m.versionNow()
 			m.spawn(func(ctx context.Context) {
-				r, err := src.Latest(ctx, source.Query{Repo: repo})
+				r, err := src.Latest(ctx, source.Query{Game: v, Repo: repo})
 				if errors.Is(err, source.ErrNoRelease) {
-					// The author may support Forever without saying so in the release, which the file itself then shows.
+					// The author may support this version of the game without saying so in the release, which the file itself then shows.
 					var all []source.Release
 					if all, err = src.Assets(ctx, repo); err == nil && len(all) > 0 {
 						m.cx.Post(func() { finding.Set(false); files.Set(all) })
@@ -178,7 +179,7 @@ func (m *model) addSheet() {
 				for _, r := range files.Get() {
 					rows = append(rows, ui.Button{TestID: "file-" + r.Asset, Text: r.Asset, Variant: ui.ButtonGhost, Disabled: finding.Get, OnPress: func() { finding.Set(true); m.fetchForReview(r, patternOf(r.Asset), fail) }})
 				}
-				return field(cx, locales.PickAsset(cx), scrollBox(cx, len(rows), rows...))
+				return field(cx, locales.PickAsset(cx, gameName(cx, m.version())), scrollBox(cx, len(rows), rows...))
 			}),
 			m.buttons(cx, ui.Button{TestID: "pick-zip", Text: locales.PickZip(cx), Icon: lucide.FolderOpen, Variant: ui.ButtonSecondary, OnPress: func() { m.pickFile(".zip", m.reviewZip) }}),
 		}
@@ -187,7 +188,7 @@ func (m *model) addSheet() {
 
 // fetchForReview downloads a release so that the player sees what is in it before it goes into the game.
 func (m *model) fetchForReview(r source.Release, pattern string, fail func(error)) {
-	src := m.source
+	src, v := m.source, m.versionNow()
 	m.spawn(func(ctx context.Context) {
 		path, err := src.Download(ctx, r, m.cache, func(int64) {})
 		var in client.Inspection
@@ -195,10 +196,10 @@ func (m *model) fetchForReview(r source.Release, pattern string, fail func(error
 			err = setup.Allowed(path)
 		}
 		if err == nil {
-			in, err = client.Inspect(path)
+			in, err = client.Inspect(path, v)
 		}
-		if err == nil && !in.Forever {
-			err = client.ErrNoForever
+		if err == nil && !in.Supported {
+			err = client.ErrVersion
 		}
 		m.cx.Post(func() {
 			if err != nil {
@@ -208,15 +209,11 @@ func (m *model) fetchForReview(r source.Release, pattern string, fail func(error
 			id := "gh:" + r.Repo
 			m.review(in, r.Repo, func() {
 				if pattern != "" {
-					assets := map[string]string{id: pattern}
-					for k, v := range m.assets.GetUntracked() {
-						if k != id {
-							assets[k] = v
-						}
-					}
+					assets := maps.Clone(m.assets.GetUntracked())
+					assets[assetKey(v, id)] = pattern
 					_ = m.assets.Set(assets)
 				}
-				m.learn(map[string]setup.Found{id: {Release: r, At: time.Now().Round(0)}})
+				m.learn(v, map[string]setup.Found{id: {Release: r, At: time.Now().Round(0)}})
 				m.start(order{ids: []string{id}, kind: client.KindInstall, label: m.info(id).Name, releases: map[string]source.Release{id: r}})
 			})
 		})
@@ -225,14 +222,15 @@ func (m *model) fetchForReview(r source.Release, pattern string, fail func(error
 
 // reviewZip shows what is in a zip file and installs it if the player agrees.
 func (m *model) reviewZip(path string) {
+	v := m.versionNow()
 	m.spawn(func(context.Context) {
 		err := setup.Allowed(path)
 		var in client.Inspection
 		if err == nil {
-			in, err = client.Inspect(path)
+			in, err = client.Inspect(path, v)
 		}
-		if err == nil && !in.Forever {
-			err = client.ErrNoForever
+		if err == nil && !in.Supported {
+			err = client.ErrVersion
 		}
 		m.cx.Post(func() {
 			if err != nil {

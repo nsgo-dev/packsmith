@@ -51,7 +51,7 @@ func (m *model) packPage(cx *core.Scope, id string) core.Node {
 	return m.scenePage("page", height, core.View{Style: ui.FillRest, Children: []core.Node{m.scene(p), m.packCopy(p)}},
 		core.View{Style: core.Style{Gap: 18, FlexShrink: core.NoShrink}, StyleFunc: func() core.Style {
 			return core.Style{Padding: core.Edges{Top: 20, Bottom: 32, Left: leftMargin(cx), Right: margin(cx)}}
-		}, Children: []core.Node{members, m.turnedOffBy(cx, p)}})
+		}, Children: []core.Node{members, m.leftOut(cx, p), m.turnedOffBy(cx, p)}})
 }
 
 func (m *model) packCopy(p pack) core.Node {
@@ -76,7 +76,7 @@ func (m *model) packCopy(p pack) core.Node {
 		info = append(info, core.Text{TestID: "pack-info", ContentFunc: func() string {
 			var size int64
 			for _, id := range p.members {
-				r := m.found.Get()[id].Release
+				r := m.known()[id].Release
 				if r.URL == "" {
 					return locales.CountAddons(cx, len(p.members))
 				}
@@ -143,7 +143,7 @@ func (m *model) packAction(cx *core.Scope, p pack) core.Node {
 				m.updateAddons(newer)
 			}})
 		}
-		ready := func() bool { return m.game.Get() != nil && (!m.busy() || busy()) }
+		ready := func() bool { return m.game.Get() != nil && len(p.members) > 0 && (!m.busy() || busy()) }
 		text, inUse := locales.InstallPack(cx), m.state.Get().ActivePack
 		other := inUse != "" && inUse != p.id
 		if other {
@@ -181,13 +181,13 @@ func (m *model) memberCard(cx *core.Scope, id string) core.Node {
 						return hstack(core.Style{Gap: 4}, glyph(lucide.Check, 13, colors.Faint), text(locales.Installed(cx), typeMeta, colors.Faint))
 					}}
 				}, Else: func(*core.Scope) core.Node {
-					return textFunc(func() string { return version(m.found.Get()[id].Release.Version) }, typeMeta.Merge(core.Style{FlexShrink: core.Shrink(1)}), colors.Faint)
+					return textFunc(func() string { return version(m.known()[id].Release.Version) }, typeMeta.Merge(core.Style{FlexShrink: core.Shrink(1)}), colors.Faint)
 				}}, spacer(),
 				textFunc(func() string {
 					if t, ok := m.tasks.Get()[id]; ok {
 						return strconv.Itoa(int(t.share*100)) + "%"
 					}
-					if n := m.found.Get()[id].Release.Size; n > 0 {
+					if n := m.known()[id].Release.Size; n > 0 {
 						return megabytes(n)
 					}
 					return ""
@@ -200,6 +200,15 @@ func (m *model) memberCard(cx *core.Scope, id string) core.Node {
 			return core.View{Style: core.Style{Position: core.Absolute, Top: core.Pt(10), Right: core.Pt(10), CornerRadius: 8}, StyleFunc: ui.Filled(colors.Surface), Children: []core.Node{m.action(cx, id)}}
 		}},
 	}}), Children: m.addonMenu(cx, id)}
+}
+
+// leftOut says how many addons of the pack the version of the game that shows does without.
+func (m *model) leftOut(cx *core.Scope, p pack) core.Node {
+	n := len(p.all) - len(p.members)
+	if n == 0 {
+		return nil
+	}
+	return core.Text{TestID: "left-out", Content: locales.PackLeftOut(cx, n, gameName(cx, m.version())), Style: typeText, StyleFunc: ui.Colored(ui.ColorsOf(cx).Muted)}
 }
 
 // turnedOffBy lists the addons of the pack in use that this one does without.

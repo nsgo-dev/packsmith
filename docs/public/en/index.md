@@ -1,11 +1,11 @@
 ---
 title: Introduction
-description: What Packsmith does for World of Warcraft Forever players, and what state the project is in.
+description: What Packsmith does for World of Warcraft players, and what state the project is in.
 group: Getting started
 order: 1
 ---
 
-Packsmith is an addon manager for World of Warcraft Forever on macOS and Windows. Pick a ready-made pack, install it in one step, and undo it if you change your mind.
+Packsmith is an addon manager for World of Warcraft on macOS and Windows. Pick a ready-made pack, install it in one step, and undo it if you change your mind. It is made for World of Warcraft Forever first and also serves [Retail and the Classic versions](first-pack.md#several-versions-of-the-game).
 
 :::caution[Not released yet]
 - There is no download. You have to [build Packsmith yourself](install.md).

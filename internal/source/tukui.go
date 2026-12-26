@@ -75,7 +75,7 @@ func (s Any) Tag(ctx context.Context, q Query) (string, error) {
 	return a.Version, err
 }
 
-// Latest returns the newest release of q for WoW Forever. The server of tukui.org lists no checksum, so the file is read once to compute it: that tells later downloads apart from this one, but not whether the server itself was right.
+// Latest returns the newest release of q for its game. The server of tukui.org lists no checksum, so the file is read once to compute it: that tells later downloads apart from this one, but not whether the server itself was right.
 func (s Any) Latest(ctx context.Context, q Query) (Release, error) {
 	if q.Tukui == "" {
 		return s.GitHub.Latest(ctx, q)
@@ -84,8 +84,7 @@ func (s Any) Latest(ctx context.Context, q Query) (Release, error) {
 	if err != nil {
 		return Release{}, err
 	}
-	// WoW Forever is version 1.60 and up, Classic Era stays at 1.15.
-	if !slices.ContainsFunc(a.Patch, func(p string) bool { return strings.HasPrefix(p, "1.6") }) {
+	if !slices.ContainsFunc(a.Patch, q.Game.LoadsPatch) {
 		return Release{}, fmt.Errorf("%s: %w", q.Tukui, ErrNoRelease)
 	}
 	r := Release{Repo: q.Repo, Version: a.Version, Asset: q.Tukui + "-" + a.Version + ".zip", URL: s.page(q.Tukui), Page: a.Web}
@@ -109,7 +108,7 @@ func (s Any) Latest(ctx context.Context, q Query) (Release, error) {
 	return r, nil
 }
 
-// Releases returns the releases of q for WoW Forever, newest first. tukui.org keeps only one.
+// Releases returns the releases of q for its game, newest first. tukui.org keeps only one.
 func (s Any) Releases(ctx context.Context, q Query) ([]Release, error) {
 	if q.Tukui == "" {
 		return s.GitHub.Releases(ctx, q)

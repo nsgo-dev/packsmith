@@ -12,13 +12,14 @@ import (
 
 	"github.com/nsgo-dev/packsmith/internal/catalog"
 	"github.com/nsgo-dev/packsmith/internal/client"
+	"github.com/nsgo-dev/packsmith/internal/game"
 	"github.com/nsgo-dev/packsmith/internal/source"
 )
 
 const (
 	// parallel is how many requests or downloads run at once.
 	parallel = 4
-	// fullLook is how long an unchanged tag is trusted. Some authors publish one release per game version, so the newest tag may not be the one for Forever.
+	// fullLook is how long an unchanged tag is trusted. Some authors publish one release per game version, so the newest tag may not be the one looked for.
 	fullLook = 24 * time.Hour
 )
 
@@ -145,7 +146,8 @@ func Fetch(ctx context.Context, src Source, wants []Want, cache string, progress
 
 // Allowed returns ErrBanned if the archive holds a folder of an addon that is not allowed.
 func Allowed(archive string) error {
-	in, err := client.Inspect(archive)
+	// The names of the folders are the same whatever version of the game they are for.
+	in, err := client.Inspect(archive, game.Version{})
 	if err != nil {
 		return err
 	}

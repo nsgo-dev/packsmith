@@ -11,11 +11,12 @@ import (
 
 	"github.com/nsgo-dev/packsmith/internal/catalog"
 	"github.com/nsgo-dev/packsmith/internal/client"
+	"github.com/nsgo-dev/packsmith/internal/game"
 	"github.com/nsgo-dev/packsmith/internal/network"
 	"github.com/nsgo-dev/packsmith/internal/source"
 )
 
-// TestLivePacks installs every built-in pack from its real releases into a throwaway game directory, then undoes it.
+// TestLivePacks installs what every built-in pack has for each version of the game from its real releases into a throwaway game directory, then undoes it.
 func TestLivePacks(t *testing.T) {
 	cat, err := catalog.Builtin()
 	if err != nil {
@@ -26,59 +27,66 @@ func TestLivePacks(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, p := range cat.Packs {
-		t.Run(p.ID, func(t *testing.T) {
-			t.Parallel()
-			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
-			defer cancel()
-			dir := t.TempDir()
-			if err := os.WriteFile(filepath.Join(dir, ".flavor.info"), []byte("Product Flavor!STRING:0\nwowf\n"), 0o644); err != nil {
-				t.Fatal(err)
-			}
-			c, err := client.Open(dir)
-			if err != nil {
-				t.Fatal(err)
-			}
-			start := time.Now()
-			queries := map[string]source.Query{}
-			for _, a := range cat.AddonsOf(p) {
-				queries[a.ID] = source.Query{Repo: a.GitHub, Asset: a.Asset, Tukui: a.Tukui}
-			}
-			gh := source.Any{GitHub: source.GitHub{HTTP: network.New(network.Config{})}}
-			var wants []Want
-			for id, f := range Check(ctx, gh, queries, index) {
-				if f.Err != nil {
-					t.Fatal(id, f.Err)
+	for _, v := range game.All {
+		for _, p := range cat.Packs {
+			t.Run(v.ID+"/"+p.ID, func(t *testing.T) {
+				t.Parallel()
+				ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
+				defer cancel()
+				dir := t.TempDir()
+				if err := os.WriteFile(filepath.Join(dir, ".flavor.info"), []byte("Product Flavor!STRING:0\n"+v.Code+"\n"), 0o644); err != nil {
+					t.Fatal(err)
 				}
-				wants = append(wants, Want{ID: id, Name: id, Release: f.Release, Packs: []string{p.ID}})
-			}
-			items, failed := Fetch(ctx, gh, wants, t.TempDir(), func(string, float64) {})
-			if len(failed) > 0 {
-				t.Fatal(failed)
-			}
-			change := Switch(client.State{}, p.ID, p.Addons)
-			change.Put = items
-			if _, err := c.Apply(change); err != nil {
-				t.Fatal(err)
-			}
-			state, err := c.State()
-			if err != nil {
-				t.Fatal(err)
-			}
-			for id, a := range state.Addons {
-				t.Logf("%s %s: %d folders", id, a.Version, len(a.Folders))
-			}
-			if problems, err := c.Health(); err != nil || len(problems) > 0 {
-				t.Errorf("problems %v, %v", problems, err)
-			}
-			t.Logf("installed in %s", time.Since(start).Round(time.Second))
-			if err := c.Undo(false); err != nil {
-				t.Fatal(err)
-			}
-			left, err := os.ReadDir(filepath.Join(dir, "Interface", "AddOns"))
-			if err != nil || len(left) != 0 {
-				t.Fatalf("undo left %v, %v", left, err)
-			}
-		})
+				c, err := client.Open(dir)
+				if err != nil {
+					t.Fatal(err)
+				}
+				start := time.Now()
+				queries := map[string]source.Query{}
+				for _, a := range cat.AddonsOf(p) {
+					if _, ok := index[v.ID][a.ID]; ok {
+						queries[a.ID] = QueryOf(v, a)
+					}
+				}
+				if len(queries) == 0 {
+					t.Skip("no addon has a release")
+				}
+				gh := source.Any{GitHub: source.GitHub{HTTP: network.New(network.Config{})}}
+				var wants []Want
+				for id, f := range Check(ctx, gh, queries, index[v.ID]) {
+					if f.Err != nil {
+						t.Fatal(id, f.Err)
+					}
+					wants = append(wants, Want{ID: id, Name: id, Release: f.Release, Packs: []string{p.ID}})
+				}
+				items, failed := Fetch(ctx, gh, wants, t.TempDir(), func(string, float64) {})
+				if len(failed) > 0 {
+					t.Fatal(failed)
+				}
+				change := Switch(client.State{}, p.ID, p.Addons)
+				change.Put = items
+				if _, err := c.Apply(change); err != nil {
+					t.Fatal(err)
+				}
+				state, err := c.State()
+				if err != nil {
+					t.Fatal(err)
+				}
+				for id, a := range state.Addons {
+					t.Logf("%s %s: %d folders", id, a.Version, len(a.Folders))
+				}
+				if problems, err := c.Health(); err != nil || len(problems) > 0 {
+					t.Errorf("problems %v, %v", problems, err)
+				}
+				t.Logf("installed in %s", time.Since(start).Round(time.Second))
+				if err := c.Undo(false); err != nil {
+					t.Fatal(err)
+				}
+				left, err := os.ReadDir(filepath.Join(dir, "Interface", "AddOns"))
+				if err != nil || len(left) != 0 {
+					t.Fatalf("undo left %v, %v", left, err)
+				}
+			})
+		}
 	}
 }

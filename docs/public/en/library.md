@@ -25,7 +25,7 @@ Searching for a well-known addon that cannot be offered, such as WeakAuras or Au
 | GitHub | Packsmith finds new versions, as it does for the library. |
 | Zip file | You add new versions by hand. |
 
-The addon must say that it supports World of Warcraft Forever. Nobody has reviewed these addons, so install only what you trust. Packsmith leaves out programs, such as `.exe` files, that an addon never needs.
+The addon must say that it supports the version of the game you chose. Nobody has reviewed these addons, so install only what you trust. Packsmith leaves out programs, such as `.exe` files, that an addon never needs.
 
 ## Turn off or uninstall
 

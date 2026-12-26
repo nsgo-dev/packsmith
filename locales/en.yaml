@@ -5,8 +5,14 @@ packs: Packs
 manage: Manage
 installedAddons: Installed
 history: History
-game: "WoW: Forever"
-gameMissing: World of Warcraft Forever was not found
+gameForever: "WoW: Forever"
+gameRetail: "WoW: Retail"
+gameClassic: "WoW: Mists of Pandaria Classic"
+gameAnniversary: "WoW: Anniversary"
+gameEra: "WoW: Classic Era"
+gameTitan: "WoW: Titan Reforged"
+gameAny: World of Warcraft
+gameMissing: World of Warcraft was not found
 chooseFolder: Choose Folder…
 checkUpdates: Check for Updates
 packInfo: "{count, plural, one {# addon} other {# addons}} · {size}"
@@ -34,9 +40,9 @@ undoAddons: Addons Only
 undoAll: Addons and Settings
 recovered: An interrupted install was undone.
 errGameRunning: "Quit the game first: it writes over the settings when it closes."
-errNotForever: That folder has no WoW Forever client.
+errNoGame: That folder has no World of Warcraft that Packsmith supports.
 errRateLimited: GitHub is limiting requests. Try again in an hour.
-errNoRelease: It has no release for WoW Forever.
+errNoRelease: It has no release for this version of the game.
 errChecksum: A download was damaged. Try again.
 errOther: "Something went wrong: {detail}"
 view: View
@@ -178,12 +184,12 @@ bannedReported: "Reported by the media on {date} as not allowed on Chinese serve
 problemFiles: Files are missing or were changed
 problemPlace: The folder is in the wrong place or has the wrong name, so the game does not see it
 problemNeeds: "Needs {name}, which is not installed"
-problemOld: Declares no support for WoW Forever
+problemOld: "Declares no support for {game}"
 problemFile: "A leftover or oversized settings file, {size}"
 problemRivals: Both do the same job and can get in each other’s way
 repoAddress: GitHub address
 find: Find
-pickAsset: Which file is for WoW Forever?
+pickAsset: "Which file is for {game}?"
 pickZip: Choose Zip…
 chooseFile: Choose File…
 reviewTitle: Install these addons?
@@ -199,6 +205,7 @@ packCode: Pack code
 continue: Continue
 outsideLibrary: "{repo} (not in the library)"
 unknownAddons: "{count, plural, one {# addon is unknown to this version of Packsmith.} other {# addons are unknown to this version of Packsmith.}}"
+packLeftOut: "{count, plural, one {# addon has no release for {game} and is left out.} other {# addons have no release for {game} and are left out.}}"
 renamePack: Rename…
 deletePack: Delete Pack…
 deletePackTitle: "Delete the pack “{name}”?"

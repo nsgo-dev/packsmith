@@ -14,6 +14,8 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/nsgo-dev/packsmith/internal/game"
 )
 
 var archive = bytes.Repeat([]byte("0123456789abcdef"), 16<<10)
@@ -229,7 +231,7 @@ func TestPrefixAppliesOnlyToArchives(t *testing.T) {
 	defer mirror.Close()
 	for _, c := range []struct{ prefix, before string }{{"", "/"}, {"/", "/"}, {"/get/", "/get/"}, {"/?url=", "/?url="}} {
 		paths, h.Prefix = nil, mirror.URL+c.prefix
-		r, err := h.Latest(ctx, Query{Repo: "o/r"})
+		r, err := h.Latest(ctx, Query{Game: game.Forever, Repo: "o/r"})
 		if err != nil || len(paths) != 0 {
 			t.Fatalf("got %v, and the mirror was asked for %q", err, paths)
 		}
@@ -241,7 +243,7 @@ func TestPrefixAppliesOnlyToArchives(t *testing.T) {
 		t.Error("downloaded from GitHub despite the mirror")
 	}
 	answer = "evil"
-	r, err := h.Latest(ctx, Query{Repo: "o/r"})
+	r, err := h.Latest(ctx, Query{Game: game.Forever, Repo: "o/r"})
 	if err != nil {
 		t.Fatal(err)
 	}

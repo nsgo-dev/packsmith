@@ -12,6 +12,8 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+
+	"github.com/nsgo-dev/packsmith/internal/game"
 )
 
 const (
@@ -24,8 +26,8 @@ var (
 	ErrUnsafeArchive = errors.New("unsafe addon archive")
 	// ErrNoAddon means an archive holds no addon folder.
 	ErrNoAddon = errors.New("no addon in the archive")
-	// ErrNoForever means none of the addons in an archive is made for WoW Forever.
-	ErrNoForever = errors.New("no support for WoW Forever")
+	// ErrVersion means none of the addons in an archive is made for this version of the game.
+	ErrVersion = errors.New("no support for this version of the game")
 )
 
 // programs are files the game never reads but a player could open by mistake.
@@ -34,18 +36,18 @@ var programs = []string{".exe", ".dll", ".bat", ".cmd", ".ps1", ".vbs", ".js", "
 // FolderInfo is an addon folder in an archive.
 type FolderInfo struct {
 	Name, Title, Version string
-	Forever              bool
+	Supported            bool // Whether it is made for the version of the game asked for.
 }
 
 // Inspection is what installing an archive would add.
 type Inspection struct {
-	Folders []FolderInfo
-	Skipped []string // Programs in it that are never unpacked.
-	Forever bool     // Whether one of the folders supports WoW Forever.
+	Folders   []FolderInfo
+	Skipped   []string // Programs in it that are never unpacked.
+	Supported bool     // Whether one of the folders is.
 }
 
-// Inspect looks into an addon archive without unpacking it.
-func Inspect(archive string) (Inspection, error) {
+// Inspect looks into an addon archive without unpacking it, to see what it would add to the version v of the game.
+func Inspect(archive string, v game.Version) (Inspection, error) {
 	z, err := openZip(archive)
 	if err != nil {
 		return Inspection{}, err
@@ -57,12 +59,12 @@ func Inspect(archive string) (Inspection, error) {
 	}
 	var out Inspection
 	for _, r := range roots {
-		t, _, err := readTOC(z, r.dir, r.name)
+		t, _, err := readTOC(z, r.dir, r.name, v)
 		if err != nil {
 			return Inspection{}, err
 		}
-		out.Folders = append(out.Folders, FolderInfo{Name: r.name, Title: t.Title, Version: t.Version, Forever: t.Forever})
-		out.Forever = out.Forever || t.Forever
+		out.Folders = append(out.Folders, FolderInfo{Name: r.name, Title: t.Title, Version: t.Version, Supported: t.supports(v)})
+		out.Supported = out.Supported || t.supports(v)
 	}
 	for _, f := range z.File {
 		if _, rel, ok := rootOf(roots, f.Name); ok {
@@ -77,14 +79,14 @@ func Inspect(archive string) (Inspection, error) {
 	return out, nil
 }
 
-// extract unpacks the addon folders of an archive into dir and returns what it found. It refuses anything that could write outside dir, and archives without a Forever addon.
+// extract unpacks the addon folders of an archive into dir and returns what it found. It refuses anything that could write outside dir, and archives without an addon for this version of the game.
 func (c *Client) extract(archive, dir string) (Inspection, error) {
-	in, err := Inspect(archive)
+	in, err := Inspect(archive, c.Game)
 	if err != nil {
 		return in, err
 	}
-	if !in.Forever {
-		return in, ErrNoForever
+	if !in.Supported {
+		return in, ErrVersion
 	}
 	z, err := openZip(archive)
 	if err != nil {

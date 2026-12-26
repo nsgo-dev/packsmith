@@ -13,6 +13,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/nsgo-dev/packsmith/internal/game"
 )
 
 const forever = "## Interface: 16001\n"
@@ -54,8 +56,11 @@ func newClient(t *testing.T) *Client {
 
 func open(t *testing.T, root string) *Client {
 	t.Helper()
-	c, err := Open(root)
-	check(t, err)
+	list := Versions(root)
+	if len(list) == 0 {
+		t.Fatal("no game")
+	}
+	c := list[0]
 	c.running = func(string) (bool, error) { return false, nil }
 	return c
 }
@@ -519,11 +524,67 @@ func TestPruneChanges(t *testing.T) {
 	}
 }
 
-func TestOpenRejectsOtherFlavors(t *testing.T) {
-	dir := t.TempDir()
-	write(t, filepath.Join(dir, ".flavor.info"), "Product Flavor!STRING:0\nwow_classic\n")
-	_, err := Open(dir)
-	want(t, err, ErrNotForever)
+// flavor puts a version of the game into dir.
+func flavor(t *testing.T, dir, code string) string {
+	t.Helper()
+	write(t, filepath.Join(dir, ".flavor.info"), "Product Flavor!STRING:0\n"+code+"\n")
+	return dir
+}
+
+func TestOpen(t *testing.T) {
+	for _, v := range game.All {
+		c, err := Open(flavor(t, t.TempDir(), v.Code))
+		check(t, err)
+		equal(t, c.Game, v)
+	}
+	for _, code := range []string{"wowt", "wow_beta", ""} {
+		_, err := Open(flavor(t, t.TempDir(), code))
+		want(t, err, ErrNoGame)
+	}
+	_, err := Open(t.TempDir())
+	want(t, err, ErrNoGame)
+}
+
+func TestVersions(t *testing.T) {
+	ids := func(list []*Client) string {
+		var out []string
+		for _, c := range list {
+			out = append(out, c.Game.ID)
+		}
+		return strings.Join(out, " ")
+	}
+	one, two := t.TempDir(), t.TempDir()
+	flavor(t, filepath.Join(one, "_classic_era_"), "wow_classic_era")
+	retail := flavor(t, filepath.Join(one, "_retail_"), "wow")
+	flavor(t, filepath.Join(one, "_ptr_"), "wowt")
+	flavor(t, filepath.Join(one, "_classic_"), "wowt")
+	flavor(t, filepath.Join(two, "_retail_"), "wow")
+	flavor(t, filepath.Join(two, "_forever_"), "wowf")
+	equal(t, ids(Versions(one)), "retail era")
+	equal(t, ids(Versions(filepath.Join(one, "_classic_era_"))), "era retail")
+	equal(t, ids(Versions("")), "")
+	equal(t, ids(Versions(t.TempDir())), "")
+	// A copy under another name is known by what is in it.
+	copied := flavor(t, filepath.Join(one, "My Retail"), "wow")
+	equal(t, Versions(copied)[0].Dir, copied)
+	equal(t, ids(Versions(copied)), "retail era")
+	// The first place wins where two have the same version.
+	found := discoverIn([]string{one, two})
+	equal(t, ids(found), "forever retail era")
+	equal(t, found[1].Dir, retail)
+}
+
+// TestApplyToAnotherVersion installs only what is made for the game in the folder.
+func TestApplyToAnotherVersion(t *testing.T) {
+	c := open(t, filepath.Dir(flavor(t, filepath.Join(t.TempDir(), "_retail_"), "wow")))
+	_, err := c.Apply(Change{Put: []Item{item(t, "a", "1", "Alpha")}})
+	want(t, err, ErrVersion)
+	both := archive(t, map[string]string{"Beta/Beta.toc": "## Interface: 120107, 16001\n"})
+	put(t, c, Item{ID: "b", Name: "B", Version: "1", Archive: both})
+	addToGame(t, c, "Old", "## Interface: 110207\n")
+	problems, err := c.Health()
+	check(t, err)
+	equal(t, problems, []Problem{{Kind: ProblemVersion, Folder: "Old"}})
 }
 
 func TestPurge(t *testing.T) {

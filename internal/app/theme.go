@@ -150,13 +150,13 @@ func role(cx *core.Scope, name string) core.Color { return cx.Palette().Colors[n
 // lead is the member whose picture a pack of the player's own shows large: the most vivid one.
 func lead(p pack) string {
 	best, most := "", -1.0
-	for _, id := range p.members {
+	for _, id := range p.all {
 		if info, ok := catalog.InfoOf(id); ok && info.Chroma > most {
 			best, most = id, info.Chroma
 		}
 	}
-	if best == "" && len(p.members) > 0 {
-		best = p.members[0]
+	if best == "" && len(p.all) > 0 {
+		best = p.all[0]
 	}
 	return best
 }

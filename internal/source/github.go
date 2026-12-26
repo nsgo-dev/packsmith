@@ -16,12 +16,12 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/nsgo-dev/packsmith/internal/game"
 )
 
 const (
-	// flavor is how addon packagers name World of Warcraft: Forever in release.json.
-	flavor = "forever"
-	// recent is how many releases are looked at. Some authors publish one per game version, so the one for Forever may not be near the top.
+	// recent is how many releases are looked at. Some authors publish one per game version, so the one asked for may not be near the top.
 	recent = 30
 	// tries is how often a request is made before a network failure is reported.
 	tries       = 3
@@ -30,8 +30,8 @@ const (
 )
 
 var (
-	// ErrNoRelease means no recent stable release has a file for Forever.
-	ErrNoRelease = errors.New("no release supports WoW Forever")
+	// ErrNoRelease means no recent stable release has a file for the version of the game asked for.
+	ErrNoRelease = errors.New("no release supports this version of the game")
 	// ErrNoChecksum means GitHub lists no SHA-256 for the file, so a download could not be verified.
 	ErrNoChecksum = errors.New("the release has no checksum")
 	// ErrRateLimited means GitHub refused the request until its hourly limit resets.
@@ -53,9 +53,10 @@ var (
 
 // Query names an addon to look for.
 type Query struct {
-	Repo  string // owner/repo
-	Asset string // A regular expression for the file name, used only for a release without a release.json. The first match counts.
-	Tukui string // The addon's name on tukui.org, for one whose files are there instead of on GitHub. Only Any reads it.
+	Game  game.Version // The version of the game to find a file for.
+	Repo  string       // owner/repo
+	Asset string       // A regular expression for the file name, used only for a release without a release.json. The first match counts.
+	Tukui string       // The addon's name on tukui.org, for one whose files are there instead of on GitHub. Only Any reads it.
 }
 
 // Release is one downloadable addon archive.
@@ -104,7 +105,8 @@ type metadata struct {
 		Filename string `json:"filename"`
 		NoLib    bool   `json:"nolib"`
 		Metadata []struct {
-			Flavor string `json:"flavor"`
+			Flavor    string `json:"flavor"`
+			Interface int    `json:"interface"` // Zero from packagers that leave it out.
 		} `json:"metadata"`
 	} `json:"releases"`
 }
@@ -200,7 +202,7 @@ func (g GitHub) stable(ctx context.Context, repo string) ([]release, error) {
 	return all, nil
 }
 
-// Latest returns the newest stable release for Forever.
+// Latest returns the newest stable release for the game of q.
 func (g GitHub) Latest(ctx context.Context, q Query) (Release, error) {
 	pattern, err := compile(q)
 	if err != nil {
@@ -213,7 +215,7 @@ func (g GitHub) Latest(ctx context.Context, q Query) (Release, error) {
 	// The newest one nearly always fits, so the others are read only if it does not.
 	first := min(len(all), 1)
 	for _, part := range [][]release{all[:first], all[first:]} {
-		for _, f := range g.resolve(ctx, q.Repo, pattern, part) {
+		for _, f := range g.resolve(ctx, q, pattern, part) {
 			if !errors.Is(f.err, ErrNoRelease) {
 				return f.release, f.err
 			}
@@ -222,7 +224,7 @@ func (g GitHub) Latest(ctx context.Context, q Query) (Release, error) {
 	return Release{}, fmt.Errorf("%s: %w", q.Repo, ErrNoRelease)
 }
 
-// Releases returns the stable releases for Forever among the newest 30, newest first. It leaves out those that cannot be installed, as files from before GitHub listed checksums.
+// Releases returns the stable releases for the game of q among the newest 30, newest first. It leaves out those that cannot be installed, as files from before GitHub listed checksums.
 func (g GitHub) Releases(ctx context.Context, q Query) ([]Release, error) {
 	pattern, err := compile(q)
 	if err != nil {
@@ -234,7 +236,7 @@ func (g GitHub) Releases(ctx context.Context, q Query) ([]Release, error) {
 	}
 	var out []Release
 	reason := fmt.Errorf("%s: %w", q.Repo, ErrNoRelease)
-	for _, f := range g.resolve(ctx, q.Repo, pattern, all) {
+	for _, f := range g.resolve(ctx, q, pattern, all) {
 		switch {
 		case f.err == nil:
 			out = append(out, f.release)
@@ -251,7 +253,7 @@ func (g GitHub) Releases(ctx context.Context, q Query) ([]Release, error) {
 	return out, nil
 }
 
-// Assets returns every archive of the newest stable release that has any, so that the player can pick one where neither a release.json nor a pattern does. Whether an archive supports Forever is not known.
+// Assets returns every archive of the newest stable release that has any, so that the player can pick one where neither a release.json nor a pattern does. Which versions of the game an archive supports is not known.
 func (g GitHub) Assets(ctx context.Context, repo string) ([]Release, error) {
 	all, err := g.stable(ctx, repo)
 	if err != nil {
@@ -297,7 +299,7 @@ type found struct {
 }
 
 // resolve finds the archive of each release, a few at a time, and keeps their order.
-func (g GitHub) resolve(ctx context.Context, repo string, pattern *regexp.Regexp, releases []release) []found {
+func (g GitHub) resolve(ctx context.Context, q Query, pattern *regexp.Regexp, releases []release) []found {
 	out := make([]found, len(releases))
 	slots := make(chan struct{}, 6)
 	var wg sync.WaitGroup
@@ -305,21 +307,21 @@ func (g GitHub) resolve(ctx context.Context, repo string, pattern *regexp.Regexp
 		wg.Go(func() {
 			slots <- struct{}{}
 			defer func() { <-slots }()
-			out[i].release, out[i].err = g.forever(ctx, repo, pattern, r)
+			out[i].release, out[i].err = g.archive(ctx, q, pattern, r)
 		})
 	}
 	wg.Wait()
 	return out
 }
 
-// forever returns the archive of r for Forever, or ErrNoRelease if it has none.
-func (g GitHub) forever(ctx context.Context, repo string, pattern *regexp.Regexp, r release) (Release, error) {
+// archive returns the archive of r for the game of q, or ErrNoRelease if it has none.
+func (g GitHub) archive(ctx context.Context, q Query, pattern *regexp.Regexp, r release) (Release, error) {
 	info, ok := find(r.Assets, "release.json")
 	if !ok {
 		if pattern != nil {
 			for _, a := range r.Assets {
 				if pattern.MatchString(a.Name) {
-					return r.with(repo, a)
+					return r.with(q.Repo, a)
 				}
 			}
 		}
@@ -327,21 +329,22 @@ func (g GitHub) forever(ctx context.Context, repo string, pattern *regexp.Regexp
 	}
 	var m metadata
 	if err := g.getJSON(ctx, info.URL, &m); err != nil {
-		return Release{}, fmt.Errorf("read release.json of %s %s: %w", repo, r.Tag, err)
+		return Release{}, fmt.Errorf("read release.json of %s %s: %w", q.Repo, r.Tag, err)
 	}
 	for _, entry := range m.Releases {
 		if entry.NoLib {
 			continue
 		}
 		for _, meta := range entry.Metadata {
-			if meta.Flavor != flavor {
+			// An addon packaged for an earlier expansion is outdated, also where its flavor stayed the same.
+			if meta.Flavor != q.Game.Flavor || meta.Interface != 0 && !q.Game.Loads(meta.Interface) {
 				continue
 			}
 			a, ok := find(r.Assets, entry.Filename)
 			if !ok {
-				return Release{}, fmt.Errorf("%s %s lists %s but does not contain it", repo, r.Tag, entry.Filename)
+				return Release{}, fmt.Errorf("%s %s lists %s but does not contain it", q.Repo, r.Tag, entry.Filename)
 			}
-			return r.with(repo, a)
+			return r.with(q.Repo, a)
 		}
 	}
 	return Release{}, ErrNoRelease

@@ -1,6 +1,6 @@
 # Packsmith
 
-Packsmith is a desktop addon manager for World of Warcraft Forever. Read [ARCHITECTURE.md](ARCHITECTURE.md) before coding.
+Packsmith is a desktop addon manager for World of Warcraft, made for Forever first. Read [ARCHITECTURE.md](ARCHITECTURE.md) before coding.
 
 ## Principles
 

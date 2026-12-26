@@ -17,7 +17,7 @@
 </p>
 
 <p align="center">
-  《魔兽世界：无限》的插件盒子，支持 macOS 和 Windows，用 <a href="https://github.com/nsgo-dev/nsgo">NSGo</a> 编写。选一个整合包，一次装好，不满意可以撤销。
+  《魔兽世界》的插件盒子，支持 macOS 和 Windows，用 <a href="https://github.com/nsgo-dev/nsgo">NSGo</a> 编写。选一个整合包，一次装好，不满意可以撤销。
 </p>
 
 <p align="center">
@@ -37,6 +37,7 @@
 ## 功能
 
 - 一步装好 17 个现成整合包中的任意一个，也可以从 223 个插件里自己挑。
+- 分别管理无限、正式服和各个怀旧服，每个版本都装适用于它的文件。
 - 可以整套更换，也可以把一个包加到现有插件里。关闭有冲突的插件前会先问你，但只检查由它管理的插件。
 - 一键更新全部插件，也可以停在某个版本、退回旧版本，或修复被改动过的文件。
 - 撤销上一次改动，备份和恢复游戏的界面设置。
@@ -57,7 +58,7 @@ go tool nsgo build -target macos_universal   # or windows_x64
 
 ## 开始使用
 
-1. 打开 Packsmith。如果它没有自动找到游戏，请选择 `_forever_` 文件夹。
+1. 打开 Packsmith。如果它没有自动找到游戏，请选择 `World of Warcraft` 文件夹。
 2. 在**整合包**页打开一个整合包，点**安装整套**。
 3. 启动游戏；如果游戏已经开着，输入 `/reload`。需要重启游戏时，Packsmith 会提示。
 

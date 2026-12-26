@@ -1,11 +1,11 @@
 ---
 title: 简介
-description: Packsmith 能为《魔兽世界：无限》玩家做什么，以及项目目前的状态。
+description: Packsmith 能为《魔兽世界》玩家做什么，以及项目目前的状态。
 group: 开始使用
 order: 1
 ---
 
-Packsmith 是《魔兽世界：无限》的插件管理器，支持 macOS 和 Windows。选一个现成的整合包，一步装好，不满意可以撤销。
+Packsmith 是《魔兽世界》的插件管理器，支持 macOS 和 Windows。选一个现成的整合包，一步装好，不满意可以撤销。它首先为《魔兽世界：无限》制作，也支持[正式服和各个怀旧服](first-pack.md#多个游戏版本)。
 
 :::caution[还没有正式版本]
 - 目前没有可下载的安装包，需要[自己构建](install.md)。

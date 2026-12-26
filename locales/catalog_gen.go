@@ -98,11 +98,14 @@ var Parameters = map[string][]string{
 	"BannedOfficial":   {"date"},
 	"BannedReported":   {"date"},
 	"ProblemNeeds":     {"name"},
+	"ProblemOld":       {"game"},
 	"ProblemFile":      {"size"},
+	"PickAsset":        {"game"},
 	"SkippedFiles":     {"files"},
 	"ZipLeftOut":       {"count"},
 	"OutsideLibrary":   {"repo"},
 	"UnknownAddons":    {"count"},
+	"PackLeftOut":      {"count", "game"},
 	"DeletePackTitle":  {"name"},
 	"ErrFolderTaken":   {"detail"},
 	"SomeFailed":       {"count"},
@@ -157,11 +160,14 @@ type Translation struct {
 	BannedOfficial   func(date string) string
 	BannedReported   func(date string) string
 	ProblemNeeds     func(name string) string
+	ProblemOld       func(game string) string
 	ProblemFile      func(size string) string
+	PickAsset        func(game string) string
 	SkippedFiles     func(files string) string
 	ZipLeftOut       func(count int) string
 	OutsideLibrary   func(repo string) string
 	UnknownAddons    func(count int) string
+	PackLeftOut      func(count int, game string) string
 	DeletePackTitle  func(name string) string
 	ErrFolderTaken   func(detail string) string
 	SomeFailed       func(count int) string
@@ -186,7 +192,13 @@ const (
 	textManage
 	textInstalledAddons
 	textHistory
-	textGame
+	textGameForever
+	textGameRetail
+	textGameClassic
+	textGameAnniversary
+	textGameEra
+	textGameTitan
+	textGameAny
 	textGameMissing
 	textChooseFolder
 	textCheckUpdates
@@ -210,7 +222,7 @@ const (
 	textUndoAll
 	textRecovered
 	textErrGameRunning
-	textErrNotForever
+	textErrNoGame
 	textErrRateLimited
 	textErrNoRelease
 	textErrChecksum
@@ -322,11 +334,9 @@ const (
 	textFix
 	textProblemFiles
 	textProblemPlace
-	textProblemOld
 	textProblemRivals
 	textRepoAddress
 	textFind
-	textPickAsset
 	textPickZip
 	textChooseFile
 	textReviewTitle
@@ -417,7 +427,13 @@ var keyOfText = [numTexts]string{
 	"manage",
 	"installedAddons",
 	"history",
-	"game",
+	"gameForever",
+	"gameRetail",
+	"gameClassic",
+	"gameAnniversary",
+	"gameEra",
+	"gameTitan",
+	"gameAny",
 	"gameMissing",
 	"chooseFolder",
 	"checkUpdates",
@@ -441,7 +457,7 @@ var keyOfText = [numTexts]string{
 	"undoAll",
 	"recovered",
 	"errGameRunning",
-	"errNotForever",
+	"errNoGame",
 	"errRateLimited",
 	"errNoRelease",
 	"errChecksum",
@@ -553,11 +569,9 @@ var keyOfText = [numTexts]string{
 	"fix",
 	"problemFiles",
 	"problemPlace",
-	"problemOld",
 	"problemRivals",
 	"repoAddress",
 	"find",
-	"pickAsset",
 	"pickZip",
 	"chooseFile",
 	"reviewTitle",
@@ -638,43 +652,43 @@ var keyOfText = [numTexts]string{
 }
 
 // textsEn are the messages without arguments in en.
-var textsEn = i18n.NewTexts("FileEditWindowPacksManageInstalledHistoryWoW: ForeverWorld of Warcraft Forever was not foundChoose Folder…Check for UpdatesInstalledLatestSizeInstallUpdateSwitch to This PackAdd to CurrentInstalling…CancelOther AddonsNo addons installedNothing changed yetUndoneUndo…Undo the last change?Your addons go back to how they were before it. Settings can go back too, losing changes made in the game since then.Addons OnlyAddons and SettingsAn interrupted install was undone.Quit the game first: it writes over the settings when it closes.That folder has no WoW Forever client.GitHub is limiting requests. Try again in an hour.It has no release for WoW Forever.A download was damaged. Try again.ViewOpen Battle.netBattle.net is not installedYour earlier addons are backEverything is up to dateType /reload in the game to load the changeDetailsRelease NotesShow in FolderAuthorReleasedSearchNo matching addonsLoadingDismiss, SettingsSettings…GeneralLanguageAppearanceFollow SystemLightDarkGameGame folderChange…StorageDownload cacheClearBackups and originalsLibraryCheckupSettings BackupsUse instead:Add Addon…InstalledUpdate AllAllUpdatesOffProblemsNothing hereOpen LibraryShowFiles changedRepairReinstallUninstall…Turn OffMoreIn UseInstall PackVersionsNeedsLock This VersionKeep BothTurn Off AllYou can undo this in History.Addon and Its SettingsUninstallEvery copy is deleted, backups included. This cannot be undone.Delete for Good…Quit and reopen the game to load the changeType /reload in the game. If the addon does not appear, restart the game.Choose…Manage existing addonsNothing in the game changes now. An update replaces the files and keeps your copy.ManageSettings backed upSettings restoredSavedSettings imported. Restore them from the list.Settings copiedDelete this backup?DeleteDelete…No settings backups yetBack Up NowRestoreRestore…What to restoreEverythingKey bindingsMacrosInterface layoutsOne addonOne characterThe settings of now are backed up first. The game may load its own copy of key bindings, macros and layouts from the server.Copy Settings to a Character…FromToKey bindings and macros tooAddon settings of the second character are replaced, after a backup. Addons that keep named profiles may still need the profile picked in the game.CopyThis needs two characters that have logged in.Import Settings…Before addons changedBefore a restoreBefore copying to a characterImportedAfter playingMade by youCheck AgainNo problems foundFixFiles are missing or were changedThe folder is in the wrong place or has the wrong name, so the game does not see itDeclares no support for WoW ForeverBoth do the same job and can get in each other’s wayGitHub addressFindWhich file is for WoW Forever?Choose Zip…Choose File…Install these addons?From a zip file. Later versions must be added by hand.Not from the Packsmith library. Install only what you trust.Save as a Pack…NameSaveImport a Pack…Pack codeContinueRename…Delete Pack…Its addons stay in the game.Copy Share CodeShare code copiedSave to File…NetworkProxyManualNoneProxy addressDownload address prefixOptional. Files are still checked against GitHub.Test ConnectionGitHub can be reachedThe file holds no addon.Another Packsmith window is changing the game. Try again when it is done.This addon is not allowed on Chinese servers.GitHub lists no checksum for the file, so it cannot be checked.Nothing was found at that address.Enter an address such as github.com/owner/addon.That address is not valid.The proxy does not answer.GitHub cannot be reached. Check the network settings.This pack was made by a newer Packsmith.The pack code or file is damaged.HomeBackSwitching turns offGame runningBannedFilesDependenciesFoldersGame versionOverlapsSettings filesAllClear searchView PackWelcomeBattle.netBattle.net DetectionInstalledNot foundDetect AgainChecking for updates…DescriptionNo release notes availableOpen Game FolderSync to CharacterGame & StoragePreviousNextIncluded in PacksFoldersLicenseCategoryGame FontBuilt-inUseChoose Font File…The game’s own font is backRestart the game to see it.That file is not a font the game can use.That font lacks characters of the game’s language, which would show as boxes.",
+var textsEn = i18n.NewTexts("FileEditWindowPacksManageInstalledHistoryWoW: ForeverWoW: RetailWoW: Mists of Pandaria ClassicWoW: AnniversaryWoW: Classic EraWoW: Titan ReforgedWorld of WarcraftWorld of Warcraft was not foundChoose Folder…Check for UpdatesInstalledLatestSizeInstallUpdateSwitch to This PackAdd to CurrentInstalling…CancelOther AddonsNo addons installedNothing changed yetUndoneUndo…Undo the last change?Your addons go back to how they were before it. Settings can go back too, losing changes made in the game since then.Addons OnlyAddons and SettingsAn interrupted install was undone.Quit the game first: it writes over the settings when it closes.That folder has no World of Warcraft that Packsmith supports.GitHub is limiting requests. Try again in an hour.It has no release for this version of the game.A download was damaged. Try again.ViewOpen Battle.netBattle.net is not installedYour earlier addons are backEverything is up to dateType /reload in the game to load the changeDetailsRelease NotesShow in FolderAuthorReleasedSearchNo matching addonsLoadingDismiss, SettingsSettings…GeneralLanguageAppearanceFollow SystemLightDarkGameGame folderChange…StorageDownload cacheClearBackups and originalsLibraryCheckupSettings BackupsUse instead:Add Addon…InstalledUpdate AllAllUpdatesOffProblemsNothing hereOpen LibraryShowFiles changedRepairReinstallUninstall…Turn OffMoreIn UseInstall PackVersionsNeedsLock This VersionKeep BothTurn Off AllYou can undo this in History.Addon and Its SettingsUninstallEvery copy is deleted, backups included. This cannot be undone.Delete for Good…Quit and reopen the game to load the changeType /reload in the game. If the addon does not appear, restart the game.Choose…Manage existing addonsNothing in the game changes now. An update replaces the files and keeps your copy.ManageSettings backed upSettings restoredSavedSettings imported. Restore them from the list.Settings copiedDelete this backup?DeleteDelete…No settings backups yetBack Up NowRestoreRestore…What to restoreEverythingKey bindingsMacrosInterface layoutsOne addonOne characterThe settings of now are backed up first. The game may load its own copy of key bindings, macros and layouts from the server.Copy Settings to a Character…FromToKey bindings and macros tooAddon settings of the second character are replaced, after a backup. Addons that keep named profiles may still need the profile picked in the game.CopyThis needs two characters that have logged in.Import Settings…Before addons changedBefore a restoreBefore copying to a characterImportedAfter playingMade by youCheck AgainNo problems foundFixFiles are missing or were changedThe folder is in the wrong place or has the wrong name, so the game does not see itBoth do the same job and can get in each other’s wayGitHub addressFindChoose Zip…Choose File…Install these addons?From a zip file. Later versions must be added by hand.Not from the Packsmith library. Install only what you trust.Save as a Pack…NameSaveImport a Pack…Pack codeContinueRename…Delete Pack…Its addons stay in the game.Copy Share CodeShare code copiedSave to File…NetworkProxyManualNoneProxy addressDownload address prefixOptional. Files are still checked against GitHub.Test ConnectionGitHub can be reachedThe file holds no addon.Another Packsmith window is changing the game. Try again when it is done.This addon is not allowed on Chinese servers.GitHub lists no checksum for the file, so it cannot be checked.Nothing was found at that address.Enter an address such as github.com/owner/addon.That address is not valid.The proxy does not answer.GitHub cannot be reached. Check the network settings.This pack was made by a newer Packsmith.The pack code or file is damaged.HomeBackSwitching turns offGame runningBannedFilesDependenciesFoldersGame versionOverlapsSettings filesAllClear searchView PackWelcomeBattle.netBattle.net DetectionInstalledNot foundDetect AgainChecking for updates…DescriptionNo release notes availableOpen Game FolderSync to CharacterGame & StoragePreviousNextIncluded in PacksFoldersLicenseCategoryGame FontBuilt-inUseChoose Font File…The game’s own font is backRestart the game to see it.That file is not a font the game can use.That font lacks characters of the game’s language, which would show as boxes.",
 	[]uint16{
-		4, 4, 6, 5, 6, 9, 7, 12, 39, 16, 17, 9, 6, 4, 7, 6,
-		19, 14, 13, 6, 12, 19, 19, 6, 7, 21, 117, 11, 19, 34, 64, 38,
-		50, 34, 34, 4, 15, 27, 28, 24, 43, 7, 13, 14, 6, 8, 6, 18,
-		7, 7, 2, 8, 11, 7, 8, 10, 13, 5, 4, 4, 11, 9, 7, 14,
-		5, 21, 7, 7, 16, 12, 12, 9, 10, 3, 7, 3, 8, 12, 12, 4,
-		13, 6, 9, 12, 8, 4, 6, 12, 8, 5, 17, 9, 12, 29, 22, 9,
-		63, 18, 43, 73, 9, 22, 82, 6, 18, 17, 5, 46, 15, 19, 6, 9,
-		23, 11, 7, 10, 15, 10, 12, 6, 17, 9, 13, 124, 31, 4, 2, 27,
-		147, 4, 46, 18, 21, 16, 29, 8, 13, 11, 11, 17, 3, 33, 83, 35,
-		54, 14, 4, 30, 13, 14, 21, 54, 60, 17, 4, 4, 16, 9, 8, 9,
-		14, 28, 15, 17, 15, 7, 5, 6, 4, 13, 23, 49, 15, 21, 24, 73,
-		45, 63, 34, 48, 26, 26, 53, 40, 33, 4, 4, 19, 12, 6, 5, 12,
-		7, 12, 8, 14, 3, 12, 9, 7, 10, 20, 9, 9, 12, 23, 11, 26,
-		16, 17, 14, 8, 4, 17, 7, 7, 8, 9, 8, 3, 19, 29, 27, 41,
-		79,
+		4, 4, 6, 5, 6, 9, 7, 12, 11, 30, 16, 16, 19, 17, 31, 16,
+		17, 9, 6, 4, 7, 6, 19, 14, 13, 6, 12, 19, 19, 6, 7, 21,
+		117, 11, 19, 34, 64, 61, 50, 47, 34, 4, 15, 27, 28, 24, 43, 7,
+		13, 14, 6, 8, 6, 18, 7, 7, 2, 8, 11, 7, 8, 10, 13, 5,
+		4, 4, 11, 9, 7, 14, 5, 21, 7, 7, 16, 12, 12, 9, 10, 3,
+		7, 3, 8, 12, 12, 4, 13, 6, 9, 12, 8, 4, 6, 12, 8, 5,
+		17, 9, 12, 29, 22, 9, 63, 18, 43, 73, 9, 22, 82, 6, 18, 17,
+		5, 46, 15, 19, 6, 9, 23, 11, 7, 10, 15, 10, 12, 6, 17, 9,
+		13, 124, 31, 4, 2, 27, 147, 4, 46, 18, 21, 16, 29, 8, 13, 11,
+		11, 17, 3, 33, 83, 54, 14, 4, 13, 14, 21, 54, 60, 17, 4, 4,
+		16, 9, 8, 9, 14, 28, 15, 17, 15, 7, 5, 6, 4, 13, 23, 49,
+		15, 21, 24, 73, 45, 63, 34, 48, 26, 26, 53, 40, 33, 4, 4, 19,
+		12, 6, 5, 12, 7, 12, 8, 14, 3, 12, 9, 7, 10, 20, 9, 9,
+		12, 23, 11, 26, 16, 17, 14, 8, 4, 17, 7, 7, 8, 9, 8, 3,
+		19, 29, 27, 41, 79,
 	})
 
 // textsZhHans are the messages without arguments in zh-Hans.
-var textsZhHans = i18n.NewTexts("文件编辑窗口整合包管理已安装安装记录魔兽世界：无限没有找到《魔兽世界：无限》选择文件夹…检查更新已装版本最新版本大小安装更新换成这套加到现有插件正在安装…取消其他插件还没有安装插件还没有记录已撤销撤销…撤销上一次改动？插件会恢复到安装之前的样子。界面设置也可以一起恢复，但之后在游戏里改过的设置会丢失。只恢复插件插件和设置上次安装中断了，已恢复原样。请先退出游戏，否则游戏退出时会覆盖设置。这个文件夹里没有《魔兽世界：无限》。GitHub 限制了请求次数，请一小时后再试。没有适用于《魔兽世界：无限》的版本。下载的文件已损坏，请重试。显示打开战网没有找到战网客户端已恢复到安装之前全部都是最新版本在游戏里输入 /reload 生效查看详情更新说明在文件夹中显示作者发布日期搜索没有匹配的插件正在加载关闭、设置设置…通用语言外观跟随系统浅色深色游戏游戏位置更改…存储空间下载缓存清除备份和原始文件插件库体检设置备份可以换用：添加插件…已安装全部更新全部有更新已关闭有问题这里没有插件打开插件库查看文件有改动修复重新安装卸载…关闭更多使用中安装整套历史版本依赖锁定当前版本两个都要一起关闭之后可以在“安装记录”里撤销。连同设置一起删除卸载会删除所有副本，包括备份里的，无法撤销。永久删除…退出并重新打开游戏后生效在游戏里输入 /reload 生效；如果没有出现，请重启游戏选择…接管已有插件现在不会改动游戏里的文件。更新时才会替换，并保留你原来的那份。接管设置已备份设置已恢复已保存已导入，可以在列表里恢复设置已复制删除这份备份？删除删除…还没有设置备份立即备份恢复恢复…恢复哪些内容全部设置按键绑定宏界面布局单个插件单个角色会先备份当前设置。按键、宏和布局，游戏登录时可能会用服务器上的那份覆盖。把设置复制到另一个角色…从复制到同时复制按键绑定和宏会替换目标角色的插件设置，并先做备份。使用配置文件的插件，可能还要在游戏里选一次配置。复制需要至少两个登录过游戏的角色。导入设置…插件变动前自动备份恢复设置前自动备份复制到角色前自动备份导入退出游戏后自动备份手动备份重新检查没有发现问题修正文件缺失或被改动过文件夹位置或名字不对，游戏读不到没有声明支持《魔兽世界：无限》两个插件功能重复，可能互相干扰GitHub 地址查找哪个文件适用于《魔兽世界：无限》？选择 zip 文件…选择文件…安装这些插件？来自 zip 文件，以后需要手动更新不在 Packsmith 插件库里，请只安装你信任的来源。保存为整合包…名称保存导入整合包…整合包分享码继续重命名…删除整合包…里面的插件会留在游戏里。复制分享码分享码已复制保存为文件…网络代理手动设置不使用代理地址下载加速前缀可选。文件仍会按 GitHub 的校验值检查。测试连接可以连接 GitHub文件里没有插件。另一个 Packsmith 窗口正在改动游戏，请稍后再试。国服禁止使用这个插件。GitHub 没有提供这个文件的校验值，无法确认是否完整。没有找到这个地址。请输入 github.com/作者/插件 这样的地址。地址格式不正确。代理没有响应。连接不上 GitHub，请检查网络设置。这个整合包来自更新版本的 Packsmith。整合包分享码或文件已损坏。首页返回换成这套会关闭游戏运行中禁用名单文件完整依赖文件夹位置游戏版本功能重复设置文件全部清除搜索查看欢迎战网客户端战网检测已安装未检测到重新检测正在检查更新…插件说明暂无更新说明打开游戏目录同步配置到其他角色游戏与存储上一页下一页所属整合包插件目录许可证分类游戏字体游戏自带使用选择字体文件…已恢复游戏自带的字体重启游戏后生效。这个文件不是可用的字体。这个字体缺少游戏所用语言的文字，换上后会显示成方块。",
+var textsZhHans = i18n.NewTexts("文件编辑窗口整合包管理已安装安装记录魔兽世界：无限魔兽世界：正式服魔兽世界：熊猫人之谜怀旧服魔兽世界：周年服魔兽世界：经典旧世魔兽世界：泰坦重铸魔兽世界没有找到《魔兽世界》选择文件夹…检查更新已装版本最新版本大小安装更新换成这套加到现有插件正在安装…取消其他插件还没有安装插件还没有记录已撤销撤销…撤销上一次改动？插件会恢复到安装之前的样子。界面设置也可以一起恢复，但之后在游戏里改过的设置会丢失。只恢复插件插件和设置上次安装中断了，已恢复原样。请先退出游戏，否则游戏退出时会覆盖设置。这个文件夹里没有 Packsmith 支持的《魔兽世界》。GitHub 限制了请求次数，请一小时后再试。没有适用于当前游戏版本的发布。下载的文件已损坏，请重试。显示打开战网没有找到战网客户端已恢复到安装之前全部都是最新版本在游戏里输入 /reload 生效查看详情更新说明在文件夹中显示作者发布日期搜索没有匹配的插件正在加载关闭、设置设置…通用语言外观跟随系统浅色深色游戏游戏位置更改…存储空间下载缓存清除备份和原始文件插件库体检设置备份可以换用：添加插件…已安装全部更新全部有更新已关闭有问题这里没有插件打开插件库查看文件有改动修复重新安装卸载…关闭更多使用中安装整套历史版本依赖锁定当前版本两个都要一起关闭之后可以在“安装记录”里撤销。连同设置一起删除卸载会删除所有副本，包括备份里的，无法撤销。永久删除…退出并重新打开游戏后生效在游戏里输入 /reload 生效；如果没有出现，请重启游戏选择…接管已有插件现在不会改动游戏里的文件。更新时才会替换，并保留你原来的那份。接管设置已备份设置已恢复已保存已导入，可以在列表里恢复设置已复制删除这份备份？删除删除…还没有设置备份立即备份恢复恢复…恢复哪些内容全部设置按键绑定宏界面布局单个插件单个角色会先备份当前设置。按键、宏和布局，游戏登录时可能会用服务器上的那份覆盖。把设置复制到另一个角色…从复制到同时复制按键绑定和宏会替换目标角色的插件设置，并先做备份。使用配置文件的插件，可能还要在游戏里选一次配置。复制需要至少两个登录过游戏的角色。导入设置…插件变动前自动备份恢复设置前自动备份复制到角色前自动备份导入退出游戏后自动备份手动备份重新检查没有发现问题修正文件缺失或被改动过文件夹位置或名字不对，游戏读不到两个插件功能重复，可能互相干扰GitHub 地址查找选择 zip 文件…选择文件…安装这些插件？来自 zip 文件，以后需要手动更新不在 Packsmith 插件库里，请只安装你信任的来源。保存为整合包…名称保存导入整合包…整合包分享码继续重命名…删除整合包…里面的插件会留在游戏里。复制分享码分享码已复制保存为文件…网络代理手动设置不使用代理地址下载加速前缀可选。文件仍会按 GitHub 的校验值检查。测试连接可以连接 GitHub文件里没有插件。另一个 Packsmith 窗口正在改动游戏，请稍后再试。国服禁止使用这个插件。GitHub 没有提供这个文件的校验值，无法确认是否完整。没有找到这个地址。请输入 github.com/作者/插件 这样的地址。地址格式不正确。代理没有响应。连接不上 GitHub，请检查网络设置。这个整合包来自更新版本的 Packsmith。整合包分享码或文件已损坏。首页返回换成这套会关闭游戏运行中禁用名单文件完整依赖文件夹位置游戏版本功能重复设置文件全部清除搜索查看欢迎战网客户端战网检测已安装未检测到重新检测正在检查更新…插件说明暂无更新说明打开游戏目录同步配置到其他角色游戏与存储上一页下一页所属整合包插件目录许可证分类游戏字体游戏自带使用选择字体文件…已恢复游戏自带的字体重启游戏后生效。这个文件不是可用的字体。这个字体缺少游戏所用语言的文字，换上后会显示成方块。",
 	[]uint16{
-		6, 6, 6, 9, 6, 9, 12, 21, 39, 18, 12, 12, 12, 6, 6, 6,
-		12, 18, 15, 6, 12, 21, 15, 9, 9, 24, 126, 15, 15, 42, 60, 54,
-		55, 54, 39, 6, 12, 27, 24, 24, 33, 12, 12, 21, 6, 12, 6, 21,
-		12, 6, 3, 6, 9, 6, 6, 6, 12, 6, 6, 6, 12, 9, 12, 12,
-		6, 21, 9, 6, 12, 15, 15, 9, 12, 6, 9, 9, 9, 18, 15, 6,
-		15, 6, 12, 9, 6, 6, 9, 12, 12, 6, 18, 12, 12, 45, 24, 6,
-		60, 15, 36, 72, 9, 18, 93, 6, 15, 15, 9, 36, 15, 21, 6, 9,
-		21, 12, 6, 9, 18, 12, 12, 3, 12, 12, 12, 108, 36, 3, 9, 30,
-		129, 6, 45, 15, 27, 27, 30, 6, 27, 12, 12, 18, 6, 27, 48, 45,
-		45, 13, 6, 51, 20, 15, 21, 44, 65, 21, 6, 6, 18, 18, 6, 12,
-		18, 36, 15, 18, 18, 6, 6, 12, 9, 12, 18, 53, 12, 19, 24, 65,
-		33, 73, 27, 53, 24, 21, 46, 49, 39, 6, 6, 21, 15, 12, 12, 6,
-		15, 12, 12, 12, 6, 12, 6, 6, 15, 12, 9, 12, 12, 21, 12, 18,
-		18, 27, 15, 9, 9, 15, 12, 9, 6, 12, 12, 6, 21, 30, 24, 36,
-		78,
+		6, 6, 6, 9, 6, 9, 12, 21, 24, 39, 24, 27, 27, 12, 30, 18,
+		12, 12, 12, 6, 6, 6, 12, 18, 15, 6, 12, 21, 15, 9, 9, 24,
+		126, 15, 15, 42, 60, 65, 55, 45, 39, 6, 12, 27, 24, 24, 33, 12,
+		12, 21, 6, 12, 6, 21, 12, 6, 3, 6, 9, 6, 6, 6, 12, 6,
+		6, 6, 12, 9, 12, 12, 6, 21, 9, 6, 12, 15, 15, 9, 12, 6,
+		9, 9, 9, 18, 15, 6, 15, 6, 12, 9, 6, 6, 9, 12, 12, 6,
+		18, 12, 12, 45, 24, 6, 60, 15, 36, 72, 9, 18, 93, 6, 15, 15,
+		9, 36, 15, 21, 6, 9, 21, 12, 6, 9, 18, 12, 12, 3, 12, 12,
+		12, 108, 36, 3, 9, 30, 129, 6, 45, 15, 27, 27, 30, 6, 27, 12,
+		12, 18, 6, 27, 48, 45, 13, 6, 20, 15, 21, 44, 65, 21, 6, 6,
+		18, 18, 6, 12, 18, 36, 15, 18, 18, 6, 6, 12, 9, 12, 18, 53,
+		12, 19, 24, 65, 33, 73, 27, 53, 24, 21, 46, 49, 39, 6, 6, 21,
+		15, 12, 12, 6, 15, 12, 12, 12, 6, 12, 6, 6, 15, 12, 9, 12,
+		12, 21, 12, 18, 18, 27, 15, 9, 9, 15, 12, 9, 6, 12, 12, 6,
+		21, 30, 24, 36, 78,
 	})
 
 // texts returns the messages without arguments in lang, nil for a
@@ -784,11 +798,14 @@ func init() {
 		i18n.MessageSpec{Key: "bannedOfficial", Params: []i18n.Param{{Name: "date", Kind: i18n.ParamString}}},
 		i18n.MessageSpec{Key: "bannedReported", Params: []i18n.Param{{Name: "date", Kind: i18n.ParamString}}},
 		i18n.MessageSpec{Key: "problemNeeds", Params: []i18n.Param{{Name: "name", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "problemOld", Params: []i18n.Param{{Name: "game", Kind: i18n.ParamString}}},
 		i18n.MessageSpec{Key: "problemFile", Params: []i18n.Param{{Name: "size", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "pickAsset", Params: []i18n.Param{{Name: "game", Kind: i18n.ParamString}}},
 		i18n.MessageSpec{Key: "skippedFiles", Params: []i18n.Param{{Name: "files", Kind: i18n.ParamString}}},
 		i18n.MessageSpec{Key: "zipLeftOut", Params: []i18n.Param{{Name: "count", Kind: i18n.ParamInt}}},
 		i18n.MessageSpec{Key: "outsideLibrary", Params: []i18n.Param{{Name: "repo", Kind: i18n.ParamString}}},
 		i18n.MessageSpec{Key: "unknownAddons", Params: []i18n.Param{{Name: "count", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "packLeftOut", Params: []i18n.Param{{Name: "count", Kind: i18n.ParamInt}, {Name: "game", Kind: i18n.ParamString}}},
 		i18n.MessageSpec{Key: "deletePackTitle", Params: []i18n.Param{{Name: "name", Kind: i18n.ParamString}}},
 		i18n.MessageSpec{Key: "errFolderTaken", Params: []i18n.Param{{Name: "detail", Kind: i18n.ParamString}}},
 		i18n.MessageSpec{Key: "someFailed", Params: []i18n.Param{{Name: "count", Kind: i18n.ParamInt}}},
@@ -942,8 +959,14 @@ func Supply(lang string, t Translation) {
 	if t.ProblemNeeds != nil {
 		s.ProblemNeeds = t.ProblemNeeds
 	}
+	if t.ProblemOld != nil {
+		s.ProblemOld = t.ProblemOld
+	}
 	if t.ProblemFile != nil {
 		s.ProblemFile = t.ProblemFile
+	}
+	if t.PickAsset != nil {
+		s.PickAsset = t.PickAsset
 	}
 	if t.SkippedFiles != nil {
 		s.SkippedFiles = t.SkippedFiles
@@ -956,6 +979,9 @@ func Supply(lang string, t Translation) {
 	}
 	if t.UnknownAddons != nil {
 		s.UnknownAddons = t.UnknownAddons
+	}
+	if t.PackLeftOut != nil {
+		s.PackLeftOut = t.PackLeftOut
 	}
 	if t.DeletePackTitle != nil {
 		s.DeletePackTitle = t.DeletePackTitle
@@ -1047,14 +1073,56 @@ func History(cx *core.Scope) string { return textFor(cx, textHistory) }
 // History is the package's History in the language of msgs.
 func (msgs Messages) History() string { return msgs.text(textHistory) }
 
-// Game says "WoW: Forever"
+// GameForever says "WoW: Forever"
 // in the language the app shows under cx.
-func Game(cx *core.Scope) string { return textFor(cx, textGame) }
+func GameForever(cx *core.Scope) string { return textFor(cx, textGameForever) }
 
-// Game is the package's Game in the language of msgs.
-func (msgs Messages) Game() string { return msgs.text(textGame) }
+// GameForever is the package's GameForever in the language of msgs.
+func (msgs Messages) GameForever() string { return msgs.text(textGameForever) }
 
-// GameMissing says "World of Warcraft Forever was not found"
+// GameRetail says "WoW: Retail"
+// in the language the app shows under cx.
+func GameRetail(cx *core.Scope) string { return textFor(cx, textGameRetail) }
+
+// GameRetail is the package's GameRetail in the language of msgs.
+func (msgs Messages) GameRetail() string { return msgs.text(textGameRetail) }
+
+// GameClassic says "WoW: Mists of Pandaria Classic"
+// in the language the app shows under cx.
+func GameClassic(cx *core.Scope) string { return textFor(cx, textGameClassic) }
+
+// GameClassic is the package's GameClassic in the language of msgs.
+func (msgs Messages) GameClassic() string { return msgs.text(textGameClassic) }
+
+// GameAnniversary says "WoW: Anniversary"
+// in the language the app shows under cx.
+func GameAnniversary(cx *core.Scope) string { return textFor(cx, textGameAnniversary) }
+
+// GameAnniversary is the package's GameAnniversary in the language of msgs.
+func (msgs Messages) GameAnniversary() string { return msgs.text(textGameAnniversary) }
+
+// GameEra says "WoW: Classic Era"
+// in the language the app shows under cx.
+func GameEra(cx *core.Scope) string { return textFor(cx, textGameEra) }
+
+// GameEra is the package's GameEra in the language of msgs.
+func (msgs Messages) GameEra() string { return msgs.text(textGameEra) }
+
+// GameTitan says "WoW: Titan Reforged"
+// in the language the app shows under cx.
+func GameTitan(cx *core.Scope) string { return textFor(cx, textGameTitan) }
+
+// GameTitan is the package's GameTitan in the language of msgs.
+func (msgs Messages) GameTitan() string { return msgs.text(textGameTitan) }
+
+// GameAny says "World of Warcraft"
+// in the language the app shows under cx.
+func GameAny(cx *core.Scope) string { return textFor(cx, textGameAny) }
+
+// GameAny is the package's GameAny in the language of msgs.
+func (msgs Messages) GameAny() string { return msgs.text(textGameAny) }
+
+// GameMissing says "World of Warcraft was not found"
 // in the language the app shows under cx.
 func GameMissing(cx *core.Scope) string { return textFor(cx, textGameMissing) }
 
@@ -1449,12 +1517,12 @@ func ErrGameRunning(cx *core.Scope) string { return textFor(cx, textErrGameRunni
 // ErrGameRunning is the package's ErrGameRunning in the language of msgs.
 func (msgs Messages) ErrGameRunning() string { return msgs.text(textErrGameRunning) }
 
-// ErrNotForever says "That folder has no WoW Forever client."
+// ErrNoGame says "That folder has no World of Warcraft that Packsmith supports."
 // in the language the app shows under cx.
-func ErrNotForever(cx *core.Scope) string { return textFor(cx, textErrNotForever) }
+func ErrNoGame(cx *core.Scope) string { return textFor(cx, textErrNoGame) }
 
-// ErrNotForever is the package's ErrNotForever in the language of msgs.
-func (msgs Messages) ErrNotForever() string { return msgs.text(textErrNotForever) }
+// ErrNoGame is the package's ErrNoGame in the language of msgs.
+func (msgs Messages) ErrNoGame() string { return msgs.text(textErrNoGame) }
 
 // ErrRateLimited says "GitHub is limiting requests. Try again in an hour."
 // in the language the app shows under cx.
@@ -1463,7 +1531,7 @@ func ErrRateLimited(cx *core.Scope) string { return textFor(cx, textErrRateLimit
 // ErrRateLimited is the package's ErrRateLimited in the language of msgs.
 func (msgs Messages) ErrRateLimited() string { return msgs.text(textErrRateLimited) }
 
-// ErrNoRelease says "It has no release for WoW Forever."
+// ErrNoRelease says "It has no release for this version of the game."
 // in the language the app shows under cx.
 func ErrNoRelease(cx *core.Scope) string { return textFor(cx, textErrNoRelease) }
 
@@ -3658,12 +3726,48 @@ func (msgs Messages) ProblemNeeds(name string) string {
 	}
 }
 
-// ProblemOld says "Declares no support for WoW Forever"
+// ProblemOld says "Declares no support for {game}"
 // in the language the app shows under cx.
-func ProblemOld(cx *core.Scope) string { return textFor(cx, textProblemOld) }
+func ProblemOld(cx *core.Scope, game string) string { return For(cx).ProblemOld(game) }
 
 // ProblemOld is the package's ProblemOld in the language of msgs.
-func (msgs Messages) ProblemOld() string { return msgs.text(textProblemOld) }
+func (msgs Messages) ProblemOld(game string) string {
+	if i18n.IsPseudo(msgs.lang) {
+		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.ProblemOld(game))
+	}
+	s := supplied.Load()
+	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "problemOld", game); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].ProblemOld; f != nil {
+					return f(game)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "problemOld", game); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].ProblemOld; f != nil {
+					return f(game)
+				}
+			}
+		}
+		switch lang {
+		case "", "en":
+			return "Declares no support for " + msgs.arg(game)
+		case "zh-Hans":
+			return "没有声明支持“" + game + "”"
+		}
+	}
+}
 
 // ProblemFile says "A leftover or oversized settings file, {size}"
 // in the language the app shows under cx.
@@ -3729,12 +3833,48 @@ func Find(cx *core.Scope) string { return textFor(cx, textFind) }
 // Find is the package's Find in the language of msgs.
 func (msgs Messages) Find() string { return msgs.text(textFind) }
 
-// PickAsset says "Which file is for WoW Forever?"
+// PickAsset says "Which file is for {game}?"
 // in the language the app shows under cx.
-func PickAsset(cx *core.Scope) string { return textFor(cx, textPickAsset) }
+func PickAsset(cx *core.Scope, game string) string { return For(cx).PickAsset(game) }
 
 // PickAsset is the package's PickAsset in the language of msgs.
-func (msgs Messages) PickAsset() string { return msgs.text(textPickAsset) }
+func (msgs Messages) PickAsset(game string) string {
+	if i18n.IsPseudo(msgs.lang) {
+		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.PickAsset(game))
+	}
+	s := supplied.Load()
+	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "pickAsset", game); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].PickAsset; f != nil {
+					return f(game)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "pickAsset", game); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].PickAsset; f != nil {
+					return f(game)
+				}
+			}
+		}
+		switch lang {
+		case "", "en":
+			return "Which file is for " + msgs.arg(game) + "?"
+		case "zh-Hans":
+			return "哪个文件适用于“" + game + "”？"
+		}
+	}
+}
 
 // PickZip says "Choose Zip…"
 // in the language the app shows under cx.
@@ -4009,6 +4149,72 @@ func (msgs Messages) UnknownAddons(count int) string {
 			default:
 				b.WriteString(i18n.FormatNumber("zh-Hans", float64(count)))
 				b.WriteString(" 个插件是当前版本不认识的，已略过。")
+			}
+			return b.String()
+		}
+	}
+}
+
+// PackLeftOut says "{count, plural, one {# addon has no release for {game} and is left out.} other {# addons have no release for {game} and are left out.}}"
+// in the language the app shows under cx.
+func PackLeftOut(cx *core.Scope, count int, game string) string {
+	return For(cx).PackLeftOut(count, game)
+}
+
+// PackLeftOut is the package's PackLeftOut in the language of msgs.
+func (msgs Messages) PackLeftOut(count int, game string) string {
+	if i18n.IsPseudo(msgs.lang) {
+		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.PackLeftOut(count, game))
+	}
+	s := supplied.Load()
+	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "packLeftOut", count, game); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].PackLeftOut; f != nil {
+					return f(count, game)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "packLeftOut", count, game); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].PackLeftOut; f != nil {
+					return f(count, game)
+				}
+			}
+		}
+		switch lang {
+		case "", "en":
+			var b strings.Builder
+			switch i18n.Cardinal("en", float64(count)) {
+			case i18n.One:
+				b.WriteString(msgs.arg(i18n.FormatNumber("en", float64(count))))
+				b.WriteString(" addon has no release for ")
+				b.WriteString(msgs.arg(game))
+				b.WriteString(" and is left out.")
+			default:
+				b.WriteString(msgs.arg(i18n.FormatNumber("en", float64(count))))
+				b.WriteString(" addons have no release for ")
+				b.WriteString(msgs.arg(game))
+				b.WriteString(" and are left out.")
+			}
+			return b.String()
+		case "zh-Hans":
+			var b strings.Builder
+			switch i18n.Cardinal("zh-Hans", float64(count)) {
+			default:
+				b.WriteString(i18n.FormatNumber("zh-Hans", float64(count)))
+				b.WriteString(" 个插件没有适用于“")
+				b.WriteString(game)
+				b.WriteString("”的发布，已略去。")
 			}
 			return b.String()
 		}

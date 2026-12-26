@@ -30,11 +30,11 @@ func TestScan(t *testing.T) {
 	check(t, err)
 	equal(t, got, []Found{
 		{Name: "Beta", Title: "Beta", Folders: []string{"Beta"}},
-		{Name: "Beta_Tools", Title: "Beta_Tools", Folders: []string{"Beta_Tools"}, Forever: true},
-		{Name: "BigWigs", Title: "BigWigs", Folders: []string{"BigWigs", "BigWigs_Core"}, Forever: true},
-		{Name: "DBM-Core", Title: "Deadly Boss Mods", Version: "5", Folders: []string{"DBM-Core", "DBM-GUI", "DBM-Party-Vanilla"}, Forever: true},
-		{Name: "LittleWigs", Title: "LittleWigs", Folders: []string{"LittleWigs"}, Requires: []string{"BigWigs"}, Forever: true},
-		{Name: "Suite", Title: "Suite", Folders: []string{"Helper", "Suite"}, Forever: true},
+		{Name: "Beta_Tools", Title: "Beta_Tools", Folders: []string{"Beta_Tools"}, Supported: true},
+		{Name: "BigWigs", Title: "BigWigs", Folders: []string{"BigWigs", "BigWigs_Core"}, Supported: true},
+		{Name: "DBM-Core", Title: "Deadly Boss Mods", Version: "5", Folders: []string{"DBM-Core", "DBM-GUI", "DBM-Party-Vanilla"}, Supported: true},
+		{Name: "LittleWigs", Title: "LittleWigs", Folders: []string{"LittleWigs"}, Requires: []string{"BigWigs"}, Supported: true},
+		{Name: "Suite", Title: "Suite", Folders: []string{"Helper", "Suite"}, Supported: true},
 	})
 	folders, err := c.Folders()
 	check(t, err)
@@ -67,7 +67,7 @@ func TestHealth(t *testing.T) {
 	equal(t, problems, []Problem{
 		{Kind: ProblemChanged, Addon: "a", Folder: "Alpha"},
 		{Kind: ProblemMissing, Addon: "a", Folder: "Gone"},
-		{Kind: ProblemNoForever, Folder: "Old"},
+		{Kind: ProblemVersion, Folder: "Old"},
 		{Kind: ProblemNested, Folder: "Deep", Detail: "Deep"},
 		{Kind: ProblemBranch, Folder: "Foo-main", Detail: "Foo"},
 		{Kind: ProblemDependency, Folder: "Needy", Detail: "Nowhere"},
@@ -81,7 +81,7 @@ func TestHealth(t *testing.T) {
 	check(t, err)
 	problems, err = c.Health()
 	check(t, err)
-	equal(t, problems[0].Kind, ProblemNoForever)
+	equal(t, problems[0].Kind, ProblemVersion)
 }
 
 func TestFixFolder(t *testing.T) {

@@ -7,6 +7,8 @@ import (
 	"net/http/httptest"
 	"os"
 	"testing"
+
+	"github.com/nsgo-dev/packsmith/internal/game"
 )
 
 func TestTukui(t *testing.T) {
@@ -27,7 +29,7 @@ func TestTukui(t *testing.T) {
 	host = srv.URL
 	// The mirror must not be used, so one that does not exist is no problem.
 	s := Any{GitHub: GitHub{HTTP: srv.Client(), Prefix: "http://127.0.0.1:1/"}, Tukui: srv.URL + "/v1"}
-	q := Query{Repo: "tukui-org/ElvUI", Tukui: "elvui"}
+	q := Query{Game: game.Forever, Repo: "tukui-org/ElvUI", Tukui: "elvui"}
 	ctx, dir, ignore := t.Context(), t.TempDir(), func(int64) {}
 
 	if tag, err := s.Tag(ctx, q); tag != "16.04" || err != nil || files != 0 {
@@ -57,6 +59,13 @@ func TestTukui(t *testing.T) {
 	if _, err := s.Latest(ctx, q); !errors.Is(err, ErrNoRelease) {
 		t.Errorf("no Forever version gives %v", err)
 	}
+	for _, v := range []game.Version{game.Era, game.Retail, game.Classic} {
+		q.Game = v
+		if _, err := s.Latest(ctx, q); (err == nil) != (v != game.Classic) {
+			t.Errorf("%s: got %v", v.ID, err)
+		}
+	}
+	q.Game = game.Era
 	host = "https://elsewhere.example"
 	if _, err := s.Latest(ctx, q); err == nil {
 		t.Error("a file on another host is accepted")

@@ -26,7 +26,7 @@ Open the addon and press **Lock This Version**. Packsmith stops offering updates
 
 The addon stays locked on that version, so the next update does not replace it. Press **Unlock** when you want updates again.
 
-Only versions made for World of Warcraft Forever are listed. ElvUI has no older versions, because tukui.org keeps only the newest one. If an update has just gone wrong, [undoing it](undo-and-backups.md#undo-the-last-change) is quicker.
+Only versions made for the version of the game you chose are listed. ElvUI has no older versions, because tukui.org keeps only the newest one. If an update has just gone wrong, [undoing it](undo-and-backups.md#undo-the-last-change) is quicker.
 
 ## Repair changed files
 

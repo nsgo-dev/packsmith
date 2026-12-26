@@ -153,25 +153,41 @@ func (m *model) detectCard(cx *core.Scope) core.Node {
 		}
 	})
 	gameRow := core.Dynamic(func(cx *core.Scope) core.Node {
+		// The other versions of the game follow the one that shows.
+		var others []core.Node
+		for _, c := range m.games.Get() {
+			if c == m.game.Get() {
+				continue
+			}
+			others = append(others, divider(cx), core.View{
+				TestID: "game-status-" + c.Game.ID,
+				Style:  core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 10, MinHeight: core.Pt(48), Padding: core.Symmetric(8, 0)},
+				Children: []core.Node{
+					glyph(lucide.Check, 16, colors.Up),
+					name(cx, gameName(cx, c.Game), text(c.Dir, typeMeta, colors.Faint)),
+					ui.IconButton{TestID: "reveal-game-" + c.Game.ID, Icon: lucide.FolderOpen, Label: locales.ShowFolder(cx), Size: 28, IconSize: 15, OnPress: func() { m.revealPath(cx, c.Dir) }},
+				},
+			})
+		}
 		c := m.game.Get()
 		if c != nil {
-			return core.View{
+			return vstack(core.Style{}, append([]core.Node{core.View{
 				TestID: "game-status",
 				Style:  core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 10, MinHeight: core.Pt(48), Padding: core.Symmetric(8, 0)},
 				Children: []core.Node{
 					glyph(lucide.Check, 16, colors.Up),
-					name(cx, locales.Game(cx), text(c.Dir, typeMeta, colors.Faint)),
+					name(cx, gameName(cx, c.Game), text(c.Dir, typeMeta, colors.Faint)),
 					ui.IconButton{TestID: "reveal-game", Icon: lucide.FolderOpen, Label: locales.ShowFolder(cx), Size: 28, IconSize: 15, OnPress: func() { m.revealPath(cx, c.Dir) }},
 					little(ui.Button{TestID: "change-folder", Text: locales.Change(cx), Variant: ui.ButtonSecondary, Disabled: m.busy, OnPress: m.choose}),
 				},
-			}
+			}}, others...)...)
 		}
 		return core.View{
 			TestID: "game-status",
 			Style:  core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 10, MinHeight: core.Pt(48), Padding: core.Symmetric(8, 0)},
 			Children: []core.Node{
 				glyph(lucide.TriangleAlert, 16, colors.Danger),
-				name(cx, locales.Game(cx), core.Text{TestID: "missing", Content: locales.GameMissing(cx), MaxLines: 1, Style: typeMeta, StyleFunc: ui.Colored(colors.Danger)}),
+				name(cx, locales.GameAny(cx), core.Text{TestID: "missing", Content: locales.GameMissing(cx), MaxLines: 1, Style: typeMeta, StyleFunc: ui.Colored(colors.Danger)}),
 				little(ui.Button{TestID: "choose", Text: locales.ChooseFolder(cx), Icon: lucide.FolderOpen, Variant: ui.ButtonSecondary, Disabled: m.busy, OnPress: m.choose}),
 			},
 		}
@@ -202,7 +218,7 @@ func (m *model) updatesCard(cx *core.Scope) core.Node {
 					cardIconBadge(cx, lucide.RefreshCw),
 					core.Text{Content: locales.CheckUpdates(cx), Role: core.RoleHeader, MaxLines: 1, Style: typeSection.Merge(grow)},
 					textFunc(func() string {
-						if at := m.checked.Get(); !at.IsZero() {
+						if at := m.checkedAt(); !at.IsZero() {
 							return locales.CheckedAt(cx, at.Local())
 						}
 						return ""

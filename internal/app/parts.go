@@ -210,7 +210,7 @@ func (m *model) cover(cx *core.Scope, p pack, width core.Points) core.Node {
 	art := drawing(p.id, look.Cover)
 	if p.mine {
 		art = core.View{Style: covering.Merge(core.Style{Overflow: core.Hidden}), StyleFunc: func() core.Style { return core.Style{Background: ownGround(cx)} }, Children: []core.Node{
-			m.sheetOf(p.members, 5, 5, 52*scale, 7*scale, -34*scale, 74*scale),
+			m.sheetOf(p.all, 5, 5, 52*scale, 7*scale, -34*scale, 74*scale),
 			core.View{Style: covering.Merge(center).Merge(core.Style{Top: core.Pt(40 * scale)}), Children: []core.Node{m.stand(p, 100*scale)}},
 		}}
 	}
@@ -254,7 +254,7 @@ func (m *model) scene(p pack) core.Node {
 		layers := []core.Node{drawing(p.id, look.Scene)}
 		if p.mine {
 			layers = []core.Node{
-				core.View{Style: core.Style{Position: core.Absolute, Right: core.Pt(0), Top: core.Pt(0), Width: core.Pt(850), Height: core.Pct(100)}, Children: []core.Node{m.sheetOf(p.members, 9, 7, 96, 14, 0, 40)}},
+				core.View{Style: core.Style{Position: core.Absolute, Right: core.Pt(0), Top: core.Pt(0), Width: core.Pt(850), Height: core.Pct(100)}, Children: []core.Node{m.sheetOf(p.all, 9, 7, 96, 14, 0, 40)}},
 				core.View{Style: covering.Merge(center), Children: []core.Node{m.stand(p, 170)}},
 			}
 		}

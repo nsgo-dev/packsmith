@@ -81,7 +81,7 @@ func (m *model) reveal(cx *core.Scope, id string) {
 }
 
 func (m *model) troubled(id string) bool {
-	return m.failed.Get()[id] != nil || m.found.Get()[id].Err != nil || slices.ContainsFunc(m.problems.Get(), func(p client.Problem) bool { return p.Addon == id })
+	return m.failed.Get()[id] != nil || m.known()[id].Err != nil || slices.ContainsFunc(m.problems.Get(), func(p client.Problem) bool { return p.Addon == id })
 }
 
 // finding is one result of the checkup, with its fix.
@@ -144,13 +144,13 @@ func (m *model) examine() []finding {
 		case client.ProblemDependency:
 			f.check = checkNeeds
 			f.text = locales.ProblemNeeds(cx, p.Detail)
-			if a, ok := m.catalog.Match([]string{p.Detail}); ok {
+			if a, ok := m.match([]string{p.Detail}); ok {
 				f.fix, f.run = locales.InstallNamed(cx, a.Name), func() { m.install(a.ID) }
 			}
 			broken = append(broken, f)
-		case client.ProblemNoForever:
+		case client.ProblemVersion:
 			f.check = checkGame
-			f.text = locales.ProblemOld(cx)
+			f.text = locales.ProblemOld(cx, gameName(cx, m.version()))
 			if in, ok := state.Addons[p.Addon]; ok && !in.Disabled {
 				f.fix, f.run = locales.TurnOff(cx), func() { m.setEnabled(p.Addon, false) }
 			} else if i := slices.IndexFunc(m.others.Get(), func(o client.Found) bool { return slices.Contains(o.Folders, p.Folder) }); i >= 0 {

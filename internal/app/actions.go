@@ -78,7 +78,7 @@ func (m *model) start(o order) {
 	m.err.Set(nil)
 
 	unknown, wants := map[string]source.Query{}, map[string]setup.Want{}
-	known := m.found.GetUntracked()
+	known, v := m.knownNow(), m.versionNow()
 	for _, id := range fetch {
 		w := setup.Want{ID: id, Name: m.info(id).Name, Query: m.queryOf(id), Release: o.releases[id]}
 		if o.pack != nil {
@@ -93,7 +93,7 @@ func (m *model) start(o order) {
 		}
 		wants[id] = w
 	}
-	src, known := m.source, maps.Clone(known)
+	src, known, games := m.source, maps.Clone(known), m.games.GetUntracked()
 	m.spawn(func(app context.Context) {
 		defer cancel()
 		stop := context.AfterFunc(app, cancel)
@@ -143,7 +143,7 @@ func (m *model) start(o order) {
 			m.changing.Unlock()
 			applied = err == nil
 		}
-		_ = source.Prune(m.cache, archives(c), cacheLimit)
+		_ = source.Prune(m.cache, archives(games), cacheLimit)
 		show, cancelled := m.read(c), ctx.Err() != nil
 		m.cx.Post(func() {
 			m.setTasks(func(t map[string]task) {
@@ -152,7 +152,7 @@ func (m *model) start(o order) {
 					delete(m.cancels, id)
 				}
 			})
-			m.learn(found)
+			m.learn(v, found)
 			show()
 			if !cancelled {
 				m.fail(errs)
@@ -200,16 +200,18 @@ func (m *model) apply(c *client.Client, o order, items []client.Item) (client.Re
 	return result, nil
 }
 
-// archives are the checksums of the installed versions, whose downloads repair them without a network.
-func archives(c *client.Client) []string {
-	state, err := c.State()
-	if err != nil {
-		return nil
-	}
+// archives are the checksums of what is installed in the games, whose downloads repair it without a network.
+func archives(games []*client.Client) []string {
 	var out []string
-	for _, a := range state.Addons {
-		if a.SHA256 != "" {
-			out = append(out, a.SHA256)
+	for _, c := range games {
+		state, err := c.State()
+		if err != nil {
+			continue
+		}
+		for _, a := range state.Addons {
+			if a.SHA256 != "" {
+				out = append(out, a.SHA256)
+			}
 		}
 	}
 	return out
@@ -269,7 +271,7 @@ func (m *model) updateAddons(ids []string) {
 func (m *model) repair(id string) {
 	in := m.state.GetUntracked().Addons[id]
 	o := order{ids: []string{id}, kind: client.KindRepair, label: in.Name}
-	if m.found.GetUntracked()[id].Release.Version == in.Version || in.Pin == "" {
+	if m.knownNow()[id].Release.Version == in.Version || in.Pin == "" {
 		m.start(o)
 		return
 	}
@@ -293,7 +295,7 @@ func (m *model) repair(id string) {
 
 // goTo installs a version the player picked. An older one stays until it is unlocked.
 func (m *model) goTo(id string, r source.Release) {
-	newest := m.found.GetUntracked()[id].Release.Version == r.Version
+	newest := m.knownNow()[id].Release.Version == r.Version
 	kind := client.KindRollback
 	if newest {
 		kind = client.KindUpdate
@@ -359,7 +361,7 @@ func (m *model) uninstall(id string) {
 
 // adoption makes the app manage an addon it found, as the catalog's if it is there.
 func (m *model) adoption(f client.Found) client.Adoption {
-	if a, ok := m.catalog.Match(f.Folders); ok {
+	if a, ok := m.match(f.Folders); ok {
 		if _, taken := m.state.GetUntracked().Addons[a.ID]; !taken {
 			return client.Adoption{ID: a.ID, Name: a.Name, Repo: a.GitHub, Version: f.Version, Folders: f.Folders}
 		}
@@ -508,7 +510,7 @@ func (m *model) say(title string) {
 
 // backUpAfterGame keeps the settings the game just wrote.
 func (m *model) backUpAfterGame(c *client.Client) {
-	m.do(func(context.Context) error {
+	backUp := func(context.Context) error {
 		// A font changed while the game was open needs the game closed to be finished.
 		fontErr := c.RefreshFont()
 		_, _, err := c.TakeSnapshot(reasonQuit, false)
@@ -517,7 +519,19 @@ func (m *model) backUpAfterGame(c *client.Client) {
 			err = nil
 		}
 		return errors.Join(fontErr, err)
-	}, nil)
+	}
+	if m.game.GetUntracked() == c {
+		m.do(backUp, nil)
+		return
+	}
+	m.spawn(func(ctx context.Context) {
+		m.changing.Lock()
+		err := backUp(ctx)
+		m.changing.Unlock()
+		if err != nil {
+			m.cx.Post(func() { m.err.Set(err) })
+		}
+	})
 }
 
 func (m *model) backUpNow() {
@@ -552,7 +566,7 @@ func (m *model) exportSettings(id string) {
 				m.err.Set(err)
 				return
 			}
-			m.cx.SaveFile(core.SaveOptions{Name: "WoW Forever Settings.zip", Path: path}, func(saved bool, _ string, err error) {
+			m.cx.SaveFile(core.SaveOptions{Name: "WoW " + strings.ToUpper(c.Game.ID[:1]) + c.Game.ID[1:] + " Settings.zip", Path: path}, func(saved bool, _ string, err error) {
 				_ = os.RemoveAll(dir)
 				if err != nil {
 					m.err.Set(err)
@@ -616,7 +630,7 @@ func (m *model) packOf(name string, ids []string) packs.Pack {
 }
 
 func (m *model) sharePack(p pack) {
-	code, err := packs.Encode(m.packOf(p.name, p.members))
+	code, err := packs.Encode(m.packOf(p.name, p.all))
 	if err != nil {
 		m.err.Set(err)
 		return
@@ -629,7 +643,7 @@ func (m *model) exportPack(p pack) {
 	dir, err := os.MkdirTemp("", "packsmith-")
 	path := filepath.Join(dir, "pack"+packs.Ext)
 	if err == nil {
-		err = packs.WriteFile(path, m.packOf(p.name, p.members))
+		err = packs.WriteFile(path, m.packOf(p.name, p.all))
 	}
 	if err != nil {
 		m.err.Set(err)
@@ -656,9 +670,9 @@ func (m *model) deletePack(p pack) {
 	}}}})
 }
 
-// matching reports the catalog addon published from repo.
+// matching reports the addon on offer that is published from repo.
 func (m *model) matching(repo string) (catalog.Addon, bool) {
-	i := slices.IndexFunc(m.catalog.Addons, func(a catalog.Addon) bool { return strings.EqualFold(a.GitHub, repo) })
+	i := slices.IndexFunc(m.catalog.Addons, func(a catalog.Addon) bool { return strings.EqualFold(a.GitHub, repo) && m.offered(a.ID) })
 	if i < 0 {
 		return catalog.Addon{}, false
 	}
