@@ -11,6 +11,8 @@
 </p>
 
 <p align="center">
+  <a href="https://nsgo.dev/packsmith/"><img alt="Website" src="https://img.shields.io/badge/Website-nsgo.dev%2Fpacksmith-0969da"></a>
+  <a href="https://nsgo.dev/packsmith/docs/"><img alt="Docs" src="https://img.shields.io/badge/docs-nsgo.dev%2Fpacksmith-0969da"></a>
   <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/license-Apache--2.0-blue"></a>
 </p>
 
@@ -21,21 +23,21 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/home-en-dark.webp">
-    <img src="docs/images/home-en-light.webp" alt="The home page, with the pack in use, its updates and the shelf of packs" width="820">
+    <img src="docs/images/home-en-light.webp" alt="The Packs page, with the pack in use above the shelf of packs" width="820">
   </picture>
 </p>
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/library-en-dark.webp">
-    <img src="docs/images/library-en-light.webp" alt="The library, showing action bar addons" width="820">
+    <img src="docs/images/library-en-light.webp" alt="The library, showing action bar addons, three of them with updates" width="820">
   </picture>
 </p>
 
 ## Features
 
 - Install one of 17 ready-made packs in one step, or pick from a library of 223 addons.
-- Switch packs, or add one to the addons you already use. Packsmith asks before turning off addons that clash.
+- Switch packs, or add one to the addons you already use. Packsmith asks before turning off addons that clash, but checks only those it manages.
 - Update everything at once, stay on a version, go back to an older one, or repair changed files.
 - Undo the last change, and back up and restore the game's interface settings.
 - Save your own addons as a pack and share it as a code or a file.
@@ -51,13 +53,15 @@ There is no release yet, so build Packsmith from source with Go 1.27.5 or later.
 go tool nsgo build -target macos_universal   # or windows_x64
 ```
 
-The app is in `dist/`. Packsmith is developed and tested on macOS. The Windows version builds but has not been run on Windows, and the packs have not been tried in the game yet.
+The app is in `dist/releases/`. Packsmith is developed and tested on macOS. The Windows version builds but has not been run on Windows, and the packs have not been tried in the game yet.
 
 ## Getting started
 
 1. Open Packsmith. If it does not find the game by itself, choose the `_forever_` folder.
-2. Open a pack on the home page and press **Install Pack**.
+2. Open a pack on the **Packs** page and press **Install Pack**.
 3. Start the game, or type `/reload` if it is already open. Packsmith says when a restart is needed instead.
+
+The [documentation](https://nsgo.dev/packsmith/docs/) covers everything else, from sharing packs to proxies.
 
 Packsmith does not host addons. It downloads them from their authors' GitHub releases, and ElvUI from tukui.org. If one is missing or out of date, [open an issue](https://github.com/nsgo-dev/packsmith/issues) with a link to its repository.
 

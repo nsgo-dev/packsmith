@@ -64,3 +64,49 @@ func TestScreens(t *testing.T) {
 		})
 	}
 }
+
+// TestImages takes the pictures of docs/images: a pack in use, with three addons of the player's own that have updates.
+func TestImages(t *testing.T) {
+	for _, locale := range []string{"en", "zh-Hans"} {
+		for _, look := range []string{"light", "dark"} {
+			name := locale[:2] + "-" + look
+			t.Run(name, func(t *testing.T) {
+				src := newSource("v2.0")
+				app := start(t, src, newGame(t), locale)
+				shot := func(page string) {
+					settle(app)
+					app.Screenshot(page + "-" + name)
+				}
+				visit(app, "settings")
+				app.WaitFor("id:appearance-"+look, wait)
+				app.Press("id:appearance-" + look)
+				installPack(t, app, "raid")
+				src.version.Store("v1.0")
+				visit(app, "browse")
+				app.Press("id:category-action-bars")
+				for _, id := range []string{"bartender4", "masque", "tullarange"} {
+					app.WaitFor("id:install-"+id, wait)
+					app.Press("id:install-" + id)
+					app.WaitForGone("id:install-"+id, wait)
+				}
+				src.version.Store("v2.0")
+				app.Press("id:nav-welcome")
+				app.WaitUntil(wait, func() bool { return app.Enabled("id:check") })
+				app.Press("id:check")
+				app.WaitFor("id:update-all", wait)
+				app.Advance(20e9)
+				app.Press("id:nav-packs")
+				app.WaitFor("id:carousel-dot-0", wait)
+				app.Press("id:carousel-dot-0") // Keeps the pack in use on show for another turn of the carousel.
+				shot("home")
+				app.Press("id:nav-browse")
+				app.Press("id:category-action-bars")
+				shot("library")
+				visit(app, "damage")
+				app.Hover("id:addon-plater") // The press on the shelf leaves this card hovered until the pointer goes.
+				app.HoverOut()
+				shot("pack")
+			})
+		}
+	}
+}

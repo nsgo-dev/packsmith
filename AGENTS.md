@@ -27,7 +27,8 @@ Packsmith is a desktop addon manager for World of Warcraft Forever. Read [ARCHIT
 - Write only what code and comments cannot show: purpose, boundaries and reasons.
 - Avoid labels and descriptions that restate a heading or value.
 - Keep both READMEs under 16 KiB, `ARCHITECTURE.md` under 12 KiB and this file under 4 KiB. Trim before handing off.
-- Keep `README.md` and `docs/readme/README.zh-CN.md` equivalent. Everything else, including code comments, is English.
+- Keep `README.md` and `docs/readme/README.zh-CN.md` equivalent, and the player docs in `docs/public/en` and `docs/public/zh` the same page for page. Everything else, including code comments, is English.
+- Name buttons and pages in the player docs as `locales/` does, and update them when the text or behavior they describe changes.
 - Record user-visible changes as fragments in [changelog.d](changelog.d/README.md), never directly in `CHANGELOG.md`.
 - Track planned work in GitHub Issues, not in roadmap files.
 - Keep documents on the branch of the code they describe.
