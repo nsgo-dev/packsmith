@@ -16,6 +16,7 @@ Packsmith is a desktop app built with [NSGo](https://github.com/nsgo-dev/nsgo). 
 | `internal/packs` | The player's own packs, and the codes and files that share them |
 | `internal/look` | The logo and the rendered pack artwork |
 | `locales` | The app's text and the Go code generated from it |
+| `docs/public` | The player docs in English and Chinese, which [nsgo.dev/packsmith](https://nsgo.dev/packsmith/docs/) reads from `main` |
 | `cmd` | Tools that refresh the release index, the addon pictures and the app icon |
 
 ## Boundaries
@@ -47,7 +48,7 @@ Packsmith is a desktop app built with [NSGo](https://github.com/nsgo-dev/nsgo). 
 ### Changing the catalog
 
 1. Edit `internal/catalog/catalog.json`. Give every text in English and Simplified Chinese.
-2. For a new pack, draw a cover and a scene in light and dark in `assets/art`, and render them at twice their size into `internal/look/art`.
+2. For a new pack, draw a cover and a scene in light and dark in `assets/art`, and render them at twice their size into `internal/look/art`. Add it to the table in `docs/public/en/packs.md` and `docs/public/zh/packs.md`.
 3. Refresh the release index and the addon pictures, then check the result against the real downloads. Run these from the root of the repository:
 
 ```sh

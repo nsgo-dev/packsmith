@@ -11,6 +11,8 @@
 </p>
 
 <p align="center">
+  <a href="https://nsgo.dev/zh/packsmith/"><img alt="官网" src="https://img.shields.io/badge/%E5%AE%98%E7%BD%91-nsgo.dev%2Fpacksmith-0969da"></a>
+  <a href="https://nsgo.dev/zh/packsmith/docs/"><img alt="文档" src="https://img.shields.io/badge/%E6%96%87%E6%A1%A3-nsgo.dev%2Fpacksmith-0969da"></a>
   <a href="../../LICENSE"><img alt="许可证" src="https://img.shields.io/badge/license-Apache--2.0-blue"></a>
 </p>
 
@@ -21,21 +23,21 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../images/home-zh-dark.webp">
-    <img src="../images/home-zh-light.webp" alt="首页：正在使用的整合包、可用更新和整合包书架" width="820">
+    <img src="../images/home-zh-light.webp" alt="整合包页面：上方是正在使用的整合包，下方是整合包书架" width="820">
   </picture>
 </p>
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../images/library-zh-dark.webp">
-    <img src="../images/library-zh-light.webp" alt="插件库里的动作条插件" width="820">
+    <img src="../images/library-zh-light.webp" alt="插件库里的动作条插件，其中三个有更新" width="820">
   </picture>
 </p>
 
 ## 功能
 
 - 一步装好 17 个现成整合包中的任意一个，也可以从 223 个插件里自己挑。
-- 可以整套更换，也可以把一个包加到现有插件里。关闭有冲突的插件前会先问你。
+- 可以整套更换，也可以把一个包加到现有插件里。关闭有冲突的插件前会先问你，但只检查由它管理的插件。
 - 一键更新全部插件，也可以停在某个版本、退回旧版本，或修复被改动过的文件。
 - 撤销上一次改动，备份和恢复游戏的界面设置。
 - 把自己的插件存成整合包，用一段代码或一个文件分享。
@@ -51,13 +53,15 @@
 go tool nsgo build -target macos_universal   # or windows_x64
 ```
 
-构建好的应用在 `dist/` 里。Packsmith 在 macOS 上开发和测试。Windows 版可以构建，但还没有在 Windows 上运行过；整合包也还没有进游戏试用。
+构建好的应用在 `dist/releases/` 里。Packsmith 在 macOS 上开发和测试。Windows 版可以构建，但还没有在 Windows 上运行过；整合包也还没有进游戏试用。
 
 ## 开始使用
 
 1. 打开 Packsmith。如果它没有自动找到游戏，请选择 `_forever_` 文件夹。
-2. 在首页打开一个整合包，点**安装整套**。
+2. 在**整合包**页打开一个整合包，点**安装整套**。
 3. 启动游戏；如果游戏已经开着，输入 `/reload`。需要重启游戏时，Packsmith 会提示。
+
+其他内容，例如分享整合包和设置代理，见[文档](https://nsgo.dev/zh/packsmith/docs/)。
 
 Packsmith 不存放任何插件，都从作者的 GitHub 发布页下载，ElvUI 从 tukui.org 下载。缺少某个插件，或者某个插件过期了，请[提交 issue](https://github.com/nsgo-dev/packsmith/issues) 并附上它的存储库链接。
 

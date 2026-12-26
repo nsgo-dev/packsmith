@@ -51,7 +51,7 @@ func (s *fakeSource) down(repo string) bool {
 }
 
 func (s *fakeSource) release(repo, version string, day int) source.Release {
-	return source.Release{Repo: repo, Version: version, Asset: "Addon-" + version + ".zip", URL: "https://github.com/" + repo + "/" + version, Size: int64(len(repo)) * 1_400_000, SHA256: strings.Repeat("0", 60) + fmt.Sprintf("%04d", len(repo)),
+	return source.Release{Repo: repo, Version: version, Asset: "Addon-" + version + ".zip", URL: "https://github.com/" + repo + "/" + version, Size: int64(len(repo)) * 140_000, SHA256: strings.Repeat("0", 60) + fmt.Sprintf("%04d", len(repo)),
 		Published: time.Date(2026, 12, day, 9, 0, 0, 0, time.UTC), Page: "https://github.com/" + repo + "/releases", Notes: "## What's new\n\n- Fixed **quest markers** in Durotar\n- Faster start"}
 }
 
