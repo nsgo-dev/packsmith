@@ -7,6 +7,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"sync/atomic"
@@ -168,6 +169,16 @@ func TestIndexCoversCatalog(t *testing.T) {
 	for _, v := range game.All {
 		if len(index[v.ID]) == 0 {
 			t.Errorf("%s has no addons", v.ID)
+		}
+		// A pattern for one version stands for a file that was found to be made for it.
+		for _, a := range cat.Addons {
+			if a.Assets[v.ID] == "" {
+				continue
+			}
+			file := index[v.ID][a.ID].Release.Asset
+			if ok, err := regexp.MatchString(QueryOf(v, a).Asset, file); err != nil || !ok {
+				t.Errorf("%s, %s: the pattern does not match %q, %v", v.ID, a.ID, file, err)
+			}
 		}
 		for id, f := range index[v.ID] {
 			if a, ok := cat.Addon(id); !ok || f.Release.Repo != a.GitHub || f.Release.URL == "" || len(f.Release.SHA256) != 64 {

@@ -6,6 +6,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/nsgo-dev/packsmith/internal/game"
 )
 
 func mustBuiltin(t *testing.T) Catalog {
@@ -109,27 +111,53 @@ func TestAssetPatterns(t *testing.T) {
 	}
 }
 
+// TestVersionPatterns checks the patterns for authors who publish a file of another name for each version of the game.
+func TestVersionPatterns(t *testing.T) {
+	c := mustBuiltin(t)
+	pawn, _ := c.Addon("pawn")
+	files := map[game.Version]string{
+		game.Forever: "Pawn-2.14.12-Forever.zip", game.Retail: "Pawn-2.14.12.zip", game.Classic: "Pawn-2.14.12-Pandaria.zip",
+		game.Anniversary: "Pawn-2.14.12-BurningCrusade.zip", game.Era: "Pawn-2.14.12-Classic.zip",
+	}
+	for v := range files {
+		p := regexp.MustCompile(pawn.AssetFor(v))
+		for other, file := range files {
+			if p.MatchString(file) != (other == v) {
+				t.Errorf("%s: pattern %q and %s", v.ID, p, file)
+			}
+		}
+	}
+	// An addon without a pattern for a version uses the one it has.
+	if healbot, _ := c.Addon("healbot"); healbot.AssetFor(game.Retail) != healbot.Asset || healbot.Asset == "" {
+		t.Errorf("healbot has the pattern %q", healbot.AssetFor(game.Retail))
+	}
+}
+
 func TestParseRejects(t *testing.T) {
 	if _, err := parse(t, sample()); err != nil {
 		t.Fatal(err)
 	}
 	for name, change := range map[string]func(c *Catalog){
-		"schema":              func(c *Catalog) { c.Schema = 1 },
-		"addon id":            func(c *Catalog) { c.Addons[0].ID = "A b" },
-		"duplicate":           func(c *Catalog) { c.Addons[1].ID = "a" },
-		"repository":          func(c *Catalog) { c.Addons[0].GitHub = "../../x" },
-		"summary":             func(c *Catalog) { c.Addons[0].Summary = Text{"zh-Hans": "x"} },
-		"note":                func(c *Catalog) { c.Addons[0].Note = Text{"zh-Hans": "x"} },
-		"icon":                func(c *Catalog) { c.Addons[0].Icon = "https://example.com/a.png" },
-		"category":            func(c *Catalog) { c.Addons[0].Category = "x" },
-		"repeated category":   func(c *Catalog) { c.Categories = append(c.Categories, c.Categories[0]) },
-		"no folders":          func(c *Catalog) { c.Addons[0].Folders = nil },
-		"folder path":         func(c *Catalog) { c.Addons[0].Folders = []string{"../A"} },
-		"shared folder":       func(c *Catalog) { c.Addons[1].Folders = []string{"B", "a"} },
-		"asset pattern":       func(c *Catalog) { c.Addons[0].Asset = "^(.zip$" },
-		"loose asset pattern": func(c *Catalog) { c.Addons[0].Asset = "A.zip" },
-		"unknown require":     func(c *Catalog) { c.Addons[0].Requires = []string{"x"} },
-		"own require":         func(c *Catalog) { c.Addons[0].Requires = []string{"a"} },
+		"schema":                func(c *Catalog) { c.Schema = 1 },
+		"addon id":              func(c *Catalog) { c.Addons[0].ID = "A b" },
+		"duplicate":             func(c *Catalog) { c.Addons[1].ID = "a" },
+		"repository":            func(c *Catalog) { c.Addons[0].GitHub = "../../x" },
+		"summary":               func(c *Catalog) { c.Addons[0].Summary = Text{"zh-Hans": "x"} },
+		"note":                  func(c *Catalog) { c.Addons[0].Note = Text{"zh-Hans": "x"} },
+		"icon":                  func(c *Catalog) { c.Addons[0].Icon = "https://example.com/a.png" },
+		"category":              func(c *Catalog) { c.Addons[0].Category = "x" },
+		"repeated category":     func(c *Catalog) { c.Categories = append(c.Categories, c.Categories[0]) },
+		"no folders":            func(c *Catalog) { c.Addons[0].Folders = nil },
+		"folder path":           func(c *Catalog) { c.Addons[0].Folders = []string{"../A"} },
+		"shared folder":         func(c *Catalog) { c.Addons[1].Folders = []string{"B", "a"} },
+		"asset pattern":         func(c *Catalog) { c.Addons[0].Asset = "^(.zip$" },
+		"loose asset pattern":   func(c *Catalog) { c.Addons[0].Asset = "A.zip" },
+		"version pattern":       func(c *Catalog) { c.Addons[0].Assets = map[string]string{"retail": "^(.zip$"} },
+		"loose version pattern": func(c *Catalog) { c.Addons[0].Assets = map[string]string{"retail": "A.zip"} },
+		"unknown version":       func(c *Catalog) { c.Addons[0].Assets = map[string]string{"x": "^A.zip$"} },
+		"second Forever":        func(c *Catalog) { c.Addons[0].Assets = map[string]string{"forever": "^A.zip$"} },
+		"unknown require":       func(c *Catalog) { c.Addons[0].Requires = []string{"x"} },
+		"own require":           func(c *Catalog) { c.Addons[0].Requires = []string{"a"} },
 		"circle": func(c *Catalog) {
 			c.Addons[0].Requires, c.Addons[1].Requires, c.Addons[2].Requires = []string{"b"}, []string{"c"}, []string{"a"}
 		},

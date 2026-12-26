@@ -108,8 +108,8 @@ func assetKey(v game.Version, id string) string {
 func (m *model) queryOf(id string) source.Query {
 	v := m.version()
 	q := setup.QueryOf(v, m.info(id))
-	if _, listed := m.catalog.Addon(id); listed && v != game.Forever && m.index[v.ID][id].Release.URL == "" {
-		// The catalog's patterns name files for Forever. The index holds the addons whose files were found to be for this version too.
+	if a, listed := m.catalog.Addon(id); listed && v != game.Forever && a.Assets[v.ID] == "" && m.index[v.ID][id].Release.URL == "" {
+		// This pattern names files for Forever. The index holds the addons whose files were found to be for this version too.
 		q.Asset = ""
 	}
 	return q

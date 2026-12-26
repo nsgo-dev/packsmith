@@ -50,7 +50,7 @@ Packsmith is a desktop app built with [NSGo](https://github.com/nsgo-dev/nsgo). 
 
 ### Changing the catalog
 
-1. Edit `internal/catalog/catalog.json`. Give every text in English and Simplified Chinese.
+1. Edit `internal/catalog/catalog.json`. Give every text in English and Simplified Chinese. For an author who publishes no `release.json`, `asset` is a pattern for the name of the file, and `assets` holds others by the version of the game, as in `"retail"`, for files named differently there.
 2. For a new pack, draw a cover and a scene in light and dark in `assets/art`, and render them at twice their size into `internal/look/art`. Add it to the table in `docs/public/en/packs.md` and `docs/public/zh/packs.md`.
 3. Refresh the release index and the addon pictures, then check the result against the real downloads. Run these from the root of the repository:
 
