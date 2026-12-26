@@ -2,12 +2,15 @@
 package catalog
 
 import (
+	"cmp"
 	_ "embed"
 	"encoding/json"
 	"fmt"
 	"regexp"
 	"slices"
 	"strings"
+
+	"github.com/nsgo-dev/packsmith/internal/game"
 )
 
 // Schema is the catalog format this build reads.
@@ -38,20 +41,24 @@ type Category struct {
 
 // Addon is one addon and the GitHub repository its author releases it from.
 type Addon struct {
-	ID        string   `json:"id"`
-	Name      string   `json:"name"`
-	GitHub    string   `json:"github"`
-	Category  string   `json:"category"`
-	Summary   Text     `json:"summary"`
-	Note      Text     `json:"note,omitempty"`      // What a player must know before installing it.
-	Icon      string   `json:"icon,omitempty"`      // The address of a picture on GitHub for cmd/genicons, for an addon whose archive holds none.
-	Requires  []string `json:"requires,omitempty"`  // Addons it cannot run without.
-	Conflicts []string `json:"conflicts,omitempty"` // Addons that do the same job, so only one of them should be on. Parse completes it in both directions.
-	Folders   []string `json:"folders"`             // What it puts in Interface/AddOns, the main folder first.
-	Asset     string   `json:"asset,omitempty"`     // A pattern for the whole file name, for authors who publish no release.json.
-	Tukui     string   `json:"tukui,omitempty"`     // Its name on tukui.org, if the author publishes the files there.
-	License   string   `json:"license,omitempty"`   // As the author states it, empty if nothing is stated.
+	ID        string            `json:"id"`
+	Name      string            `json:"name"`
+	GitHub    string            `json:"github"`
+	Category  string            `json:"category"`
+	Summary   Text              `json:"summary"`
+	Note      Text              `json:"note,omitempty"`      // What a player must know before installing it.
+	Icon      string            `json:"icon,omitempty"`      // The address of a picture on GitHub for cmd/genicons, for an addon whose archive holds none.
+	Requires  []string          `json:"requires,omitempty"`  // Addons it cannot run without.
+	Conflicts []string          `json:"conflicts,omitempty"` // Addons that do the same job, so only one of them should be on. Parse completes it in both directions.
+	Folders   []string          `json:"folders"`             // What it puts in Interface/AddOns, the main folder first.
+	Asset     string            `json:"asset,omitempty"`     // A pattern for the whole file name, for authors who publish no release.json.
+	Assets    map[string]string `json:"assets,omitempty"`    // Patterns by the id of a version of the game, where its files have other names than Asset.
+	Tukui     string            `json:"tukui,omitempty"`     // Its name on tukui.org, if the author publishes the files there.
+	License   string            `json:"license,omitempty"`   // As the author states it, empty if nothing is stated.
 }
+
+// AssetFor is the pattern for the names of the files for v.
+func (a Addon) AssetFor(v game.Version) string { return cmp.Or(a.Assets[v.ID], a.Asset) }
 
 // Pack is a named set of addons installed together.
 type Pack struct {
@@ -148,18 +155,30 @@ func (c Catalog) checkAddons() error {
 			}
 			owner[strings.ToLower(f)] = a.ID
 		}
-		if a.Asset == "" {
-			continue
+		if a.Asset != "" {
+			if err := checkPattern(a.Asset); err != nil {
+				return fmt.Errorf("addon %q: %w", a.ID, err)
+			}
 		}
-		// Unanchored, a pattern would also accept the file of another game version.
-		if !strings.HasPrefix(a.Asset, "^") || !strings.HasSuffix(a.Asset, "$") {
-			return fmt.Errorf("addon %q has an asset pattern that does not cover the whole name: %q", a.ID, a.Asset)
-		}
-		if _, err := regexp.Compile(a.Asset); err != nil {
-			return fmt.Errorf("addon %q: %w", a.ID, err)
+		for id, pattern := range a.Assets {
+			if !slices.ContainsFunc(game.All, func(v game.Version) bool { return v != game.Forever && v.ID == id }) {
+				return fmt.Errorf("addon %q has an asset pattern for %q, which is no other version of the game", a.ID, id)
+			}
+			if err := checkPattern(pattern); err != nil {
+				return fmt.Errorf("addon %q for %s: %w", a.ID, id, err)
+			}
 		}
 	}
 	return nil
+}
+
+// checkPattern refuses an unanchored pattern, which would also accept the file of another version of the game.
+func checkPattern(pattern string) error {
+	if !strings.HasPrefix(pattern, "^") || !strings.HasSuffix(pattern, "$") {
+		return fmt.Errorf("asset pattern %q does not cover the whole name", pattern)
+	}
+	_, err := regexp.Compile(pattern)
+	return err
 }
 
 func (c Catalog) checkRequires() error {
