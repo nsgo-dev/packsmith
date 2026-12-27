@@ -75,6 +75,10 @@ go tool nsgo test ./...   # run every test without opening a window
 
 Read [ARCHITECTURE.md](ARCHITECTURE.md) before changing code and [AGENTS.md](AGENTS.md) for the working rules. To add an addon or a pack, follow [Changing the catalog](ARCHITECTURE.md#changing-the-catalog).
 
+### Releasing
+
+Set `version` in `nsgo.yaml` and move the [changelog fragments](changelog.d/README.md) into `CHANGELOG.md` under a heading such as `## [0.1.0] - YYYY-MM-DD`. Once the commit is on `main`, push the matching `vX.Y.Z` tag. The [release workflow](.github/workflows/release.yml) runs the tests and publishes a signed, notarized universal Mac disk image and an unsigned Windows x64 installer to GitHub Releases.
+
 ## License
 
 Packsmith is licensed under the [Apache License 2.0](LICENSE). Addons, their pictures in `internal/catalog/icons` and their logos in the pack artwork belong to their owners and are not covered by it.
