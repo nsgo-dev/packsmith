@@ -75,6 +75,10 @@ go tool nsgo test ./...   # run every test without opening a window
 
 改代码前先读 [ARCHITECTURE.md](../../ARCHITECTURE.md)，协作规则见 [AGENTS.md](../../AGENTS.md)。要添加插件或整合包，请按 [Changing the catalog](../../ARCHITECTURE.md#changing-the-catalog) 操作。
 
+### 发版
+
+设置 `nsgo.yaml` 的 `version`，将[变更记录片段](../../changelog.d/README.md)移入 `CHANGELOG.md` 对应版本的章节，标题格式如 `## [0.1.0] - YYYY-MM-DD`。提交进入 `main` 后，推送对应的 `vX.Y.Z` 标签。[发版工作流](../../.github/workflows/release.yml)会运行测试，将已签名并公证的 macOS 通用磁盘映像和未签名的 Windows x64 安装包发布到 GitHub Releases。
+
 ## 许可证
 
 Packsmith 使用 [Apache License 2.0](../../LICENSE) 许可证。插件本身、`internal/catalog/icons` 里的插件图标，以及整合包封面里的插件标志归各自的所有者所有，不在该许可证范围内。

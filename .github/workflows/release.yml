@@ -1,0 +1,96 @@
+name: Release
+
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+
+permissions:
+  contents: read
+
+concurrency: release-${{ github.ref }}
+
+jobs:
+  build:
+    if: github.repository == 'nsgo-dev/packsmith' && github.event.created
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check that the release commit is on main
+        run: git merge-base --is-ancestor HEAD origin/main
+
+      - name: Check the version and extract release notes
+        shell: ruby {0}
+        run: |
+          require "yaml"
+          version = YAML.safe_load(File.read("nsgo.yaml")).fetch("version")
+          abort "Tag must match nsgo.yaml (v#{version})" unless ENV.fetch("GITHUB_REF_NAME") == "v#{version}"
+          fragments = Dir["changelog.d/*.md"] - ["changelog.d/README.md"]
+          abort "Move #{fragments.join(', ')} into CHANGELOG.md" unless fragments.empty?
+          lines = File.readlines("CHANGELOG.md")
+          start = lines.index { |line| line.start_with?("## [#{version}]") }
+          notes = start && lines.drop(start + 1).take_while { |line| !line.start_with?("## ") }.join.strip
+          abort "Missing notes for ## [#{version}] in CHANGELOG.md" if notes.to_s.empty?
+          File.write("notes.md", notes + "\n")
+          File.open(ENV.fetch("GITHUB_ENV"), "a") { |file| file.puts "VERSION=#{version}" }
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - name: Test
+        run: go tool nsgo test ./...
+
+      - name: Build the Windows installer
+        run: |
+          brew install makensis
+          go tool nsgo build -target windows_x64
+
+      - name: Sign and notarize the universal Mac app and disk image
+        env:
+          MACOS_CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE }}
+          MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+          APPSTORE_API_KEY_P8: ${{ secrets.APPSTORE_API_KEY_P8 }}
+          NSGO_NOTARY_KEY_ID: ${{ secrets.APPSTORE_API_KEY_ID }}
+          NSGO_NOTARY_ISSUER: ${{ secrets.APPSTORE_API_ISSUER_ID }}
+        run: bash .github/scripts/sign-macos.sh
+
+      - name: Check the release files
+        working-directory: dist/releases
+        run: |
+          shasum -a 256 -c "packsmith-$VERSION-macos-universal.dmg.sha256" "packsmith-$VERSION-windows-x64-setup.exe.sha256"
+          mv ../../notes.md .
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: packsmith
+          path: dist/releases/
+          if-no-files-found: error
+          retention-days: 3
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: packsmith
+
+      - name: Publish installers, checksums and install scripts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          dmg="packsmith-$version-macos-universal.dmg"
+          exe="packsmith-$version-windows-x64-setup.exe"
+          sha256sum -c "$dmg.sha256" "$exe.sha256"
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "Packsmith $GITHUB_REF_NAME" --notes-file notes.md \
+            "$dmg" "$exe" "$dmg.sha256" "$exe.sha256" install.sh install.ps1
