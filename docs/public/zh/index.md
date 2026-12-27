@@ -7,8 +7,9 @@ order: 1
 
 Packsmith 是《魔兽世界》的插件管理器，支持 macOS 和 Windows。选一个现成的整合包，一步装好，不满意可以撤销。它首先为《魔兽世界：无限》制作，也支持[正式服和各个怀旧服](first-pack.md#多个游戏版本)。
 
-:::caution[还没有正式版本]
-- 目前没有可下载的安装包，需要[自己构建](install.md)。
+[下载 macOS 或 Windows 版 Packsmith](install.md)。
+
+:::caution[测试情况]
 - Packsmith 在 macOS 上开发和测试。Windows 版可以构建，但还没有在 Windows 上运行过。
 - 整合包还没有进游戏试用。
 :::
