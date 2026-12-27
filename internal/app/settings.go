@@ -64,6 +64,7 @@ func (m *model) clearDownloads() {
 func (m *model) setLink(link connection) {
 	_ = m.link.Set(link)
 	m.source = m.connect(link.Config, strings.TrimSpace(link.Prefix))
+	m.setMirror(link.Prefix)
 }
 
 // dirSize adds up the files below dir. What cannot be read counts as nothing, since the size only informs.
@@ -90,11 +91,11 @@ func (m *model) settingsPage(cx *core.Scope) []core.Node {
 	reveal := func(id string, dir func() string, disabled func() bool) core.Node {
 		return ui.IconButton{TestID: id, Icon: lucide.FolderOpen, Label: locales.ShowFolder(cx), Size: 32, IconSize: 16, Disabled: disabled, OnPress: func() { m.revealPath(cx, dir()) }}
 	}
-	general := list(cx,
+	general := list(cx, append([]core.Node{
 		setting(name(cx, locales.Language(cx)), ui.Select[string]{TestID: "language", Label: locales.Language(cx), Style: selectStyle, Value: m.locale.Get, OnChange: m.setLocale,
 			Options: []ui.Option[string]{{Value: "", Label: locales.FollowSystem(cx)}, {Value: "zh-Hans", Label: "简体中文"}, {Value: "en", Label: "English"}}}),
 		m.lookChoice(cx),
-	)
+	}, m.updateLines(cx)...)...)
 	gameAndStorage := list(cx,
 		setting(
 			name(cx, locales.GameFolder(cx), textFunc(func() string {

@@ -79,7 +79,7 @@ Read [ARCHITECTURE.md](ARCHITECTURE.md) before changing code and [AGENTS.md](AGE
 
 ### Releasing
 
-Set `version` in `nsgo.yaml` and move the [changelog fragments](changelog.d/README.md) into `CHANGELOG.md` under a heading such as `## [0.1.0] - YYYY-MM-DD`. Once the commit is on `main`, push the matching `vX.Y.Z` tag. The [release workflow](.github/workflows/release.yml) runs the tests and publishes a signed, notarized universal Mac disk image and an unsigned Windows x64 installer to GitHub Releases.
+Set `version` in `nsgo.yaml` and move the [changelog fragments](changelog.d/README.md) into `CHANGELOG.md` under a heading such as `## [0.1.0] - YYYY-MM-DD`. Once the commit is on `main`, push the matching `vX.Y.Z` tag. The [release workflow](.github/workflows/release.yml) runs the tests and publishes a signed, notarized universal Mac disk image and an unsigned Windows x64 installer to GitHub Releases, with the signed `nsgo-update.yaml` through which installed copies update themselves.
 
 ## License
 

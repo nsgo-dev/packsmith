@@ -34,7 +34,9 @@ The Windows version has never been run on Windows. If you try it, please [report
 
 ## Get a newer version
 
-Download and install the latest release as above. If you built from source, fetch the changes in the same folder, then build again:
+Packsmith looks for its own new versions once a day and shows what changed. Press **Update**, and it installs the new version and restarts. To look right now, open **Settings** and press **Check for Updates** next to Packsmith. You can also turn the daily check off there.
+
+Versions 0.1.0 and 0.2.0 do not do this yet: download and install the latest release as above. If you built from source, fetch the changes in the same folder, then build again:
 
 ```sh
 git pull

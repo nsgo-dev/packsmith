@@ -119,6 +119,8 @@ var Parameters = map[string][]string{
 	"UpdateNamed":      {"name"},
 	"RepairNamed":      {"name"},
 	"FontSet":          {"name"},
+	"AppVersion":       {"version"},
+	"AppVersionNew":    {"version", "latest"},
 }
 
 // Translation is a language's messages another package supplies:
@@ -185,6 +187,8 @@ type Translation struct {
 	UpdateNamed      func(name string) string
 	RepairNamed      func(name string) string
 	FontSet          func(name string) string
+	AppVersion       func(version string) string
+	AppVersionNew    func(version string, latest string) string
 }
 
 var supplyMu sync.Mutex
@@ -424,6 +428,8 @@ const (
 	textFontRestart
 	textErrNotFont
 	textErrFontLacks
+	textCheckAppUpdates
+	textAutoCheck
 	numTexts
 )
 
@@ -661,10 +667,12 @@ var keyOfText = [numTexts]string{
 	"fontRestart",
 	"errNotFont",
 	"errFontLacks",
+	"checkAppUpdates",
+	"autoCheck",
 }
 
 // textsEn are the messages without arguments in en.
-var textsEn = i18n.NewTexts("FileEditWindowPacksManageInstalledHistoryWoW: ForeverWoW: RetailWoW: Mists of Pandaria ClassicWoW: AnniversaryWoW: Classic EraWoW: Titan ReforgedWorld of WarcraftWorld of Warcraft was not foundChoose Folder…Check for UpdatesInstalledLatestSizeInstallUpdateSwitch to This PackAdd to CurrentInstalling…CancelOther AddonsNo addons installedNothing changed yetUndoneUndo…Undo the last change?Your addons go back to how they were before it. Settings can go back too, losing changes made in the game since then.Addons OnlyAddons and SettingsAn interrupted install was undone.Quit the game first: it writes over the settings when it closes.That folder has no World of Warcraft that Packsmith supports.The download site is limiting requests. Try again in an hour.This version is no longer published.It has no release for this version of the game.A download was damaged. Try again.ViewOpen Battle.netBattle.net is not installedYour earlier addons are backEverything is up to dateType /reload in the game to load the changeDetailsRelease NotesShow in FolderAuthorReleasedSearchNo matching addonsLoadingDismiss, SettingsSettings…GeneralLanguageAppearanceFollow SystemLightDarkGameGame folderChange…StorageDownload cacheClearBackups and originalsLibraryCheckupSettings BackupsUse instead:Add Addon…InstalledUpdate AllAllUpdatesOffProblemsNothing hereOpen LibraryShowFiles changedRepairReinstallUninstall…Turn OffMoreIn UseInstall PackVersionsNeedsLock This VersionKeep BothReplaceTurn Off AllYou can undo this in History.Addon and Its SettingsUninstallEvery copy is deleted, backups included. This cannot be undone.Delete for Good…Quit and reopen the game to load the changeType /reload in the game. If the addon does not appear, restart the game.Choose…Manage existing addonsNothing in the game changes now. An update replaces the files and keeps your copy.ManageSettings backed upSettings restoredSavedSettings imported. Restore them from the list.Settings copiedDelete this backup?DeleteDelete…No settings backups yetBack Up NowRestoreRestore…What to restoreEverythingKey bindingsMacrosInterface layoutsOne addonOne characterThe settings of now are backed up first. The game may load its own copy of key bindings, macros and layouts from the server.Copy Settings to a Character…FromToKey bindings and macros tooAddon settings of the second character are replaced, after a backup. Addons that keep named profiles may still need the profile picked in the game.CopyThis needs two characters that have logged in.Import Settings…Before addons changedBefore a restoreBefore copying to a characterImportedAfter playingMade by youCheck AgainNo problems foundFixFiles are missing or were changedThe folder is in the wrong place or has the wrong name, so the game does not see itBoth do the same job and can get in each other’s wayGitHub addressFindChoose Zip…Choose File…Install these addons?From a zip file. Later versions must be added by hand.Not from the Packsmith library. Install only what you trust.Save as a Pack…NameSaveImport a Pack…Pack codeContinueRename…Delete Pack…Its addons stay in the game.Copy Share CodeShare code copiedSave to File…NetworkProxyManualNoneProxy addressDownload address prefixOptional. Files are still checked against GitHub.Test ConnectionGitHub can be reachedThe file holds no addon.Another Packsmith window is changing the game. Try again when it is done.This addon is not allowed on Chinese servers.GitHub lists no checksum for the file, so it cannot be checked.Nothing was found at that address.Enter an address such as github.com/owner/addon.That address is not valid.The proxy does not answer.The server cannot be reached. Check the network settings.This pack was made by a newer Packsmith.The pack code or file is damaged.HomeBackSwitching turns offGame runningBannedFilesDependenciesFoldersGame versionOverlapsSettings filesAllClear searchView PackWelcomeBattle.netBattle.net DetectionInstalledNot foundDetect AgainChecking for updates…DescriptionNo release notes availableOpen Game FolderSync to CharacterGame & StoragePreviousNextIncluded in PacksFoldersLicenseCategoryGame FontBuilt-inUseChoose Font File…The game’s own font is backRestart the game to see it.That file is not a font the game can use.That font lacks characters of the game’s language, which would show as boxes.",
+var textsEn = i18n.NewTexts("FileEditWindowPacksManageInstalledHistoryWoW: ForeverWoW: RetailWoW: Mists of Pandaria ClassicWoW: AnniversaryWoW: Classic EraWoW: Titan ReforgedWorld of WarcraftWorld of Warcraft was not foundChoose Folder…Check for UpdatesInstalledLatestSizeInstallUpdateSwitch to This PackAdd to CurrentInstalling…CancelOther AddonsNo addons installedNothing changed yetUndoneUndo…Undo the last change?Your addons go back to how they were before it. Settings can go back too, losing changes made in the game since then.Addons OnlyAddons and SettingsAn interrupted install was undone.Quit the game first: it writes over the settings when it closes.That folder has no World of Warcraft that Packsmith supports.The download site is limiting requests. Try again in an hour.This version is no longer published.It has no release for this version of the game.A download was damaged. Try again.ViewOpen Battle.netBattle.net is not installedYour earlier addons are backEverything is up to dateType /reload in the game to load the changeDetailsRelease NotesShow in FolderAuthorReleasedSearchNo matching addonsLoadingDismiss, SettingsSettings…GeneralLanguageAppearanceFollow SystemLightDarkGameGame folderChange…StorageDownload cacheClearBackups and originalsLibraryCheckupSettings BackupsUse instead:Add Addon…InstalledUpdate AllAllUpdatesOffProblemsNothing hereOpen LibraryShowFiles changedRepairReinstallUninstall…Turn OffMoreIn UseInstall PackVersionsNeedsLock This VersionKeep BothReplaceTurn Off AllYou can undo this in History.Addon and Its SettingsUninstallEvery copy is deleted, backups included. This cannot be undone.Delete for Good…Quit and reopen the game to load the changeType /reload in the game. If the addon does not appear, restart the game.Choose…Manage existing addonsNothing in the game changes now. An update replaces the files and keeps your copy.ManageSettings backed upSettings restoredSavedSettings imported. Restore them from the list.Settings copiedDelete this backup?DeleteDelete…No settings backups yetBack Up NowRestoreRestore…What to restoreEverythingKey bindingsMacrosInterface layoutsOne addonOne characterThe settings of now are backed up first. The game may load its own copy of key bindings, macros and layouts from the server.Copy Settings to a Character…FromToKey bindings and macros tooAddon settings of the second character are replaced, after a backup. Addons that keep named profiles may still need the profile picked in the game.CopyThis needs two characters that have logged in.Import Settings…Before addons changedBefore a restoreBefore copying to a characterImportedAfter playingMade by youCheck AgainNo problems foundFixFiles are missing or were changedThe folder is in the wrong place or has the wrong name, so the game does not see itBoth do the same job and can get in each other’s wayGitHub addressFindChoose Zip…Choose File…Install these addons?From a zip file. Later versions must be added by hand.Not from the Packsmith library. Install only what you trust.Save as a Pack…NameSaveImport a Pack…Pack codeContinueRename…Delete Pack…Its addons stay in the game.Copy Share CodeShare code copiedSave to File…NetworkProxyManualNoneProxy addressDownload address prefixOptional. Files are still checked against GitHub.Test ConnectionGitHub can be reachedThe file holds no addon.Another Packsmith window is changing the game. Try again when it is done.This addon is not allowed on Chinese servers.GitHub lists no checksum for the file, so it cannot be checked.Nothing was found at that address.Enter an address such as github.com/owner/addon.That address is not valid.The proxy does not answer.The server cannot be reached. Check the network settings.This pack was made by a newer Packsmith.The pack code or file is damaged.HomeBackSwitching turns offGame runningBannedFilesDependenciesFoldersGame versionOverlapsSettings filesAllClear searchView PackWelcomeBattle.netBattle.net DetectionInstalledNot foundDetect AgainChecking for updates…DescriptionNo release notes availableOpen Game FolderSync to CharacterGame & StoragePreviousNextIncluded in PacksFoldersLicenseCategoryGame FontBuilt-inUseChoose Font File…The game’s own font is backRestart the game to see it.That file is not a font the game can use.That font lacks characters of the game’s language, which would show as boxes.Check for Packsmith Updates…Check for new versions of Packsmith",
 	[]uint16{
 		4, 4, 6, 5, 6, 9, 7, 12, 11, 30, 16, 16, 19, 17, 31, 16,
 		17, 9, 6, 4, 7, 6, 19, 14, 13, 6, 12, 19, 19, 6, 7, 21,
@@ -680,11 +688,11 @@ var textsEn = i18n.NewTexts("FileEditWindowPacksManageInstalledHistoryWoW: Forev
 		23, 49, 15, 21, 24, 73, 45, 63, 34, 48, 26, 26, 57, 40, 33, 4,
 		4, 19, 12, 6, 5, 12, 7, 12, 8, 14, 3, 12, 9, 7, 10, 20,
 		9, 9, 12, 23, 11, 26, 16, 17, 14, 8, 4, 17, 7, 7, 8, 9,
-		8, 3, 19, 29, 27, 41, 79,
+		8, 3, 19, 29, 27, 41, 79, 30, 35,
 	})
 
 // textsZhHans are the messages without arguments in zh-Hans.
-var textsZhHans = i18n.NewTexts("文件编辑窗口整合包管理已安装安装记录魔兽世界：无限魔兽世界：正式服魔兽世界：熊猫人之谜怀旧服魔兽世界：周年服魔兽世界：经典旧世魔兽世界：泰坦重铸魔兽世界没有找到《魔兽世界》选择文件夹…检查更新已装版本最新版本大小安装更新换成这套加到现有插件正在安装…取消其他插件还没有安装插件还没有记录已撤销撤销…撤销上一次改动？插件会恢复到安装之前的样子。界面设置也可以一起恢复，但之后在游戏里改过的设置会丢失。只恢复插件插件和设置上次安装中断了，已恢复原样。请先退出游戏，否则游戏退出时会覆盖设置。这个文件夹里没有 Packsmith 支持的《魔兽世界》。下载网站限制了请求次数，请一小时后再试。作者已经不再提供这个版本。没有适用于当前游戏版本的发布。下载的文件已损坏，请重试。显示打开战网没有找到战网客户端已恢复到安装之前全部都是最新版本在游戏里输入 /reload 生效查看详情更新说明在文件夹中显示作者发布日期搜索没有匹配的插件正在加载关闭、设置设置…通用语言外观跟随系统浅色深色游戏游戏位置更改…存储空间下载缓存清除备份和原始文件插件库体检设置备份可以换用：添加插件…已安装全部更新全部有更新已关闭有问题这里没有插件打开插件库查看文件有改动修复重新安装卸载…关闭更多使用中安装整套历史版本依赖锁定当前版本两个都要替换一起关闭之后可以在“安装记录”里撤销。连同设置一起删除卸载会删除所有副本，包括备份里的，无法撤销。永久删除…退出并重新打开游戏后生效在游戏里输入 /reload 生效；如果没有出现，请重启游戏选择…接管已有插件现在不会改动游戏里的文件。更新时才会替换，并保留你原来的那份。接管设置已备份设置已恢复已保存已导入，可以在列表里恢复设置已复制删除这份备份？删除删除…还没有设置备份立即备份恢复恢复…恢复哪些内容全部设置按键绑定宏界面布局单个插件单个角色会先备份当前设置。按键、宏和布局，游戏登录时可能会用服务器上的那份覆盖。把设置复制到另一个角色…从复制到同时复制按键绑定和宏会替换目标角色的插件设置，并先做备份。使用配置文件的插件，可能还要在游戏里选一次配置。复制需要至少两个登录过游戏的角色。导入设置…插件变动前自动备份恢复设置前自动备份复制到角色前自动备份导入退出游戏后自动备份手动备份重新检查没有发现问题修正文件缺失或被改动过文件夹位置或名字不对，游戏读不到两个插件功能重复，可能互相干扰GitHub 地址查找选择 zip 文件…选择文件…安装这些插件？来自 zip 文件，以后需要手动更新不在 Packsmith 插件库里，请只安装你信任的来源。保存为整合包…名称保存导入整合包…整合包分享码继续重命名…删除整合包…里面的插件会留在游戏里。复制分享码分享码已复制保存为文件…网络代理手动设置不使用代理地址下载加速前缀可选。文件仍会按 GitHub 的校验值检查。测试连接可以连接 GitHub文件里没有插件。另一个 Packsmith 窗口正在改动游戏，请稍后再试。国服禁止使用这个插件。GitHub 没有提供这个文件的校验值，无法确认是否完整。没有找到这个地址。请输入 github.com/作者/插件 这样的地址。地址格式不正确。代理没有响应。连接不上服务器，请检查网络设置。这个整合包来自更新版本的 Packsmith。整合包分享码或文件已损坏。首页返回换成这套会关闭游戏运行中禁用名单文件完整依赖文件夹位置游戏版本功能重复设置文件全部清除搜索查看欢迎战网客户端战网检测已安装未检测到重新检测正在检查更新…插件说明暂无更新说明打开游戏目录同步配置到其他角色游戏与存储上一页下一页所属整合包插件目录许可证分类游戏字体游戏自带使用选择字体文件…已恢复游戏自带的字体重启游戏后生效。这个文件不是可用的字体。这个字体缺少游戏所用语言的文字，换上后会显示成方块。",
+var textsZhHans = i18n.NewTexts("文件编辑窗口整合包管理已安装安装记录魔兽世界：无限魔兽世界：正式服魔兽世界：熊猫人之谜怀旧服魔兽世界：周年服魔兽世界：经典旧世魔兽世界：泰坦重铸魔兽世界没有找到《魔兽世界》选择文件夹…检查更新已装版本最新版本大小安装更新换成这套加到现有插件正在安装…取消其他插件还没有安装插件还没有记录已撤销撤销…撤销上一次改动？插件会恢复到安装之前的样子。界面设置也可以一起恢复，但之后在游戏里改过的设置会丢失。只恢复插件插件和设置上次安装中断了，已恢复原样。请先退出游戏，否则游戏退出时会覆盖设置。这个文件夹里没有 Packsmith 支持的《魔兽世界》。下载网站限制了请求次数，请一小时后再试。作者已经不再提供这个版本。没有适用于当前游戏版本的发布。下载的文件已损坏，请重试。显示打开战网没有找到战网客户端已恢复到安装之前全部都是最新版本在游戏里输入 /reload 生效查看详情更新说明在文件夹中显示作者发布日期搜索没有匹配的插件正在加载关闭、设置设置…通用语言外观跟随系统浅色深色游戏游戏位置更改…存储空间下载缓存清除备份和原始文件插件库体检设置备份可以换用：添加插件…已安装全部更新全部有更新已关闭有问题这里没有插件打开插件库查看文件有改动修复重新安装卸载…关闭更多使用中安装整套历史版本依赖锁定当前版本两个都要替换一起关闭之后可以在“安装记录”里撤销。连同设置一起删除卸载会删除所有副本，包括备份里的，无法撤销。永久删除…退出并重新打开游戏后生效在游戏里输入 /reload 生效；如果没有出现，请重启游戏选择…接管已有插件现在不会改动游戏里的文件。更新时才会替换，并保留你原来的那份。接管设置已备份设置已恢复已保存已导入，可以在列表里恢复设置已复制删除这份备份？删除删除…还没有设置备份立即备份恢复恢复…恢复哪些内容全部设置按键绑定宏界面布局单个插件单个角色会先备份当前设置。按键、宏和布局，游戏登录时可能会用服务器上的那份覆盖。把设置复制到另一个角色…从复制到同时复制按键绑定和宏会替换目标角色的插件设置，并先做备份。使用配置文件的插件，可能还要在游戏里选一次配置。复制需要至少两个登录过游戏的角色。导入设置…插件变动前自动备份恢复设置前自动备份复制到角色前自动备份导入退出游戏后自动备份手动备份重新检查没有发现问题修正文件缺失或被改动过文件夹位置或名字不对，游戏读不到两个插件功能重复，可能互相干扰GitHub 地址查找选择 zip 文件…选择文件…安装这些插件？来自 zip 文件，以后需要手动更新不在 Packsmith 插件库里，请只安装你信任的来源。保存为整合包…名称保存导入整合包…整合包分享码继续重命名…删除整合包…里面的插件会留在游戏里。复制分享码分享码已复制保存为文件…网络代理手动设置不使用代理地址下载加速前缀可选。文件仍会按 GitHub 的校验值检查。测试连接可以连接 GitHub文件里没有插件。另一个 Packsmith 窗口正在改动游戏，请稍后再试。国服禁止使用这个插件。GitHub 没有提供这个文件的校验值，无法确认是否完整。没有找到这个地址。请输入 github.com/作者/插件 这样的地址。地址格式不正确。代理没有响应。连接不上服务器，请检查网络设置。这个整合包来自更新版本的 Packsmith。整合包分享码或文件已损坏。首页返回换成这套会关闭游戏运行中禁用名单文件完整依赖文件夹位置游戏版本功能重复设置文件全部清除搜索查看欢迎战网客户端战网检测已安装未检测到重新检测正在检查更新…插件说明暂无更新说明打开游戏目录同步配置到其他角色游戏与存储上一页下一页所属整合包插件目录许可证分类游戏字体游戏自带使用选择字体文件…已恢复游戏自带的字体重启游戏后生效。这个文件不是可用的字体。这个字体缺少游戏所用语言的文字，换上后会显示成方块。检查 Packsmith 更新…自动检查 Packsmith 新版本",
 	[]uint16{
 		6, 6, 6, 9, 6, 9, 12, 21, 24, 39, 24, 27, 27, 12, 30, 18,
 		12, 12, 12, 6, 6, 6, 12, 18, 15, 6, 12, 21, 15, 9, 9, 24,
@@ -700,7 +708,7 @@ var textsZhHans = i18n.NewTexts("文件编辑窗口整合包管理已安装安�
 		18, 53, 12, 19, 24, 65, 33, 73, 27, 53, 24, 21, 48, 49, 39, 6,
 		6, 21, 15, 12, 12, 6, 15, 12, 12, 12, 6, 12, 6, 6, 15, 12,
 		9, 12, 12, 21, 12, 18, 18, 27, 15, 9, 9, 15, 12, 9, 6, 12,
-		12, 6, 21, 30, 24, 36, 78,
+		12, 6, 21, 30, 24, 36, 78, 26, 32,
 	})
 
 // texts returns the messages without arguments in lang, nil for a
@@ -831,6 +839,8 @@ func init() {
 		i18n.MessageSpec{Key: "updateNamed", Params: []i18n.Param{{Name: "name", Kind: i18n.ParamString}}},
 		i18n.MessageSpec{Key: "repairNamed", Params: []i18n.Param{{Name: "name", Kind: i18n.ParamString}}},
 		i18n.MessageSpec{Key: "fontSet", Params: []i18n.Param{{Name: "name", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "appVersion", Params: []i18n.Param{{Name: "version", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "appVersionNew", Params: []i18n.Param{{Name: "version", Kind: i18n.ParamString}, {Name: "latest", Kind: i18n.ParamString}}},
 	)
 }
 
@@ -1037,6 +1047,12 @@ func Supply(lang string, t Translation) {
 	}
 	if t.FontSet != nil {
 		s.FontSet = t.FontSet
+	}
+	if t.AppVersion != nil {
+		s.AppVersion = t.AppVersion
+	}
+	if t.AppVersionNew != nil {
+		s.AppVersionNew = t.AppVersionNew
 	}
 	next[lang] = s
 	supplied.Store(&next)
@@ -5330,6 +5346,108 @@ func ErrFontLacks(cx *core.Scope) string { return textFor(cx, textErrFontLacks) 
 
 // ErrFontLacks is the package's ErrFontLacks in the language of msgs.
 func (msgs Messages) ErrFontLacks() string { return msgs.text(textErrFontLacks) }
+
+// CheckAppUpdates says "Check for Packsmith Updates…"
+// in the language the app shows under cx.
+func CheckAppUpdates(cx *core.Scope) string { return textFor(cx, textCheckAppUpdates) }
+
+// CheckAppUpdates is the package's CheckAppUpdates in the language of msgs.
+func (msgs Messages) CheckAppUpdates() string { return msgs.text(textCheckAppUpdates) }
+
+// AppVersion says "Version {version}"
+// in the language the app shows under cx.
+func AppVersion(cx *core.Scope, version string) string { return For(cx).AppVersion(version) }
+
+// AppVersion is the package's AppVersion in the language of msgs.
+func (msgs Messages) AppVersion(version string) string {
+	if i18n.IsPseudo(msgs.lang) {
+		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.AppVersion(version))
+	}
+	s := supplied.Load()
+	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "appVersion", version); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].AppVersion; f != nil {
+					return f(version)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "appVersion", version); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].AppVersion; f != nil {
+					return f(version)
+				}
+			}
+		}
+		switch lang {
+		case "", "en":
+			return "Version " + msgs.arg(version)
+		case "zh-Hans":
+			return "版本 " + version
+		}
+	}
+}
+
+// AppVersionNew says "Version {version} · {latest} is available"
+// in the language the app shows under cx.
+func AppVersionNew(cx *core.Scope, version string, latest string) string {
+	return For(cx).AppVersionNew(version, latest)
+}
+
+// AppVersionNew is the package's AppVersionNew in the language of msgs.
+func (msgs Messages) AppVersionNew(version string, latest string) string {
+	if i18n.IsPseudo(msgs.lang) {
+		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.AppVersionNew(version, latest))
+	}
+	s := supplied.Load()
+	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "appVersionNew", version, latest); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].AppVersionNew; f != nil {
+					return f(version, latest)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "appVersionNew", version, latest); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].AppVersionNew; f != nil {
+					return f(version, latest)
+				}
+			}
+		}
+		switch lang {
+		case "", "en":
+			return "Version " + msgs.arg(version) + " · " + msgs.arg(latest) + " is available"
+		case "zh-Hans":
+			return "版本 " + version + " · " + latest + " 可用"
+		}
+	}
+}
+
+// AutoCheck says "Check for new versions of Packsmith"
+// in the language the app shows under cx.
+func AutoCheck(cx *core.Scope) string { return textFor(cx, textAutoCheck) }
+
+// AutoCheck is the package's AutoCheck in the language of msgs.
+func (msgs Messages) AutoCheck() string { return msgs.text(textAutoCheck) }
 
 // dated is lang with the hour cycle the user set, which times take.
 func (msgs Messages) dated(lang string) string {

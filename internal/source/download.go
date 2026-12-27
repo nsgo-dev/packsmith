@@ -86,14 +86,23 @@ func ValidatePrefix(prefix string) error {
 	return nil
 }
 
-// address is where to download r from.
-func (g GitHub) address(r Release) (string, error) {
-	prefix := strings.TrimSpace(g.Prefix)
+// Mirror is what goes right before an address to read it through the mirror a player entered, or "" without one.
+func Mirror(prefix string) (string, error) {
+	prefix = strings.TrimSpace(prefix)
 	if err := ValidatePrefix(prefix); err != nil || prefix == "" {
-		return r.URL, err
+		return "", err
 	}
 	if !strings.HasSuffix(prefix, "/") && !strings.HasSuffix(prefix, "=") {
 		prefix += "/"
+	}
+	return prefix, nil
+}
+
+// address is where to download r from.
+func (g GitHub) address(r Release) (string, error) {
+	prefix, err := Mirror(g.Prefix)
+	if err != nil {
+		return r.URL, err
 	}
 	return prefix + r.URL, nil
 }

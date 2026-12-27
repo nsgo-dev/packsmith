@@ -8,6 +8,7 @@ import (
 	"github.com/nsgo-dev/nsgo"
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/desktop"
+	"github.com/nsgo-dev/nsgo/updater/updatehttp"
 
 	"github.com/nsgo-dev/packsmith/internal/catalog"
 	"github.com/nsgo-dev/packsmith/internal/client"
@@ -26,12 +27,14 @@ func New() (func(*core.Scope), error) {
 	if err != nil {
 		return nil, err
 	}
-	return window(deps{catalog: cat, index: index, connect: connect, test: test, discover: client.Discover, detectBattleNet: client.DiscoverBattleNet}), nil
+	return window(deps{catalog: cat, index: index, connect: connect, test: test, discover: client.Discover, detectBattleNet: client.DiscoverBattleNet, installing: installing}), nil
 }
 
-// connect reaches GitHub over the player's proxy, with a prefix for downloads.
+// connect reaches GitHub over the player's proxy, with a prefix for downloads. The app's own updates take the same proxy.
 func connect(cfg network.Config, prefix string) setup.Source {
-	return source.Any{GitHub: source.GitHub{HTTP: network.New(cfg), Prefix: prefix}}
+	http := network.New(cfg)
+	updatehttp.Use(http)
+	return source.Any{GitHub: source.GitHub{HTTP: http, Prefix: prefix}}
 }
 
 // test tries the addresses the app needs.

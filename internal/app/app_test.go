@@ -228,6 +228,9 @@ func startWith(t *testing.T, d deps, src *fakeSource, game, locale string, opts 
 		}
 	}
 	d.discover = func() []*client.Client { return client.Versions(game) }
+	if d.installing == nil {
+		d.installing = installing
+	}
 	if d.detectBattleNet == nil {
 		d.detectBattleNet = func() (client.BattleNet, bool) {
 			return client.BattleNet{Path: "/Applications/Battle.net.app"}, true
