@@ -57,6 +57,7 @@ type Query struct {
 	Repo  string       // owner/repo
 	Asset string       // A regular expression for the file name, used only for a release without a release.json. The first match counts.
 	Tukui string       // The addon's name on tukui.org, for one whose files are there instead of on GitHub. Only Any reads it.
+	Gitee string       // The owner/repo on gitee.com, for one that is published there. Only Any reads it.
 }
 
 // Release is one downloadable addon archive.
@@ -66,10 +67,13 @@ type Release struct {
 	Asset     string // The file name.
 	URL       string
 	Size      int64
-	SHA256    string
+	SHA256    string // Empty where only an MD5 is listed. The name of the downloaded file then says it.
+	MD5       string `json:",omitempty"`
+	Parts     []Part `json:",omitempty"` // The pieces to download, for an archive published in several.
 	Published time.Time
-	Page      string // Where the author describes the release.
-	Notes     string // The author's description, in Markdown.
+	Page      string   // Where the author describes the release.
+	Notes     string   // The author's description, in Markdown.
+	Folders   []string `json:",omitempty"` // The addon folders in it, where the publisher lists them.
 }
 
 // GitHub reads releases. The zero value talks to github.com with http.DefaultClient, which never gives up on a silent server.
@@ -170,8 +174,16 @@ func send(ctx context.Context, client *http.Client, method, address string, head
 }
 
 func (g GitHub) getJSON(ctx context.Context, address string, v any) error {
-	var data []byte
-	err := g.retry(ctx, func() error {
+	data, err := g.get(ctx, address)
+	if err != nil {
+		return err
+	}
+	return json.Unmarshal(data, v)
+}
+
+// get reads a small file.
+func (g GitHub) get(ctx context.Context, address string) (data []byte, err error) {
+	err = g.retry(ctx, func() error {
 		res, err := send(ctx, g.client(), http.MethodGet, address, nil)
 		if err != nil {
 			return err
@@ -182,10 +194,7 @@ func (g GitHub) getJSON(ctx context.Context, address string, v any) error {
 		}
 		return nil
 	})
-	if err != nil {
-		return err
-	}
-	return json.Unmarshal(data, v)
+	return data, err
 }
 
 // stable returns the newest stable releases of repo, newest first.

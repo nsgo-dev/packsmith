@@ -28,10 +28,11 @@ const (
 
 var tukuiSlug = regexp.MustCompile(`^[a-z0-9-]{1,40}$`)
 
-// Any reads releases from wherever a Query says: tukui.org if Tukui is set, GitHub otherwise.
+// Any reads releases from wherever a Query says: tukui.org if Tukui is set, gitee.com if Gitee is, GitHub otherwise.
 type Any struct {
 	GitHub
 	Tukui string // Instead of https://api.tukui.org/v1.
+	Gitee string // Instead of https://gitee.com.
 }
 
 type tukuiAddon struct {
@@ -68,6 +69,10 @@ func (s Any) tukui(ctx context.Context, slug string) (tukuiAddon, error) {
 
 // Tag returns what changes with every release of q, without spending any of GitHub's hourly limit.
 func (s Any) Tag(ctx context.Context, q Query) (string, error) {
+	if q.Gitee != "" {
+		m, err := s.manifest(ctx, q.Gitee)
+		return m.Version, err
+	}
 	if q.Tukui == "" {
 		return s.GitHub.Tag(ctx, q.Repo)
 	}
@@ -77,6 +82,9 @@ func (s Any) Tag(ctx context.Context, q Query) (string, error) {
 
 // Latest returns the newest release of q for its game. The server of tukui.org lists no checksum, so the file is read once to compute it: that tells later downloads apart from this one, but not whether the server itself was right.
 func (s Any) Latest(ctx context.Context, q Query) (Release, error) {
+	if q.Gitee != "" {
+		return s.giteeLatest(ctx, q)
+	}
 	if q.Tukui == "" {
 		return s.GitHub.Latest(ctx, q)
 	}
@@ -108,9 +116,9 @@ func (s Any) Latest(ctx context.Context, q Query) (Release, error) {
 	return r, nil
 }
 
-// Releases returns the releases of q for its game, newest first. tukui.org keeps only one.
+// Releases returns the releases of q for its game, newest first. tukui.org keeps only one, and on gitee.com only the newest has a manifest.
 func (s Any) Releases(ctx context.Context, q Query) ([]Release, error) {
-	if q.Tukui == "" {
+	if q.Tukui == "" && q.Gitee == "" {
 		return s.GitHub.Releases(ctx, q)
 	}
 	r, err := s.Latest(ctx, q)
@@ -120,8 +128,11 @@ func (s Any) Releases(ctx context.Context, q Query) ([]Release, error) {
 	return []Release{r}, nil
 }
 
-// Download is like GitHub.Download. It returns ErrReplaced if tukui.org no longer has the file of r.
+// Download is like GitHub.Download. It returns ErrReplaced if tukui.org or gitee.com no longer has the file of r.
 func (s Any) Download(ctx context.Context, r Release, dir string, progress func(int64)) (string, error) {
+	if r.MD5 != "" {
+		return s.giteeDownload(ctx, r, dir, progress)
+	}
 	slug, ok := strings.CutPrefix(r.URL, s.page(""))
 	if !ok {
 		return s.GitHub.Download(ctx, r, dir, progress)

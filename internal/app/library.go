@@ -135,9 +135,9 @@ func (m *model) results(cx *core.Scope) core.Node {
 	query, category := m.query.Get(), m.category.Get()
 	found := m.offer(m.catalog.Search(query, category, language(cx)))
 	var gone []core.Node
-	// The reasons are about Forever.
-	if m.version() == game.Forever {
-		for _, u := range m.catalog.SearchUnavailable(query) {
+	for _, u := range m.catalog.SearchUnavailable(query) {
+		// The other reasons are about Forever.
+		if u.Always || m.version() == game.Forever {
 			gone = append(gone, m.unavailableRow(cx, u))
 		}
 	}

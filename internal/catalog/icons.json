@@ -10,6 +10,7 @@
   "bagsync": {"hue": 136, "chroma": 0.111, "px": 32, "full": false, "pale": false},
   "battletextforever": {"hue": 83, "chroma": 0.063, "px": 64, "full": false, "pale": false},
   "bettervendorprice": {"hue": 38, "chroma": 0.0, "px": 64, "full": true, "pale": false},
+  "bigfoot": {"hue": 286, "chroma": 0.001, "px": 64, "full": false, "pale": false},
   "bigwigs": {"hue": 37, "chroma": 0.177, "px": 64, "full": false, "pale": false},
   "broker-everything": {"hue": 273, "chroma": 0.147, "px": 64, "full": true, "pale": false},
   "buffreminder": {"hue": 86, "chroma": 0.04, "px": 32, "full": false, "pale": false},

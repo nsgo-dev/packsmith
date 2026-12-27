@@ -165,3 +165,21 @@ func TestFindGames(t *testing.T) {
 		t.Errorf("got %v", got)
 	}
 }
+
+// TestUnavailableEverywhere gives the reasons that hold for every version of the game under each, and the others only under Forever.
+func TestUnavailableEverywhere(t *testing.T) {
+	forever := newGame(t)
+	addVersion(t, forever, game.Retail)
+	app := start(t, newSource("v1"), forever, "zh-Hans")
+	pick(app, game.Retail)
+	visit(app, "browse")
+	for _, name := range []string{"老农", "有爱"} {
+		fill(app, "id:search", name)
+		app.WaitFor("id:unavailable", wait)
+		app.WaitFor("id:use-bigfoot", wait)
+	}
+	settle(app)
+	app.Screenshot("unavailable-retail")
+	fill(app, "id:search", "weakauras")
+	app.WaitForGone("id:unavailable", wait)
+}

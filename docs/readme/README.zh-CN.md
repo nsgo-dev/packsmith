@@ -36,7 +36,7 @@
 
 ## 功能
 
-- 一步装好 17 个现成整合包中的任意一个，也可以从 223 个插件里自己挑。
+- 一步装好 18 个现成整合包中的任意一个，也可以从 224 个插件里自己挑。
 - 分别管理无限、正式服和各个怀旧服，每个版本都装适用于它的文件。
 - 可以整套更换，也可以把一个包加到现有插件里。关闭有冲突的插件前会先问你，但只检查由它管理的插件。
 - 一键更新全部插件，也可以停在某个版本、退回旧版本，或修复被改动过的文件。
@@ -66,7 +66,7 @@ go tool nsgo build -target macos_universal   # or windows_x64
 
 其他内容，例如分享整合包和设置代理，见[文档](https://nsgo.dev/zh/packsmith/docs/)。
 
-Packsmith 不存放任何插件，都从作者的 GitHub 发布页下载，ElvUI 从 tukui.org 下载。缺少某个插件，或者某个插件过期了，请[提交 issue](https://github.com/nsgo-dev/packsmith/issues) 并附上它的存储库链接。
+Packsmith 不存放任何插件，都从作者的 GitHub 发布页下载，ElvUI 从 tukui.org 下载，大脚从大脚团队的 Gitee 发布页下载。缺少某个插件，或者某个插件过期了，请[提交 issue](https://github.com/nsgo-dev/packsmith/issues) 并附上它的存储库链接。
 
 ## 开发
 

@@ -63,13 +63,15 @@ func (m *model) addonMenu(cx *core.Scope, id string) []core.Node {
 	installed := func() (client.Installed, bool) { in, ok := m.state.Get().Addons[id]; return in, ok }
 	missing := func() bool { _, ok := installed(); return !ok || m.busy() }
 	menu := []core.Node{ui.MenuItem{Text: locales.Details(cx), Icon: lucide.PanelRight, OnSelect: func() { m.addon.Set(""); m.showAddon(id) }}}
-	if a.GitHub != "" {
-		menu = append(menu, ui.MenuItem{Text: locales.OpenPage(cx, a.Name), Icon: lucide.ExternalLink, OnSelect: func() { cx.OpenURL("https://github.com/"+a.GitHub, nil) }})
+	// The menu is built once for the version of the game that shows, as is all around it.
+	site, address := a.PageFor(m.versionNow())
+	if address != "" {
+		menu = append(menu, ui.MenuItem{Text: locales.OpenPage(cx, a.Name, site), Icon: lucide.ExternalLink, OnSelect: func() { cx.OpenURL(address, nil) }})
 	}
 	return append(menu,
 		ui.MenuItem{Text: locales.ShowFolder(cx), Icon: lucide.FolderOpen, Disabled: func() bool { in, ok := installed(); return !ok || in.Disabled }, OnSelect: func() { m.reveal(cx, id) }},
 		ui.MenuSeparator{},
-		ui.MenuItem{Text: locales.Reinstall(cx), Icon: lucide.RotateCw, Disabled: func() bool { return missing() || a.GitHub == "" }, OnSelect: func() { m.repair(id) }},
+		ui.MenuItem{Text: locales.Reinstall(cx), Icon: lucide.RotateCw, Disabled: func() bool { return missing() || m.queryOf(id).Repo == "" }, OnSelect: func() { m.repair(id) }},
 		ui.MenuItem{Text: locales.Uninstall(cx), Icon: lucide.Trash, Variant: ui.MenuItemDanger, Disabled: missing, OnSelect: func() { m.uninstall(id) }},
 	)
 }

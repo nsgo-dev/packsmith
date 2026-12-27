@@ -161,8 +161,12 @@ func TestIndexCoversCatalog(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// What Gitee publishes has an MD5 instead, and a list of its folders.
+	complete := func(v game.Version, a catalog.Addon, r source.Release) bool {
+		return r.Repo == a.RepoFor(v) && r.URL != "" && (len(r.SHA256) == 64 || a.Gitee[v.ID] != "" && len(r.MD5) == 32 && slices.Contains(r.Folders, a.Folders[0]))
+	}
 	for _, a := range cat.Addons {
-		if f := index[game.Forever.ID][a.ID]; f.Release.Repo != a.GitHub || f.Release.URL == "" || len(f.Release.SHA256) != 64 {
+		if f := index[game.Forever.ID][a.ID]; !complete(game.Forever, a, f.Release) {
 			t.Errorf("%s: %+v", a.ID, f)
 		}
 	}
@@ -181,7 +185,7 @@ func TestIndexCoversCatalog(t *testing.T) {
 			}
 		}
 		for id, f := range index[v.ID] {
-			if a, ok := cat.Addon(id); !ok || f.Release.Repo != a.GitHub || f.Release.URL == "" || len(f.Release.SHA256) != 64 {
+			if a, ok := cat.Addon(id); !ok || !complete(v, a, f.Release) {
 				t.Errorf("%s, %s: %+v", v.ID, id, f)
 			}
 		}

@@ -56,6 +56,9 @@ func TestCrash(t *testing.T) {
 		"remove": func(*testing.T) Change {
 			return Change{Kind: KindRemove, Remove: []string{"a"}, RemoveSettings: true}
 		},
+		"replace": func(t *testing.T) Change {
+			return Change{Kind: KindInstall, Remove: []string{"a", "off"}, Put: []Item{item(t, "all", "1", "Alpha", "Off", "Omega")}}
+		},
 		"enable":  func(*testing.T) Change { return Change{Kind: KindEnable, Enable: []string{"off"}} },
 		"disable": func(*testing.T) Change { return Change{Kind: KindDisable, Disable: []string{"a"}} },
 		"pack": func(t *testing.T) Change {

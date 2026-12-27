@@ -36,7 +36,7 @@
 
 ## Features
 
-- Install one of 17 ready-made packs in one step, or pick from a library of 223 addons.
+- Install one of 18 ready-made packs in one step, or pick from a library of 224 addons.
 - Look after Forever, Retail and every Classic version side by side, each with the files made for it.
 - Switch packs, or add one to the addons you already use. Packsmith asks before turning off addons that clash, but checks only those it manages.
 - Update everything at once, stay on a version, go back to an older one, or repair changed files.
@@ -66,7 +66,7 @@ The app is in `dist/releases/`. Packsmith is developed and tested on macOS. The 
 
 The [documentation](https://nsgo.dev/packsmith/docs/) covers everything else, from sharing packs to proxies.
 
-Packsmith does not host addons. It downloads them from their authors' GitHub releases, and ElvUI from tukui.org. If one is missing or out of date, [open an issue](https://github.com/nsgo-dev/packsmith/issues) with a link to its repository.
+Packsmith does not host addons. It downloads them from their authors' GitHub releases, ElvUI from tukui.org, and BigFoot from its team's releases on Gitee. If one is missing or out of date, [open an issue](https://github.com/nsgo-dev/packsmith/issues) with a link to its repository.
 
 ## Development
 

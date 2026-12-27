@@ -199,7 +199,7 @@ func TestConflictsAreSymmetric(t *testing.T) {
 		}
 	}
 	bigwigs, _ := c.Addon("bigwigs")
-	if !slices.Equal(bigwigs.Conflicts, []string{"dbm"}) {
+	if !slices.Equal(bigwigs.Conflicts, []string{"bigfoot", "dbm"}) {
 		t.Errorf("bigwigs conflicts with %v", bigwigs.Conflicts)
 	}
 }
@@ -322,5 +322,40 @@ func TestLookup(t *testing.T) {
 func TestTextFallsBackToEnglish(t *testing.T) {
 	if got := (Text{"en": "Light"}).In("zh-Hans"); got != "Light" {
 		t.Fatalf("got %q", got)
+	}
+}
+
+func TestRepoFor(t *testing.T) {
+	c := sample()
+	c.Addons[1].GitHub, c.Addons[1].Gitee = "", map[string]string{"era": "o/b_era"}
+	c, err := parse(t, c)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tt := range []struct {
+		id         string
+		v          game.Version
+		repo, page string
+	}{
+		{"a", game.Era, "o/a", "https://github.com/o/a"},
+		{"b", game.Era, "o/b_era", "https://gitee.com/o/b_era"},
+		{"b", game.Forever, "", ""},
+	} {
+		a, _ := c.Addon(tt.id)
+		if _, page := a.PageFor(tt.v); a.RepoFor(tt.v) != tt.repo || page != tt.page {
+			t.Errorf("%s for %s: %q, %q", tt.id, tt.v.ID, a.RepoFor(tt.v), page)
+		}
+	}
+	for name, change := range map[string]func(a *Addon){
+		"no repository":   func(a *Addon) { a.GitHub = "" },
+		"both sites":      func(a *Addon) { a.Gitee = map[string]string{"era": "o/a"} },
+		"unknown version": func(a *Addon) { a.GitHub, a.Gitee = "", map[string]string{"x": "o/a"} },
+		"no owner":        func(a *Addon) { a.GitHub, a.Gitee = "", map[string]string{"era": "a"} },
+	} {
+		c := sample()
+		change(&c.Addons[0])
+		if _, err := parse(t, c); err == nil {
+			t.Errorf("%s is accepted", name)
+		}
 	}
 }

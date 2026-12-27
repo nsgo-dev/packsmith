@@ -32,7 +32,7 @@ def get(url):
 def picture_in(archive, folder):
     """Returns the bytes of the picture the main folder's .toc files name, or None. A path without an extension means .blp or .tga."""
     names = {n.lower().replace("\\", "/"): n for n in archive.namelist()}
-    for toc in sorted(n for n in names if re.fullmatch(re.escape(folder.lower()) + r"/[^/]+\.toc", n)):
+    for toc in sorted(n for n in names if re.fullmatch(r"(?:interface/addons/)?" + re.escape(folder.lower()) + r"/[^/]+\.toc", n)):
         text = archive.read(names[toc]).decode("utf-8", "replace")
         for line in text.splitlines():
             key, _, value = line.lstrip("#").partition(":")
@@ -40,8 +40,9 @@ def picture_in(archive, folder):
                 continue
             _, own, path = re.sub(r"[\\/]+", "/", value.strip().lower()).partition("interface/addons/")
             for ext in ("", ".blp", ".tga", ".png", ".jpg"):
-                if own and path + ext in names:
-                    return archive.read(names[path + ext])
+                for root in ("", "interface/addons/"):
+                    if own and root + path + ext in names:
+                        return archive.read(names[root + path + ext])
     return None
 
 
@@ -110,7 +111,7 @@ def make(addon, release):
 
 def main():
     addons = json.loads(Path("internal/catalog/catalog.json").read_text())["addons"]
-    releases = json.loads(Path("internal/setup/releases.json").read_text())
+    releases = json.loads(Path("internal/setup/releases/forever.json").read_text())
     if only := set(sys.argv[1:]):
         addons = [a for a in addons if a["id"] in only]
     OUT.mkdir(exist_ok=True)

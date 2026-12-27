@@ -19,7 +19,7 @@ packInfo: "{count, plural, one {# addon} other {# addons}} · {size}"
 columnInstalled: Installed
 columnLatest: Latest
 columnSize: Size
-openPage: Open {name} on GitHub
+openPage: Open {name} on {site}
 install: Install
 update: Update
 switchPack: Switch to This Pack
@@ -41,7 +41,8 @@ undoAll: Addons and Settings
 recovered: An interrupted install was undone.
 errGameRunning: "Quit the game first: it writes over the settings when it closes."
 errNoGame: That folder has no World of Warcraft that Packsmith supports.
-errRateLimited: GitHub is limiting requests. Try again in an hour.
+errRateLimited: The download site is limiting requests. Try again in an hour.
+errGone: This version is no longer published.
 errNoRelease: It has no release for this version of the game.
 errChecksum: A download was damaged. Try again.
 errOther: "Something went wrong: {detail}"
@@ -112,6 +113,11 @@ unlock: "Unlock {version}"
 conflictTitle: "Install {name} beside another?"
 conflictBody: "{name} does the same job as {others}. Both at once can get in each other’s way."
 keepBoth: Keep Both
+replaceTitle: "Replace addons with {name}?"
+replaceBody: "{others} and {name} bring the same folders and cannot be installed together, so {others} will be uninstalled. Settings stay, and you can undo this."
+replace: Replace
+leftOut: "{name} brings the same folders as {others}, so {others} will not be installed."
+reviewReplaces: "Brings the same folders as {names} and replaces that."
 turnOffOther: "Turn Off {name}"
 neededTitle: "Turn off {name}?"
 neededBody: "{others} cannot work without {name} and will be turned off too."
@@ -231,7 +237,7 @@ errNoRepo: Nothing was found at that address.
 errNotRepo: Enter an address such as github.com/owner/addon.
 errAddress: That address is not valid.
 errProxy: The proxy does not answer.
-errNetwork: GitHub cannot be reached. Check the network settings.
+errNetwork: The server cannot be reached. Check the network settings.
 errNewerPack: This pack was made by a newer Packsmith.
 errPack: The pack code or file is damaged.
 someFailed: "{count, plural, one {# addon could not be installed} other {# addons could not be installed}}"

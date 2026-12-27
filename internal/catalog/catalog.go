@@ -14,7 +14,7 @@ import (
 )
 
 // Schema is the catalog format this build reads.
-const Schema = 2
+const Schema = 3
 
 // iconHost serves GitHub's account pictures.
 const iconHost = "https://avatars.githubusercontent.com/"
@@ -39,11 +39,12 @@ type Category struct {
 	Name Text   `json:"name"`
 }
 
-// Addon is one addon and the GitHub repository its author releases it from.
+// Addon is one addon and where it is released: the GitHub repository of its author, or the Gitee repositories of a publisher.
 type Addon struct {
 	ID        string            `json:"id"`
 	Name      string            `json:"name"`
-	GitHub    string            `json:"github"`
+	GitHub    string            `json:"github,omitempty"`
+	Gitee     map[string]string `json:"gitee,omitempty"` // Repositories on gitee.com by the id of a version of the game, instead of GitHub.
 	Category  string            `json:"category"`
 	Summary   Text              `json:"summary"`
 	Note      Text              `json:"note,omitempty"`      // What a player must know before installing it.
@@ -60,6 +61,21 @@ type Addon struct {
 // AssetFor is the pattern for the names of the files for v.
 func (a Addon) AssetFor(v game.Version) string { return cmp.Or(a.Assets[v.ID], a.Asset) }
 
+// RepoFor is the repository that releases a for v, or empty if there is none.
+func (a Addon) RepoFor(v game.Version) string { return cmp.Or(a.GitHub, a.Gitee[v.ID]) }
+
+// PageFor is the web page of that repository and the name of its site, or empty.
+func (a Addon) PageFor(v game.Version) (site, address string) {
+	switch repo := a.RepoFor(v); {
+	case repo == "":
+		return "", ""
+	case a.GitHub != "":
+		return "GitHub", "https://github.com/" + repo
+	default:
+		return "Gitee", "https://gitee.com/" + repo
+	}
+}
+
 // Pack is a named set of addons installed together.
 type Pack struct {
 	ID      string   `json:"id"`
@@ -73,7 +89,8 @@ type Unavailable struct {
 	Name    string   `json:"name"`
 	Aliases []string `json:"aliases,omitempty"`
 	Reason  Text     `json:"reason"`
-	Use     []string `json:"use,omitempty"` // Addons to use instead, the closest first. It can be empty.
+	Use     []string `json:"use,omitempty"`    // Addons to use instead, the closest first. It can be empty.
+	Always  bool     `json:"always,omitempty"` // The reason holds for every version of the game, not only for Forever.
 }
 
 // Catalog is every addon and pack on offer. Addons are in the order of their categories.
@@ -136,7 +153,9 @@ func (c Catalog) checkAddons() error {
 			return fmt.Errorf("addon %q needs a name and an English summary", a.ID)
 		case len(a.Note) > 0 && a.Note["en"] == "":
 			return fmt.Errorf("addon %q has a note without English", a.ID)
-		case !repoPattern.MatchString(a.GitHub):
+		case (a.GitHub == "") == (len(a.Gitee) == 0):
+			return fmt.Errorf("addon %q needs a repository on either GitHub or Gitee", a.ID)
+		case a.GitHub != "" && !repoPattern.MatchString(a.GitHub):
 			return fmt.Errorf("addon %q has invalid repository %q", a.ID, a.GitHub)
 		case a.Icon != "" && !strings.HasPrefix(a.Icon, iconHost):
 			return fmt.Errorf("addon %q has an icon outside GitHub", a.ID)
@@ -158,6 +177,11 @@ func (c Catalog) checkAddons() error {
 		if a.Asset != "" {
 			if err := checkPattern(a.Asset); err != nil {
 				return fmt.Errorf("addon %q: %w", a.ID, err)
+			}
+		}
+		for id, repo := range a.Gitee {
+			if !slices.ContainsFunc(game.All, func(v game.Version) bool { return v.ID == id }) || !repoPattern.MatchString(repo) {
+				return fmt.Errorf("addon %q has invalid Gitee repository %q for %q", a.ID, repo, id)
 			}
 		}
 		for id, pattern := range a.Assets {

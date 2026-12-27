@@ -202,6 +202,19 @@ func hashFile(path string) (string, error) {
 	return hex.EncodeToString(h.Sum(nil)), nil
 }
 
+// Kept returns a release whose archive with that SHA-256 is still in dir, so that Download needs no network for it.
+func Kept(dir, sum string) (Release, bool) {
+	path := filepath.Join(dir, sum+".zip")
+	info, err := os.Stat(path)
+	if !validSum(sum) || err != nil {
+		return Release{}, false
+	}
+	if have, err := hashFile(path); err != nil || have != sum {
+		return Release{}, false
+	}
+	return Release{URL: "file://" + filepath.ToSlash(path), Size: info.Size(), SHA256: sum}, true
+}
+
 // Prune removes the archives and unfinished downloads in dir that were unused for longest, until all of them together take at most maxBytes. Archives whose SHA-256 is in keep stay whatever their size, and so does everything the app did not download.
 func Prune(dir string, keep []string, maxBytes int64) error {
 	entries, err := os.ReadDir(dir)

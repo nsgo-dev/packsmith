@@ -1,4 +1,4 @@
-// Command genindex writes the releases the catalog's addons have now for each version of the game, which the app starts from instead of spending GitHub's 60 anonymous requests an hour. Set GITHUB_TOKEN: the catalog has more addons than that.
+// Command genindex writes the releases the catalog's addons have now for each version of the game, which the app starts from instead of spending GitHub's 60 anonymous requests an hour. Set GITHUB_TOKEN: the catalog has more addons than that. With addon ids as arguments it reads only those and keeps the rest.
 package main
 
 import (
@@ -12,6 +12,7 @@ import (
 	"net/http/httputil"
 	"os"
 	"path/filepath"
+	"slices"
 	"sync"
 	"time"
 
@@ -84,11 +85,14 @@ func run() error {
 	}
 
 	// Nothing is written unless every version could be read.
+	only := os.Args[1:]
 	index := map[string][]byte{}
 	for _, v := range game.All {
 		queries := map[string]source.Query{}
 		for _, a := range cat.Addons {
-			queries[a.ID] = setup.QueryOf(v, a)
+			if q := setup.QueryOf(v, a); q.Repo != "" && (len(only) == 0 || slices.Contains(only, a.ID)) {
+				queries[a.ID] = q
+			}
 		}
 		found := setup.Check(ctx, src, queries, nil)
 		for id, f := range found {
@@ -101,7 +105,7 @@ func run() error {
 				return errors.Join(errors.New(v.ID+": "+id), f.Err)
 			}
 			// An archive can lack what its release.json says, and the file name patterns were written for Forever. Only the archive itself tells, and one that was listed before has been read.
-			if v != game.Forever && f.Release.SHA256 != before[v.ID][id].Release.SHA256 {
+			if v != game.Forever && (f.Release.SHA256 != before[v.ID][id].Release.SHA256 || f.Release.MD5 != before[v.ID][id].Release.MD5) {
 				ok, err := madeFor(ctx, files, f.Release, dir, v)
 				if err != nil {
 					return errors.Join(errors.New(v.ID+": "+id), err)
@@ -115,6 +119,13 @@ func run() error {
 			// The notes are read when somebody opens the details.
 			f.Release.Notes = ""
 			found[id] = f
+		}
+		if len(only) > 0 {
+			for id, f := range before[v.ID] {
+				if !slices.Contains(only, id) {
+					found[id] = f
+				}
+			}
 		}
 		data, err := json.MarshalIndent(found, "", " ")
 		if err != nil {

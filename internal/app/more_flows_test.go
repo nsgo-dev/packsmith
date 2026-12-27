@@ -176,7 +176,7 @@ func backups(app *nsgotest.App) int {
 // TestPickFiles installs an addon from a zip file, and one whose author does not mark the file for Forever.
 func TestPickFiles(t *testing.T) {
 	game, zip, src := newGame(t), filepath.Join(t.TempDir(), "handy.zip"), newSource("v1")
-	if err := writeZip(zip, "Handy", "1.2"); err != nil {
+	if err := writeZip(zip, "1.2", "Handy"); err != nil {
 		t.Fatal(err)
 	}
 	src.loose = "someone/Quiet"

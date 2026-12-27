@@ -12,7 +12,7 @@ order: 6
 
 If the addon needs others to work, Packsmith installs them too. If it does the same job as one you have, Packsmith [asks first](packs.md#when-addons-clash).
 
-Searching for a well-known addon that cannot be offered, such as WeakAuras or Auctionator, shows the reason and often what to use instead.
+Searching for a well-known addon or pack that cannot be offered, such as WeakAuras or 老农整合包, shows the reason and often what to use instead.
 
 ## Add an addon that is not in the library
 

@@ -732,7 +732,7 @@ func (m *model) status(p pack) packStatus {
 		return available
 	}
 	for _, id := range p.members {
-		if in, ok := state.Addons[id]; !ok || in.Disabled {
+		if in, ok := state.Addons[id]; in.Disabled || !ok && !m.covered(p, id) {
 			return available
 		}
 	}
@@ -768,6 +768,8 @@ func message(cx *core.Scope, err error) string {
 		return locales.ErrNoGame(cx)
 	case errors.Is(err, client.ErrVersion), errors.Is(err, source.ErrNoRelease):
 		return locales.ErrNoRelease(cx)
+	case errors.Is(err, errGone):
+		return locales.ErrGone(cx)
 	case errors.Is(err, client.ErrNoAddon):
 		return locales.ErrNoAddon(cx)
 	case errors.Is(err, client.ErrNotFont):

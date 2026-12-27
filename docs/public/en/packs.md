@@ -14,6 +14,7 @@ A pack is a set of addons that go together. The **Packs** page shows the ready-m
 | Light | Quests on the map, action bars and nameplates |
 | Full interface | A new look for the whole interface, with quests and boss timers |
 | ElvUI | The best known full interface, with quests and boss timers |
+| BigFoot | The Chinese all-in-one collection, as the BigFoot team publishes it |
 | Enhanced default | The game's own interface, made better |
 | Leveling | Quests, routes, rare monsters and gear on the way up |
 | Dungeons | Boss timers, threat, a dungeon guide and a better group finder |
@@ -33,6 +34,12 @@ The packs have not been tried in the game yet. If one does not work well, please
 
 The packs are put together for Forever. Under [another version of the game](first-pack.md#several-versions-of-the-game), a pack leaves out the addons that have no release for it and says how many. A pack that would lose more than half of its addons is not shown.
 
+### BigFoot
+
+BigFoot (大脚) is one large collection with addons of its own and of other authors. Packsmith downloads it from the [BigFoot team's releases on Gitee](https://gitee.com/bigfoot-wow), and installs, updates and removes it as a whole. What it holds differs with the version of the game.
+
+It brings some addons that are in the library too, such as DBM. The game can hold only one copy, so Packsmith lists what BigFoot would replace and uninstalls it once you agree. Settings stay, and you can [undo](undo-and-backups.md#undo-the-last-change) it. The same happens the other way round: adding DBM on its own replaces all of BigFoot.
+
 ## Switch or combine
 
 Once a pack is in use, the page of every other pack offers two buttons:
@@ -50,6 +57,7 @@ Some addons do the same job, such as two sets of action bars, and get in each ot
 
 - **With a pack**, Packsmith lists the addons it would turn off and waits for your answer.
 - **With a single addon**, you choose between **Turn Off** the old one and **Keep Both**.
+- **If both bring the same folders**, as with [BigFoot](#bigfoot), one can only **Replace** the other. A pack that has both gets the larger one, and Packsmith tells you which stays out.
 - **If both are on already**, the [checkup](troubleshooting.md#run-the-checkup) lists them under **Overlaps**.
 
 Packsmith only knows the clashes noted in its library, and only between addons it manages. Let it [manage the ones you already had](first-pack.md#if-you-already-have-addons).

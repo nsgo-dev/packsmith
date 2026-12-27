@@ -10,7 +10,7 @@ Packsmith is a desktop app built with [NSGo](https://github.com/nsgo-dev/nsgo). 
 | `internal/app` | The window: pages, dialogs, the menu and the model behind them |
 | `internal/game` | The versions of the game: their folders, products, interface numbers and names in releases |
 | `internal/catalog` | Addons, packs, unavailable addons and the list of banned folders, with their validation |
-| `internal/source` | Finding and downloading releases on GitHub and tukui.org |
+| `internal/source` | Finding and downloading releases on GitHub, tukui.org and Gitee |
 | `internal/network` | The HTTP client: proxies, timeouts and the connection test |
 | `internal/setup` | Checking releases, resolving required addons, downloading, and what switching packs turns on and off |
 | `internal/client` | Everything that reads or changes the game folder |
@@ -23,7 +23,7 @@ Packsmith is a desktop app built with [NSGo](https://github.com/nsgo-dev/nsgo). 
 ## Boundaries
 
 - **Only `internal/client` touches the game folder.** Whatever moves addons or settings goes through its journal, so a crash or an undo never leaves a mix of old and new files.
-- **Addons are never redistributed.** The catalog and shared packs name addons; files always come from the author's release.
+- **Addons are never redistributed.** The catalog and shared packs name addons; files always come from the author's release. BigFoot is the one exception: its team publishes a collection that includes other authors' addons, and Packsmith takes it whole from that team's own release.
 - **Every version of the game is on its own.** Addons, releases and the state in `.packsmith` belong to one version, and an archive goes in only if a `.toc` file in it is made for that version. A file name or a `release.json` alone is not trusted.
 - **The catalog is made for Forever.** For another version, an addon is on offer once it and all it requires had a release there, which the release index records. The packs follow from that.
 - **Shared packs only name addons.** They hold no files, settings, local paths or anything read from the game folder, because they come from strangers.
@@ -31,7 +31,8 @@ Packsmith is a desktop app built with [NSGo](https://github.com/nsgo-dev/nsgo). 
 - **Deleting a banned addon is final.** It skips the journal and removes every kept copy, because on Chinese servers even an unloaded one counts as a violation.
 - **The font folder is shared with the player.** Files they put there come back with the built-in font, and only the glyph caches the game makes itself are deleted, once it is closed.
 - **Settings change only while the game is closed.** The game writes its settings as it quits and would overwrite them. Addon folders may change while it runs.
-- **Downloads are verified by SHA-256.** GitHub lists the checksum. tukui.org lists none, so Packsmith computes it on the first read, which cannot prove that the server was right.
+- **Every folder in the game has one owner.** An addon that brings a folder of another one replaces that addon, after asking, because turning it off would leave two claims on the folder.
+- **Downloads are verified by SHA-256.** GitHub lists the checksum. BigFoot lists an MD5, which only shows damage, and the SHA-256 is computed from the file. tukui.org lists none, so Packsmith computes it on the first read, which cannot prove that the server was right.
 - **An invalid proxy fails requests.** Going out directly would expose traffic the player wanted to send through the proxy.
 - **Signals belong to the engine's goroutine.** Workers do disk and network work elsewhere and post their results back.
 - **Outside dependencies come in through `deps`.** The network, game discovery and storage folders are passed to `window`, so tests run the whole window without them.
@@ -50,13 +51,13 @@ Packsmith is a desktop app built with [NSGo](https://github.com/nsgo-dev/nsgo). 
 
 ### Changing the catalog
 
-1. Edit `internal/catalog/catalog.json`. Give every text in English and Simplified Chinese. For an author who publishes no `release.json`, `asset` is a pattern for the name of the file, and `assets` holds others by the version of the game, as in `"retail"`, for files named differently there.
+1. Edit `internal/catalog/catalog.json`. Give every text in English and Simplified Chinese. For an author who publishes no `release.json`, `asset` is a pattern for the name of the file, and `assets` holds others by the version of the game, as in `"retail"`, for files named differently there. `always` in an unavailable addon shows its reason for every version of the game, not only for Forever.
 2. For a new pack, draw a cover and a scene in light and dark in `assets/art`, and render them at twice their size into `internal/look/art`. Add it to the table in `docs/public/en/packs.md` and `docs/public/zh/packs.md`.
 3. Refresh the release index and the addon pictures, then check the result against the real downloads. Run these from the root of the repository:
 
 ```sh
 export GITHUB_TOKEN=$(gh auth token)
-go run ./cmd/genindex
+go run ./cmd/genindex          # or only some addons, by their ids
 uv run cmd/genicons/genicons.py
 go test -tags live -run 'TestLiveCatalog/^forever$/^questie$' ./internal/setup   # one addon in one version, by their ids
 go test -tags live -run TestLivePacks ./internal/setup                           # every pack in every version

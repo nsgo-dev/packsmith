@@ -40,10 +40,14 @@ type fakeSource struct {
 	cat     catalog.Catalog
 	version atomic.Value
 	fail    atomic.Value // The repository that does not answer, or "*" for all.
+	broken  atomic.Value // The repository whose downloads break off.
+	breaks  atomic.Int32
 	hold    chan struct{}
 	looks   atomic.Int32
 	loose   string // The repository whose release does not say which game it is for.
 	links   []connection
+	bigfoot []string            // What BigFoot brings besides its own folders and DBM-Core.
+	hidden  map[string][]string // Folders in the archives of a repository that neither its release nor the catalog lists.
 }
 
 func (s *fakeSource) down(repo string) bool {
@@ -52,6 +56,15 @@ func (s *fakeSource) down(repo string) bool {
 }
 
 func (s *fakeSource) release(repo, version string, day int) source.Release {
+	r := s.plain(repo, version, day)
+	if strings.HasPrefix(repo, "bigfoot-wow/") {
+		// A collection brings folders that other addons have too.
+		r.Folders = append([]string{"BigFoot", "BigFootChat", "DBM-Core"}, s.bigfoot...)
+	}
+	return r
+}
+
+func (s *fakeSource) plain(repo, version string, day int) source.Release {
 	return source.Release{Repo: repo, Version: version, Asset: "Addon-" + version + ".zip", URL: "https://github.com/" + repo + "/" + version, Size: int64(len(repo)) * 140_000, SHA256: strings.Repeat("0", 60) + fmt.Sprintf("%04d", len(repo)),
 		Published: time.Date(2026, 12, day, 9, 0, 0, 0, time.UTC), Page: "https://github.com/" + repo + "/releases", Notes: "## What's new\n\n- Fixed **quest markers** in Durotar\n- Faster start"}
 }
@@ -102,6 +115,10 @@ func (s *fakeSource) Download(ctx context.Context, r source.Release, dir string,
 			return "", ctx.Err()
 		}
 	}
+	if b, _ := s.broken.Load().(string); b == r.Repo {
+		s.breaks.Add(1)
+		return "", source.ErrNetwork
+	}
 	progress(r.Size)
 	_, folder, _ := strings.Cut(r.Repo, "/")
 	for _, a := range s.cat.Addons {
@@ -114,10 +131,13 @@ func (s *fakeSource) Download(ctx context.Context, r source.Release, dir string,
 		return path, errors.Join(os.MkdirAll(dir, 0o755), os.WriteFile(path, boxes, 0o644))
 	}
 	path := filepath.Join(dir, strings.ReplaceAll(r.Repo, "/", "-")+r.Version+".zip")
-	return path, writeZip(path, folder, r.Version)
+	if len(r.Folders) > 0 {
+		return path, writeZip(path, r.Version, r.Folders...)
+	}
+	return path, writeZip(path, r.Version, append([]string{folder}, s.hidden[r.Repo]...)...)
 }
 
-func writeZip(path, folder, version string) error {
+func writeZip(path, version string, folders ...string) error {
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return err
 	}
@@ -126,9 +146,11 @@ func writeZip(path, folder, version string) error {
 		return err
 	}
 	z := zip.NewWriter(f)
-	w, err := z.Create(folder + "/" + folder + ".toc")
-	if err == nil {
-		_, err = w.Write([]byte("## Interface: 16001, 120107, 50504, 20506, 11509, 38002\n## Title: " + folder + "\n## Version: " + version + "\n"))
+	for _, folder := range folders {
+		w, createErr := z.Create(folder + "/" + folder + ".toc")
+		if err = errors.Join(err, createErr); err == nil {
+			_, err = w.Write([]byte("## Interface: 16001, 120107, 50504, 20506, 11509, 38002\n## Title: " + folder + "\n## Version: " + version + "\n"))
+		}
 	}
 	return errors.Join(err, z.Close(), f.Close())
 }
