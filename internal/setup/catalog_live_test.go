@@ -77,6 +77,13 @@ func TestLiveCatalog(t *testing.T) {
 						got = append(got, f.Name)
 					}
 					want := slices.Clone(a.Folders)
+					if len(r.Folders) > 0 {
+						// The catalog names only the main folder of a collection. The rest is listed with each release.
+						if !slices.Contains(got, a.Folders[0]) {
+							t.Errorf("%s lacks %s", r.Asset, a.Folders[0])
+						}
+						want = slices.Clone(r.Folders)
+					}
 					slices.Sort(got)
 					slices.Sort(want)
 					if !slices.Equal(got, want) {

@@ -220,7 +220,7 @@ func TestBannerMakesRoom(t *testing.T) {
 	visit(app, "browse")
 	app.WaitFor("id:addon-questie", wait)
 	bad := filepath.Join(t.TempDir(), "bad.zip")
-	if err := writeZip(bad, "BiaoGe", "1"); err != nil {
+	if err := writeZip(bad, "1", "BiaoGe"); err != nil {
 		t.Fatal(err)
 	}
 	app.DropFiles("id:shell", "file://"+bad)
@@ -360,7 +360,7 @@ func TestOneFails(t *testing.T) {
 	app.WaitForGone("id:progress-questie", wait)
 	settle(app)
 	app.Screenshot("one-fails")
-	if !slices.ContainsFunc(app.Texts(), func(s string) bool { return strings.Contains(s, "GitHub") }) {
+	if !slices.ContainsFunc(app.Texts(), func(s string) bool { return strings.Contains(s, "限制了请求次数") }) {
 		t.Fatalf("does not say why: %q", app.Texts())
 	}
 	src.fail.Store("")
@@ -493,7 +493,7 @@ func TestBackups(t *testing.T) {
 func TestDropZip(t *testing.T) {
 	game, dir := newGame(t), t.TempDir()
 	good, bad := filepath.Join(dir, "good.zip"), filepath.Join(dir, "bad.zip")
-	if err := errors.Join(writeZip(good, "Handy", "1.2"), writeZip(bad, "BiaoGe", "1")); err != nil {
+	if err := errors.Join(writeZip(good, "1.2", "Handy"), writeZip(bad, "1", "BiaoGe")); err != nil {
 		t.Fatal(err)
 	}
 	app := start(t, newSource("v1"), game, "zh-Hans")

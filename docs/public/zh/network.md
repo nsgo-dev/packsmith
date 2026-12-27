@@ -5,7 +5,7 @@ group: 帮助
 order: 11
 ---
 
-Packsmith 需要连接 GitHub 来查找和下载插件，ElvUI 需要连接 tukui.org。
+Packsmith 需要连接 GitHub 来查找和下载插件，ElvUI 需要连接 tukui.org，大脚需要连接 gitee.com。
 
 ## 使用代理
 
@@ -19,12 +19,12 @@ Packsmith 需要连接 GitHub 来查找和下载插件，ElvUI 需要连接 tuku
 
 代理地址要带端口，例如 `http://127.0.0.1:7890` 或 `socks5://127.0.0.1:1080`。手动设置的代理不可用时，请求会失败，Packsmith 不会绕过它直接连接。
 
-**测试连接**会告诉你这样能不能连上 GitHub。它不测试 tukui.org 和下载加速。
+**测试连接**会告诉你这样能不能连上 GitHub。它不测试 tukui.org、gitee.com 和下载加速。
 
 ## 使用下载加速
 
 如果只是下载慢，在**下载加速前缀**里填写加速服务的地址，以 `https://` 开头。Packsmith 从 GitHub 下载每个文件时，都会把它加在下载地址前面。
 
 - 检查更新仍然直接连接 GitHub。
-- ElvUI 不使用下载加速。
+- ElvUI 和大脚不使用下载加速。
 - 每个文件都会按 GitHub 列出的校验值检查，加速服务无法换成别的文件。

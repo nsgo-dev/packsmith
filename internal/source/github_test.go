@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"strings"
 	"sync"
 	"testing"
@@ -88,7 +89,7 @@ func TestLatest(t *testing.T) {
 	}, map[string]string{"v1/release.json": foreverMeta, "v2/release.json": foreverMeta})
 	got, err := h.Latest(ctx, Query{Game: game.Forever, Repo: "o/r"})
 	want := Release{Repo: "o/r", Version: "v2", Asset: "a.zip", URL: h.API + "/v2/a.zip", Size: 4, SHA256: sum("data"), Published: day(2), Page: "page", Notes: "news"}
-	if err != nil || got != want {
+	if err != nil || !reflect.DeepEqual(got, want) {
 		t.Fatalf("got %+v, %v", got, err)
 	}
 	if h.count("/v1/release.json") != 0 {

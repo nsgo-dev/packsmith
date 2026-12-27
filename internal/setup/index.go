@@ -34,5 +34,5 @@ func Index() (map[string]map[string]Found, error) {
 
 // QueryOf is where to find the releases of a for v.
 func QueryOf(v game.Version, a catalog.Addon) source.Query {
-	return source.Query{Game: v, Repo: a.GitHub, Asset: a.AssetFor(v), Tukui: a.Tukui}
+	return source.Query{Game: v, Repo: a.RepoFor(v), Asset: a.AssetFor(v), Tukui: a.Tukui, Gitee: a.Gitee[v.ID]}
 }

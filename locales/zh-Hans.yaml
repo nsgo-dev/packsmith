@@ -19,7 +19,7 @@ packInfo: "{count, plural, other {# 个插件}} · {size}"
 columnInstalled: 已装版本
 columnLatest: 最新版本
 columnSize: 大小
-openPage: 在 GitHub 上打开 {name}
+openPage: 在 {site} 上打开 {name}
 install: 安装
 update: 更新
 switchPack: 换成这套
@@ -41,7 +41,8 @@ undoAll: 插件和设置
 recovered: 上次安装中断了，已恢复原样。
 errGameRunning: "请先退出游戏，否则游戏退出时会覆盖设置。"
 errNoGame: 这个文件夹里没有 Packsmith 支持的《魔兽世界》。
-errRateLimited: GitHub 限制了请求次数，请一小时后再试。
+errRateLimited: 下载网站限制了请求次数，请一小时后再试。
+errGone: 作者已经不再提供这个版本。
 errNoRelease: 没有适用于当前游戏版本的发布。
 errChecksum: 下载的文件已损坏，请重试。
 errOther: 出错了：{detail}
@@ -112,6 +113,11 @@ unlock: "解除锁定 {version}"
 conflictTitle: "{name} 和已有插件功能重复"
 conflictBody: "{name} 和 {others} 做的是同一件事，同时开启可能互相干扰。"
 keepBoth: 两个都要
+replaceTitle: "用“{name}”替换已有插件？"
+replaceBody: "{others} 和 {name} 有同名文件夹，不能同时安装，会先卸载 {others}。设置会保留，之后可以撤销。"
+replace: 替换
+leftOut: "{name} 和 {others} 有同名文件夹，不会安装 {others}。"
+reviewReplaces: "有同名文件夹，会替换 {names}。"
 turnOffOther: "关闭 {name}"
 neededTitle: "关闭 {name}？"
 neededBody: "{others} 离不开 {name}，会一起关闭。"
@@ -231,7 +237,7 @@ errNoRepo: 没有找到这个地址。
 errNotRepo: 请输入 github.com/作者/插件 这样的地址。
 errAddress: 地址格式不正确。
 errProxy: 代理没有响应。
-errNetwork: 连接不上 GitHub，请检查网络设置。
+errNetwork: 连接不上服务器，请检查网络设置。
 errNewerPack: 这个整合包来自更新版本的 Packsmith。
 errPack: 整合包分享码或文件已损坏。
 someFailed: "{count, plural, other {# 个插件没有装上}}"

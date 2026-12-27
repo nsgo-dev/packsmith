@@ -18,7 +18,7 @@ Packsmith is an addon manager for World of Warcraft on macOS and Windows. Pick a
 
 - [Install a pack](first-pack.md) made for leveling, dungeons, healing, gold and more.
 - [Switch packs](packs.md), or add one to the addons you already use.
-- [Pick single addons](library.md) from a library of 223, or add one from GitHub or a zip file.
+- [Pick single addons](library.md) from a library of 224, or add one from GitHub or a zip file.
 - [Update everything at once](updates.md), stay on a version, or go back to an older one.
 - [Undo a change](undo-and-backups.md), and back up and restore your interface settings.
 - [Change the game's font](font.md).
@@ -33,6 +33,6 @@ Before you let any tool near your game, you may want to know [what it changes th
 
 ## Who makes the addons
 
-Addons belong to their authors. Packsmith does not host or redistribute them: it downloads them from their authors' GitHub releases, and ElvUI from tukui.org.
+Addons belong to their authors. Packsmith does not host or redistribute them: it downloads them from their authors' GitHub releases, ElvUI from tukui.org, and BigFoot from its team's releases on Gitee.
 
 Packsmith is a fan project. It is not affiliated with or endorsed by Blizzard Entertainment. World of Warcraft is a trademark of Blizzard Entertainment, Inc.

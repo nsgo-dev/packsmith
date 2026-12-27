@@ -207,14 +207,16 @@ func (m *model) fetchForReview(r source.Release, pattern string, fail func(error
 				return
 			}
 			id := "gh:" + r.Repo
-			m.review(in, r.Repo, func() {
+			r.Folders = foldersOf(in)
+			o, clash := m.resolve(order{ids: []string{id}, kind: client.KindInstall, label: m.info(id).Name, releases: map[string]source.Release{id: r}})
+			m.review(in, r.Repo, clash.replaced, func() {
 				if pattern != "" {
 					assets := maps.Clone(m.assets.GetUntracked())
 					assets[assetKey(v, id)] = pattern
 					_ = m.assets.Set(assets)
 				}
 				m.learn(v, map[string]setup.Found{id: {Release: r, At: time.Now().Round(0)}})
-				m.start(order{ids: []string{id}, kind: client.KindInstall, label: m.info(id).Name, releases: map[string]source.Release{id: r}})
+				m.start(o)
 			})
 		})
 	})
@@ -238,22 +240,42 @@ func (m *model) reviewZip(path string) {
 				m.err.Set(err)
 				return
 			}
-			m.review(in, "", func() {
-				first := in.Folders[0]
-				id, title := "local:"+first.Name, first.Title
-				// A file of an addon that is already managed replaces it.
-				for known, a := range m.state.GetUntracked().Addons {
-					if slices.ContainsFunc(a.Folders, func(f string) bool { return strings.EqualFold(f, first.Name) }) {
-						id, title = known, a.Name
-					}
+			first, folders := in.Folders[0], foldersOf(in)
+			id, title := "local:"+first.Name, first.Title
+			// A file of an addon that is already managed is a version of it. One that only shares a folder, as with a collection, is not.
+			owners, _ := m.owners(nil, []string{first.Name})
+			for _, known := range owners {
+				a := m.state.GetUntracked().Addons[known]
+				main := a.Folders[0]
+				if listed, ok := m.catalog.Addon(known); ok {
+					main = listed.Folders[0]
 				}
-				m.change(client.Change{Kind: client.KindInstall, Label: title, Put: []client.Item{{ID: id, Name: title, Version: first.Version, Archive: path, Origin: client.OriginZip}}})
+				if containsFold(folders, main) {
+					id, title = known, a.Name
+				}
+			}
+			replace, names := m.owners([]string{id}, folders)
+			m.review(in, "", names, func() {
+				m.change(client.Change{Kind: client.KindInstall, Label: title, Remove: replace, Put: []client.Item{{ID: id, Name: title, Version: first.Version, Archive: path, Origin: client.OriginZip}}})
 			})
 		})
 	})
 }
 
-func (m *model) review(in client.Inspection, repo string, install func()) {
+func foldersOf(in client.Inspection) []string {
+	var out []string
+	for _, f := range in.Folders {
+		out = append(out, f.Name)
+	}
+	return out
+}
+
+func containsFold(list []string, name string) bool {
+	return slices.ContainsFunc(list, func(s string) bool { return strings.EqualFold(s, name) })
+}
+
+// review shows what is in an archive, and which installed addons it replaces.
+func (m *model) review(in client.Inspection, repo string, replaces []string, install func()) {
 	m.openSheet(locales.ReviewTitle(m.cx), func(cx *core.Scope) []core.Node {
 		colors := ui.ColorsOf(cx)
 		from := locales.FromZip(cx)
@@ -268,6 +290,9 @@ func (m *model) review(in client.Inspection, repo string, install func()) {
 			core.Text{TestID: "review-from", Content: from, Style: ui.TypeBody, StyleFunc: ui.Colored(colors.Muted)},
 			scrollBox(cx, len(rows), rows...),
 			core.Text{Content: locales.NotReviewed(cx), Style: ui.TypeCaption, StyleFunc: ui.Colored(colors.Muted)},
+		}
+		if len(replaces) > 0 {
+			body = append(body, core.Text{TestID: "review-replaces", Content: locales.ReviewReplaces(cx, m.list(replaces)), Style: ui.TypeCaption, StyleFunc: ui.Colored(colors.Warn)})
 		}
 		if len(in.Skipped) > 0 {
 			body = append(body, core.Text{TestID: "review-skipped", Content: locales.SkippedFiles(cx, m.list(in.Skipped[:min(3, len(in.Skipped))])), Style: ui.TypeCaption, StyleFunc: ui.Colored(colors.Warn)})

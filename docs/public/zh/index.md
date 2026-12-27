@@ -18,7 +18,7 @@ Packsmith 是《魔兽世界》的插件管理器，支持 macOS 和 Windows。�
 
 - [安装整合包](first-pack.md)：升级、地下城、治疗、金币等都有现成的。
 - [更换整合包](packs.md)，或者把一个包加到现有插件里。
-- [单独挑选插件](library.md)：插件库里有 223 个，也可以从 GitHub 或 zip 文件添加。
+- [单独挑选插件](library.md)：插件库里有 224 个，也可以从 GitHub 或 zip 文件添加。
 - [一次更新全部插件](updates.md)，也可以停在某个版本，或退回旧版本。
 - [撤销改动](undo-and-backups.md)，备份和恢复界面设置。
 - [更换游戏字体](font.md)。
@@ -33,6 +33,6 @@ Packsmith 是《魔兽世界》的插件管理器，支持 macOS 和 Windows。�
 
 ## 插件来自谁
 
-插件属于各自的作者。Packsmith 不存放也不转发插件，都从作者的 GitHub 发布页下载，ElvUI 从 tukui.org 下载。
+插件属于各自的作者。Packsmith 不存放也不转发插件，都从作者的 GitHub 发布页下载，ElvUI 从 tukui.org 下载，大脚从大脚团队的 Gitee 发布页下载。
 
 Packsmith 是玩家自制的项目，与暴雪娱乐没有关联，也未获其认可。“魔兽世界”是 Blizzard Entertainment, Inc. 的商标。

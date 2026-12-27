@@ -1,5 +1,5 @@
 {
-  "schema": 2,
+  "schema": 3,
   "categories": [
     {"id": "quests", "name": {"en": "Quests", "zh-Hans": "任务"}},
     {"id": "map", "name": {"en": "Map", "zh-Hans": "地图"}},
@@ -65,6 +65,7 @@
     {"id": "ndui-plus", "name": "NDui Plus", "github": "Witnesscm/NDui_Plus", "category": "full-interface", "summary": {"en": "More features for NDui", "zh-Hans": "NDui 的功能扩展"}, "requires": ["ndui"], "folders": ["NDui_Plus"]},
     {"id": "elvui-windtools", "name": "ElvUI: WindTools", "github": "wind-addons/ElvUI_WindTools", "category": "full-interface", "summary": {"en": "Many extra features for ElvUI", "zh-Hans": "ElvUI 的大型功能扩展"}, "requires": ["elvui"], "folders": ["ElvUI_WindTools"], "license": "Custom"},
     {"id": "elvui-toxiui", "name": "ElvUI: ToxiUI", "github": "Toxicom/toxiui", "category": "full-interface", "summary": {"en": "A ready-made look for ElvUI", "zh-Hans": "ElvUI 的成套外观配置"}, "requires": ["elvui"], "folders": ["ElvUI_ToxiUI"], "license": "Custom"},
+    {"id": "bigfoot", "name": "BigFoot", "gitee": {"forever": "bigfoot-wow/forever", "retail": "bigfoot-wow/retail", "classic": "bigfoot-wow/classic", "anniversary": "bigfoot-wow/anniversary", "era": "bigfoot-wow/classic_era", "titan": "bigfoot-wow/classic_titan"}, "category": "full-interface", "summary": {"en": "The Chinese all-in-one collection, with maps, bags, boss timers and more", "zh-Hans": "大脚整合包：地图、背包、首领计时等一应俱全"}, "note": {"en": "The BigFoot team puts this collection together from its own addons and those of other authors. Packsmith installs, updates and removes it as a whole.", "zh-Hans": "由大脚团队打包，包含大脚自己的和其他作者的插件。Packsmith 会把它作为一个整体来安装、更新和卸载。"}, "conflicts": ["bigwigs", "whispermessenger", "demodal", "betterbags", "inventorian", "baggins", "baudbag"], "folders": ["BigFoot"], "license": "Differs by addon"},
     {"id": "bartender4", "name": "Bartender4", "github": "Nevcairiel/Bartender4", "category": "action-bars", "summary": {"en": "Action bars you can arrange freely", "zh-Hans": "自由布置的动作条"}, "folders": ["Bartender4"], "license": "All rights reserved"},
     {"id": "dominos", "name": "Dominos", "github": "tullamods/Dominos", "category": "action-bars", "summary": {"en": "Simple movable action bars", "zh-Hans": "简洁易用的动作条"}, "icon": "https://avatars.githubusercontent.com/u/318039?s=128", "conflicts": ["bartender4"], "folders": ["Dominos", "Dominos_Cast", "Dominos_Config", "Dominos_Progress", "Dominos_Roll", "Masque_Dominos"], "license": "BSD-3-Clause"},
     {"id": "masque", "name": "Masque", "github": "SFX-WoW/Masque", "category": "action-bars", "summary": {"en": "Skins for action buttons", "zh-Hans": "动作条按钮皮肤"}, "note": {"en": "Needs an action bar addon that supports it, such as Bartender4 or Dominos.", "zh-Hans": "需要配合支持它的动作条插件使用，例如 Bartender4 或 Dominos。"}, "icon": "https://avatars.githubusercontent.com/u/69928556?s=128", "folders": ["Masque"], "license": "Custom"},
@@ -247,6 +248,7 @@
     {"id": "light", "name": {"en": "Light", "zh-Hans": "轻量"}, "summary": {"en": "Quests on the map, action bars and nameplates", "zh-Hans": "任务标记、动作条和姓名板"}, "addons": ["questie", "bartender4", "plater"]},
     {"id": "full", "name": {"en": "Full interface", "zh-Hans": "全套界面"}, "summary": {"en": "A new look for the whole interface, with quests and boss timers", "zh-Hans": "全新的整套界面，附带任务标记和首领计时"}, "addons": ["ellesmereui", "questie", "bigwigs", "littlewigs"]},
     {"id": "elvui-pack", "name": {"en": "ElvUI", "zh-Hans": "ElvUI"}, "summary": {"en": "The best known full interface, with quests and boss timers", "zh-Hans": "最知名的整套界面，附带任务标记和首领计时"}, "addons": ["elvui", "questie", "bigwigs", "littlewigs"]},
+    {"id": "bigfoot-pack", "name": {"en": "BigFoot", "zh-Hans": "大脚"}, "summary": {"en": "The Chinese all-in-one collection, as the BigFoot team publishes it", "zh-Hans": "大脚团队发布的整合包，一次装齐常用插件"}, "addons": ["bigfoot"]},
     {"id": "blizzard", "name": {"en": "Enhanced default", "zh-Hans": "原版增强"}, "summary": {"en": "The game's own interface, made better", "zh-Hans": "保留游戏自带的界面，补上不足"}, "addons": ["betterblizzframes", "betterblizzplates", "tullarange", "editmodeexpanded", "blizzmove", "basicchatmods"]},
     {"id": "leveling", "name": {"en": "Leveling", "zh-Hans": "升级"}, "summary": {"en": "Quests, routes, rare monsters and gear on the way up", "zh-Hans": "任务、赶路、稀有怪物和装备比较"}, "addons": ["questie", "quickquest", "shortest-path-forever", "silverdragon", "whats-training", "pawn", "gathermate2", "vendorpriceplus", "betterforeverxp"]},
     {"id": "dungeon", "name": {"en": "Dungeons", "zh-Hans": "地下城"}, "summary": {"en": "Boss timers, threat, a dungeon guide and a better group finder", "zh-Hans": "首领计时、仇恨、地下城手册和组队查找"}, "addons": ["bigwigs", "littlewigs", "threatclassic2", "adventure-guide-forever", "betterlfg", "skada"]},
@@ -276,6 +278,8 @@
     {"name": "Kui Nameplates", "aliases": ["KuiNameplates"], "reason": {"en": "Its latest release has no version for WoW Forever.", "zh-Hans": "最新版本不支持《魔兽世界：无限》。"}, "use": ["plater", "betterblizzplates"]},
     {"name": "DragonflightUI", "aliases": ["Dragonflight UI"], "reason": {"en": "Its latest release has no version for WoW Forever.", "zh-Hans": "最新版本不支持《魔兽世界：无限》。"}, "use": ["ellesmereui", "spartanui", "ndui"]},
     {"name": "TradeSkillMaster", "aliases": ["TSM"], "reason": {"en": "No release by its author was found on GitHub, so it cannot be installed here.", "zh-Hans": "没有找到作者在 GitHub 上的发布，无法在这里安装。"}, "use": ["auctionagent", "auctiondb"]},
-    {"name": "BugSack", "aliases": ["BugGrabber", "!BugGrabber"], "reason": {"en": "It needs BugGrabber, and no release of that was found on GitHub.", "zh-Hans": "需要 BugGrabber 才能工作，而 GitHub 上没有找到它的发布。"}}
+    {"name": "BugSack", "aliases": ["BugGrabber", "!BugGrabber"], "reason": {"en": "It needs BugGrabber, and no release of that was found on GitHub.", "zh-Hans": "需要 BugGrabber 才能工作，而 GitHub 上没有找到它的发布。"}},
+    {"name": "老农整合包", "aliases": ["老农", "老农插件", "Laonong"], "reason": {"en": "Its author publishes it for Retail on the NGA forum and NewBeeBox only, where apps may not download it. Get the zip file there and add it from the Installed page.", "zh-Hans": "作者只在 NGA 和新手盒子发布正式服版本，不允许其他软件下载。可以自己下载 zip 文件，再到“已安装”页添加。"}, "use": ["bigfoot"], "always": true},
+    {"name": "网易有爱", "aliases": ["有爱", "有爱整合包", "有爱插件", "163UI", "NetEase UI"], "reason": {"en": "NetEase only gives it out through its own Windows app, NetEase DD.", "zh-Hans": "网易只通过自己的 Windows 软件“网易 DD”提供。"}, "use": ["bigfoot"], "always": true}
   ]
 }

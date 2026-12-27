@@ -34,7 +34,7 @@ Most findings have a button that fixes them.
 
 ## An addon is missing or outdated
 
-Packsmith can only offer what authors publish on GitHub, and ElvUI on tukui.org. Some publish only elsewhere, or not for your version of the game.
+Packsmith can only offer what authors publish on GitHub, ElvUI on tukui.org and BigFoot on Gitee. Some publish only elsewhere, or not for your version of the game.
 
 - Search for the addon in the library. For many well-known ones, Packsmith gives the reason under Forever and names others to use.
 - If the author has a GitHub page, [add the addon yourself](library.md#add-an-addon-that-is-not-in-the-library).
@@ -57,8 +57,9 @@ The list is put together from official notices and media reports and cannot be c
 | Packsmith says | What to do |
 | --- | --- |
 | Quit the game first: it writes over the settings when it closes. | Close the game and try again. |
-| GitHub is limiting requests. Try again in an hour. | Wait. GitHub allows only so many requests an hour from one address. |
-| GitHub cannot be reached. Check the network settings. | See [Network and proxy](network.md). |
+| The download site is limiting requests. Try again in an hour. | Wait. GitHub and the other sites allow only so many requests from one address. |
+| The server cannot be reached. Check the network settings. | See [Network and proxy](network.md). |
+| This version is no longer published. | The author replaced the version you locked, and its download is no longer on your computer. **Unlock** the addon to get the newest one. |
 | It has no release for this version of the game. | The author has not published a file for it. |
 | A download was damaged. Try again. | Try again. The damaged file was not installed. |
 | Another addon already uses the same folder. | Uninstall the other addon first. |

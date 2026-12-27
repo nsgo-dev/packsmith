@@ -179,7 +179,7 @@ func (m *model) addonHead(cx *core.Scope, a catalog.Addon) core.Node {
 							in, have := m.state.Get().Addons[a.ID]
 							r := m.latest(a.ID)
 							var items []core.Node
-							if owner, _, _ := strings.Cut(a.GitHub, "/"); owner != "" {
+							if owner, _, _ := strings.Cut(a.RepoFor(m.version()), "/"); owner != "" {
 								items = append(items, metaItem(lucide.User, owner))
 							}
 							if cat := m.categoryName(cx, a.Category); cat != "" {
@@ -229,14 +229,14 @@ func (m *model) addonTools(cx *core.Scope, a catalog.Addon) core.Node {
 	}
 	if in.Pin != "" {
 		tool("unlock", locales.Unlock(cx, version(in.Pin)), lucide.LockOpen, false, m.busy, func() { m.setPin(id, "") })
-	} else if have && a.GitHub != "" && in.Version != "" {
+	} else if have && a.RepoFor(m.version()) != "" && in.Version != "" {
 		tool("lock", locales.Lock(cx), lucide.Lock, false, m.busy, func() { m.setPin(id, in.Version) })
 	}
 	if have && !in.Disabled {
 		tool("reveal", locales.ShowFolder(cx), lucide.FolderOpen, false, nil, func() { m.reveal(cx, id) })
 	}
-	if a.GitHub != "" {
-		tool("github", "GitHub", lucide.ExternalLink, false, nil, func() { cx.OpenURL("https://github.com/"+a.GitHub, nil) })
+	if site, address := a.PageFor(m.version()); address != "" {
+		tool("github", site, lucide.ExternalLink, false, nil, func() { cx.OpenURL(address, nil) })
 	}
 	if have {
 		tool("uninstall", locales.Uninstall(cx), lucide.Trash, true, m.busy, func() { m.uninstall(id) })
@@ -338,9 +338,11 @@ func (m *model) addonOverview(cx *core.Scope, a catalog.Addon) core.Node {
 	}
 	addFact(locales.Needs(cx), m.list(needs))
 	addFact(locales.License(cx), a.License)
-	if len(a.Folders) > 0 {
-		addFact(locales.Folders(cx), strings.Join(a.Folders, ", "))
+	folders := a.Folders
+	if listed := m.latest(a.ID).Folders; len(listed) > 0 {
+		folders = listed
 	}
+	addFact(locales.Folders(cx), strings.Join(folders, ", "))
 	if len(detailRows) > 0 {
 		children = append(children, list(cx, detailRows...))
 	}

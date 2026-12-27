@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
@@ -130,7 +131,12 @@ func Fetch(ctx context.Context, src Source, wants []Want, cache string, progress
 			errs[i] = err
 			return
 		}
-		items[i] = client.Item{ID: w.ID, Name: w.Name, Version: w.Release.Version, Published: w.Release.Published, SHA256: w.Release.SHA256, Archive: path, Repo: w.Release.Repo, Origin: client.OriginRelease, Packs: w.Packs}
+		sum := w.Release.SHA256
+		if sum == "" {
+			// The source lists none, so the one computed while downloading counts.
+			sum = strings.TrimSuffix(filepath.Base(path), ".zip")
+		}
+		items[i] = client.Item{ID: w.ID, Name: w.Name, Version: w.Release.Version, Published: w.Release.Published, SHA256: sum, Archive: path, Repo: w.Release.Repo, Origin: client.OriginRelease, Packs: w.Packs}
 	})
 	failed := map[string]error{}
 	var ok []client.Item

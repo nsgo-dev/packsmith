@@ -15,21 +15,26 @@ import (
 
 	"github.com/nsgo-dev/packsmith/internal/catalog"
 	"github.com/nsgo-dev/packsmith/internal/client"
+	"github.com/nsgo-dev/packsmith/internal/game"
 	"github.com/nsgo-dev/packsmith/internal/packs"
 	"github.com/nsgo-dev/packsmith/internal/setup"
 	"github.com/nsgo-dev/packsmith/internal/source"
 	"github.com/nsgo-dev/packsmith/locales"
 )
 
+// errGone means the author no longer offers a version.
+var errGone = errors.New("version is no longer published")
+
 // order is a set of addons to install in one step.
 type order struct {
-	ids      []string
+	ids      []string // With what they need, once resolved.
 	kind     client.Kind
 	label    string
 	pack     *pack                     // The pack to make active, if the addons come as one.
 	releases map[string]source.Release // Versions other than the newest.
 	pin      bool                      // Stay on those versions.
 	disable  []string                  // Turn off with it, such as an addon that does the same job.
+	replace  []string                  // Uninstall with it, because both bring the same folders.
 	enable   []string                  // Turn on with it.
 }
 
@@ -45,15 +50,14 @@ func (m *model) fail(errs map[string]error) {
 	m.failed.Set(failed)
 }
 
-// start downloads and installs an order. Addons that fail are left out and say why; the others go in.
+// start downloads and installs an order that was resolved. Addons that fail are left out and say why; the others go in.
 func (m *model) start(o order) {
 	c := m.game.GetUntracked()
 	if c == nil {
 		return
 	}
 	state := m.state.GetUntracked()
-	ids := append(setup.Missing(m.catalog, o.ids, m.folders.GetUntracked()), o.ids...)
-	ids = slices.DeleteFunc(ids, func(id string) bool { _, running := m.tasks.GetUntracked()[id]; return running })
+	ids := slices.DeleteFunc(slices.Clone(o.ids), func(id string) bool { _, running := m.tasks.GetUntracked()[id]; return running })
 	var fetch []string
 	for _, id := range ids {
 		in, have := state.Addons[id]
@@ -130,6 +134,7 @@ func (m *model) start(o order) {
 		var result client.Result
 		var err error
 		applied := false
+		var held map[string][]string
 		if ctx.Err() == nil && (len(items) > 0 || (o.pack != nil || len(o.enable) > 0) && len(errs) == 0) {
 			m.cx.Post(func() {
 				m.setTasks(func(t map[string]task) {
@@ -142,6 +147,9 @@ func (m *model) start(o order) {
 			result, err = m.apply(c, o, items)
 			m.changing.Unlock()
 			applied = err == nil
+			if errors.Is(err, client.ErrFolderTaken) {
+				held = foldersIn(c, items)
+			}
 		}
 		_ = source.Prune(m.cache, archives(games), cacheLimit)
 		show, cancelled := m.read(c), ctx.Err() != nil
@@ -157,7 +165,7 @@ func (m *model) start(o order) {
 			if !cancelled {
 				m.fail(errs)
 			}
-			if err != nil {
+			if err != nil && !m.askAgain(c, v, o, held) {
 				m.err.Set(err)
 			}
 			if len(errs) > 0 && !cancelled {
@@ -181,8 +189,26 @@ func (m *model) apply(c *client.Client, o order, items []client.Item) (client.Re
 		change = setup.Switch(state, o.pack.id, o.pack.members)
 		change.Label, change.Put = o.label, items
 	}
+	if len(o.replace) > 0 {
+		// Only what the archives hold decides: a download may have failed, and its rival then stays.
+		var folders []string
+		for _, it := range items {
+			in, err := client.Inspect(it.Archive, c.Game)
+			if err != nil {
+				return client.Result{}, err
+			}
+			folders = append(folders, foldersOf(in)...)
+		}
+		for _, id := range o.replace {
+			if a, ok := state.Addons[id]; ok && slices.ContainsFunc(a.Folders, func(f string) bool { return containsFold(folders, f) }) {
+				change.Remove = append(change.Remove, id)
+			}
+		}
+	}
+	gone := func(id string) bool { return slices.Contains(change.Remove, id) }
+	change.Enable, change.Disable = slices.DeleteFunc(change.Enable, gone), slices.DeleteFunc(change.Disable, gone)
 	for _, id := range o.disable {
-		if a, ok := state.Addons[id]; ok && !a.Disabled && !slices.Contains(change.Disable, id) {
+		if a, ok := state.Addons[id]; ok && !gone(id) && !a.Disabled && !slices.Contains(change.Disable, id) {
 			change.Disable = append(change.Disable, id)
 		}
 	}
@@ -198,6 +224,43 @@ func (m *model) apply(c *client.Client, o order, items []client.Item) (client.Re
 		}
 	}
 	return result, nil
+}
+
+// foldersIn are the folders in the archives, by addon.
+func foldersIn(c *client.Client, items []client.Item) map[string][]string {
+	out := map[string][]string{}
+	for _, it := range items {
+		if in, err := client.Inspect(it.Archive, c.Game); err == nil {
+			out[it.ID] = foldersOf(in)
+		}
+	}
+	return out
+}
+
+// askAgain asks about an order that failed because its archives held folders neither their releases nor the catalog list. It reports whether there was something to ask.
+func (m *model) askAgain(c *client.Client, v game.Version, o order, held map[string][]string) bool {
+	if len(held) == 0 || m.game.GetUntracked() != c {
+		return false
+	}
+	found, releases := map[string]setup.Found{}, maps.Clone(o.releases)
+	for id, folders := range held {
+		if r, ok := releases[id]; ok {
+			r.Folders = folders
+			releases[id] = r
+		} else if f, ok := m.knownNow()[id]; ok {
+			f.Release.Folders = folders
+			found[id] = f
+		}
+	}
+	m.learn(v, found)
+	again := o
+	again.releases = releases
+	again, clash := m.resolve(again)
+	if slices.Equal(again.replace, o.replace) && slices.Equal(again.ids, o.ids) {
+		return false
+	}
+	m.request(again, clash)
+	return true
 }
 
 // archives are the checksums of what is installed in the games, whose downloads repair it without a network.
@@ -236,18 +299,134 @@ func (m *model) hint(r client.Result) string {
 	return locales.ReloadHint(m.cx)
 }
 
-// install installs one addon, first asking when another does the same job.
+// brings are the folders an addon puts into the game: those its release lists, or else those of the catalog.
+func (m *model) brings(id string, r source.Release) []string {
+	if r.URL == "" {
+		r = m.knownNow()[id].Release
+	}
+	if len(r.Folders) > 0 {
+		return r.Folders
+	}
+	return m.about(id).Folders
+}
+
+// owners are the installed addons besides ids that have one of the folders. The game holds each folder once, so they cannot stay, also when they are off.
+func (m *model) owners(ids, folders []string) (owners, names []string) {
+	state := m.state.GetUntracked()
+	for _, id := range slices.Sorted(maps.Keys(state.Addons)) {
+		in := state.Addons[id]
+		if !slices.Contains(ids, id) && slices.ContainsFunc(in.Folders, func(f string) bool { return containsFold(folders, f) }) {
+			owners, names = append(owners, id), append(names, in.Name)
+		}
+	}
+	return owners, names
+}
+
+// clash is what cannot be installed together in an order, by name.
+type clash struct {
+	by       []string // The addons that go in.
+	replaced []string // The installed ones that have to go for them.
+	left     []string // Those of the order that stay out, or as they are.
+}
+
+func (c clash) none() bool { return len(c.replaced)+len(c.left) == 0 }
+
+// resolve adds what the addons of an order need and finds what cannot be in the game with them. Of two in the order that bring the same folder the one with more folders goes in, as a collection has what the other brings.
+func (m *model) resolve(o order) (order, clash) {
+	state, asked := m.state.GetUntracked(), o.ids
+	var gone []string // What was found to go. Something that only came with it is needed again.
+	for {
+		stays := m.folders.GetUntracked()
+		for _, id := range gone {
+			stays = slices.DeleteFunc(slices.Clone(stays), func(f string) bool { return containsFold(state.Addons[id].Folders, f) })
+		}
+		ids := append(setup.Missing(m.catalog, asked, stays), asked...)
+		brings := map[string][]string{}
+		for _, id := range ids {
+			brings[id] = m.brings(id, o.releases[id])
+		}
+		larger := slices.Clone(ids)
+		slices.SortStableFunc(larger, func(a, b string) int { return len(brings[b]) - len(brings[a]) })
+		var in, out, folders []string
+		for _, id := range larger {
+			if overlap(brings[id], folders) {
+				out = append(out, id)
+				continue
+			}
+			in, folders = append(in, id), append(folders, brings[id]...)
+		}
+		replace, replaced := m.owners(in, folders)
+		known := len(gone)
+		for _, id := range replace {
+			if !slices.Contains(gone, id) {
+				gone = append(gone, id)
+			}
+		}
+		if len(gone) > known {
+			continue
+		}
+		o.ids = slices.DeleteFunc(ids, func(id string) bool { return !slices.Contains(in, id) })
+		o.replace = replace
+		c := clash{replaced: replaced}
+		var lost []string
+		for _, id := range replace {
+			lost = append(lost, state.Addons[id].Folders...)
+		}
+		for _, id := range out {
+			if !slices.Contains(replace, id) && slices.Contains(asked, id) {
+				c.left, lost = append(c.left, m.info(id).Name), append(lost, brings[id]...)
+			}
+		}
+		for _, id := range o.ids {
+			if overlap(brings[id], lost) {
+				c.by = append(c.by, m.info(id).Name)
+			}
+		}
+		return o, c
+	}
+}
+
+func overlap(a, b []string) bool {
+	return slices.ContainsFunc(a, func(f string) bool { return containsFold(b, f) })
+}
+
+// request starts a resolved order, first asking if an addon has to go for it or stays out.
+func (m *model) request(o order, c clash) {
+	m.confirm(o, c, nil, locales.ReplaceTitle(m.cx, m.list(c.by)), "replace", locales.Replace(m.cx))
+}
+
+// confirm starts a resolved order, first asking if it uninstalls addons, leaves some out or turns those named off.
+func (m *model) confirm(o order, c clash, off []string, title, id, text string) {
+	if c.none() && len(off) == 0 {
+		m.start(o)
+		return
+	}
+	var body []string
+	if len(c.replaced) > 0 {
+		body = append(body, locales.ReplaceBody(m.cx, m.list(c.replaced), m.list(c.by)))
+	}
+	if len(c.left) > 0 {
+		body = append(body, locales.LeftOut(m.cx, m.list(c.by), m.list(c.left)))
+	}
+	if len(off) > 0 {
+		body = append(body, locales.SwitchBody(m.cx, m.list(off)))
+	}
+	m.ask(question{title: title, body: strings.Join(body, "\n\n"), choices: []choice{{id: id, text: text, main: true, run: func() { m.start(o) }}}})
+}
+
+// install installs one addon, first asking when another does the same job or has the same folders.
 func (m *model) install(id string) {
 	a := m.info(id)
-	o := order{ids: []string{id}, kind: client.KindInstall, label: a.Name}
+	o, clash := m.resolve(order{ids: []string{id}, kind: client.KindInstall, label: a.Name})
 	var rivals, names []string
 	for _, r := range a.Conflicts {
-		if in, ok := m.state.GetUntracked().Addons[r]; ok && !in.Disabled {
+		if in, ok := m.state.GetUntracked().Addons[r]; ok && !in.Disabled && !slices.Contains(o.replace, r) {
 			rivals, names = append(rivals, r), append(names, in.Name)
 		}
 	}
-	if len(rivals) == 0 {
-		m.start(o)
+	if !clash.none() || len(rivals) == 0 {
+		o.disable = rivals
+		m.confirm(o, clash, names, locales.ReplaceTitle(m.cx, a.Name), "replace", locales.Replace(m.cx))
 		return
 	}
 	list := m.list(names)
@@ -264,7 +443,7 @@ func (m *model) updateAddons(ids []string) {
 	if len(ids) > 1 {
 		label = locales.CountAddons(m.cx, len(ids))
 	}
-	m.start(order{ids: ids, kind: client.KindUpdate, label: label})
+	m.request(m.resolve(order{ids: ids, kind: client.KindUpdate, label: label}))
 }
 
 // repair installs the version again that should be there.
@@ -272,23 +451,31 @@ func (m *model) repair(id string) {
 	in := m.state.GetUntracked().Addons[id]
 	o := order{ids: []string{id}, kind: client.KindRepair, label: in.Name}
 	if m.knownNow()[id].Release.Version == in.Version || in.Pin == "" {
-		m.start(o)
+		m.request(m.resolve(o))
 		return
 	}
 	src, q := m.source, m.queryOf(id)
 	m.spawn(func(ctx context.Context) {
+		if r, ok := source.Kept(m.cache, in.SHA256); ok {
+			r.Repo, r.Version, r.Published, r.Folders = in.Repo, in.Version, in.Published, in.Folders
+			m.cx.Post(func() {
+				o.releases = map[string]source.Release{id: r}
+				m.request(m.resolve(o))
+			})
+			return
+		}
 		list, err := src.Releases(ctx, q)
 		m.cx.Post(func() {
 			i := slices.IndexFunc(list, func(r source.Release) bool { return r.Version == in.Version })
 			if err == nil && i < 0 {
-				err = source.ErrNoRelease
+				err = errGone
 			}
 			if err != nil {
 				m.fail(map[string]error{id: err})
 				return
 			}
 			o.releases = map[string]source.Release{id: list[i]}
-			m.start(o)
+			m.request(m.resolve(o))
 		})
 	})
 }
@@ -303,7 +490,7 @@ func (m *model) goTo(id string, r source.Release) {
 	if _, have := m.state.GetUntracked().Addons[id]; !have {
 		kind = client.KindInstall
 	}
-	m.start(order{ids: []string{id}, kind: kind, label: m.info(id).Name + " " + version(r.Version), releases: map[string]source.Release{id: r}, pin: !newest})
+	m.request(m.resolve(order{ids: []string{id}, kind: kind, label: m.info(id).Name + " " + version(r.Version), releases: map[string]source.Release{id: r}, pin: !newest}))
 }
 
 func (m *model) setPin(id, version string) {
@@ -363,17 +550,34 @@ func (m *model) uninstall(id string) {
 func (m *model) adoption(f client.Found) client.Adoption {
 	if a, ok := m.match(f.Folders); ok {
 		if _, taken := m.state.GetUntracked().Addons[a.ID]; !taken {
-			return client.Adoption{ID: a.ID, Name: a.Name, Repo: a.GitHub, Version: f.Version, Folders: f.Folders}
+			return client.Adoption{ID: a.ID, Name: a.Name, Repo: a.RepoFor(m.version()), Version: f.Version, Folders: f.Folders}
 		}
 	}
 	return client.Adoption{ID: "local:" + f.Name, Name: f.Title, Version: f.Version, Folders: f.Folders}
 }
 
-// adoptable are the found addons the catalog knows, which can then be updated.
+// adoptable are the found addons the catalog knows, which can then be updated. A collection takes in those it brings, because its next version replaces them.
 func (m *model) adoptable() []client.Adoption {
 	var out []client.Adoption
-	seen := map[string]bool{}
-	for _, f := range m.others.Get() {
+	seen, others := map[string]bool{}, slices.Clone(m.others.Get())
+	for _, f := range others {
+		a := m.adoption(f)
+		listed := m.known()[a.ID].Release.Folders
+		if a.Repo == "" || seen[a.ID] || len(listed) == 0 {
+			continue
+		}
+		seen[a.ID] = true
+		a.Folders = nil
+		others = slices.DeleteFunc(slices.Clone(others), func(o client.Found) bool {
+			mine := o.Name == f.Name || !slices.ContainsFunc(o.Folders, func(name string) bool { return !containsFold(listed, name) })
+			if mine {
+				a.Folders = append(a.Folders, o.Folders...)
+			}
+			return mine
+		})
+		out = append(out, a)
+	}
+	for _, f := range others {
 		if a := m.adoption(f); a.Repo != "" && !seen[a.ID] {
 			seen[a.ID] = true
 			out = append(out, a)
@@ -428,13 +632,15 @@ func (m *model) purge(folder string) {
 // requestPack installs a pack, first saying what it turns off.
 func (m *model) requestPack(p pack) {
 	state := m.state.GetUntracked()
-	start := func() { m.start(order{ids: p.members, kind: client.KindPack, label: p.name, pack: &p}) }
+	o, clash := m.resolve(order{ids: p.members, kind: client.KindPack, label: p.name, pack: &p})
 	var off, rivals []string
 	for _, id := range setup.Switch(state, p.id, p.members).Disable {
-		off = append(off, state.Addons[id].Name)
+		if !slices.Contains(o.replace, id) {
+			off = append(off, state.Addons[id].Name)
+		}
 	}
 	for id, in := range state.Addons {
-		if in.Disabled || slices.Contains(p.members, id) || slices.Contains(off, in.Name) {
+		if in.Disabled || slices.Contains(o.replace, id) || slices.Contains(p.members, id) || slices.Contains(off, in.Name) {
 			continue
 		}
 		if slices.ContainsFunc(p.members, func(member string) bool { return slices.Contains(m.info(member).Conflicts, id) }) {
@@ -442,21 +648,18 @@ func (m *model) requestPack(p pack) {
 			off = append(off, in.Name)
 		}
 	}
-	if len(off) == 0 {
-		start()
-		return
-	}
+	o.disable = rivals
 	slices.Sort(off)
-	m.ask(question{title: locales.SwitchTitle(m.cx, p.name), body: locales.SwitchBody(m.cx, m.list(off)), choices: []choice{{id: "switch", text: locales.SwitchPack(m.cx), main: true, run: func() {
-		m.start(order{ids: p.members, kind: client.KindPack, label: p.name, pack: &p, disable: rivals})
-	}}}})
+	m.confirm(o, clash, off, locales.SwitchTitle(m.cx, p.name), "switch", locales.SwitchPack(m.cx))
 }
 
 // missing are the members of a pack that are not on, split into those to install and those to turn on.
 func (m *model) missing(p pack) (absent, off []string) {
 	state := m.state.Get()
 	for _, id := range p.members {
-		if in, ok := state.Addons[id]; !ok {
+		if in, ok := state.Addons[id]; !ok && m.covered(p, id) {
+			continue
+		} else if !ok {
 			absent = append(absent, id)
 		} else if in.Disabled {
 			off = append(off, id)
@@ -465,22 +668,30 @@ func (m *model) missing(p pack) (absent, off []string) {
 	return absent, off
 }
 
+// covered reports whether another addon of the pack that is on brings what the member would.
+func (m *model) covered(p pack, id string) bool {
+	folders := m.info(id).Folders
+	if len(folders) == 0 {
+		return false
+	}
+	return slices.ContainsFunc(p.members, func(other string) bool {
+		in, ok := m.state.Get().Addons[other]
+		return ok && other != id && !in.Disabled && containsFold(in.Folders, folders[0])
+	})
+}
+
 // addPack puts the addons of a pack next to those in use, which stay on unless they do the same job. They count as added one by one, so a later switch to another pack keeps them.
 func (m *model) addPack(p pack) {
 	absent, off := m.missing(p)
-	o := order{ids: absent, enable: off, kind: client.KindInstall, label: p.name}
+	o, clash := m.resolve(order{ids: absent, enable: off, kind: client.KindInstall, label: p.name})
 	var names []string
 	for id, in := range m.state.GetUntracked().Addons {
-		if !in.Disabled && !slices.Contains(p.members, id) && slices.ContainsFunc(p.members, func(member string) bool { return slices.Contains(m.info(member).Conflicts, id) }) {
+		if !in.Disabled && !slices.Contains(o.replace, id) && !slices.Contains(p.members, id) && slices.ContainsFunc(p.members, func(member string) bool { return slices.Contains(m.info(member).Conflicts, id) }) {
 			o.disable, names = append(o.disable, id), append(names, in.Name)
 		}
 	}
-	if len(names) == 0 {
-		m.start(o)
-		return
-	}
 	slices.Sort(names)
-	m.ask(question{title: locales.AddTitle(m.cx, p.name), body: locales.SwitchBody(m.cx, m.list(names)), choices: []choice{{id: "add", text: locales.AddPack(m.cx), main: true, run: func() { m.start(o) }}}})
+	m.confirm(o, clash, names, locales.AddTitle(m.cx, p.name), "add", locales.AddPack(m.cx))
 }
 
 func (m *model) undo(settings bool) {
