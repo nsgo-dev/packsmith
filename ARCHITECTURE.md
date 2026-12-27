@@ -51,7 +51,7 @@ Packsmith is a desktop app built with [NSGo](https://github.com/nsgo-dev/nsgo). 
 
 ### Changing the catalog
 
-1. Edit `internal/catalog/catalog.json`. Give every text in English and Simplified Chinese. For an author who publishes no `release.json`, `asset` is a pattern for the name of the file, and `assets` holds others by the version of the game, as in `"retail"`, for files named differently there. `always` in an unavailable addon shows its reason for every version of the game, not only for Forever.
+1. Edit `internal/catalog/catalog.json`. Give every text in English and Simplified Chinese. For an author who publishes no `release.json`, `asset` is a pattern for the name of the file, and `assets` holds others by the version of the game, as in `"retail"`, for files named differently there. In the same way `versions` gives a pack another list of addons, as BigFoot lacks other things in each version. `always` in an unavailable addon shows its reason for every version of the game, not only for Forever.
 2. For a new pack, draw a cover and a scene in light and dark in `assets/art`, and render them at twice their size into `internal/look/art`. Add it to the table in `docs/public/en/packs.md` and `docs/public/zh/packs.md`.
 3. Refresh the release index and the addon pictures, then check the result against the real downloads. Run these from the root of the repository:
 

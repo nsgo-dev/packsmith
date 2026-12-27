@@ -248,7 +248,13 @@
     {"id": "light", "name": {"en": "Light", "zh-Hans": "轻量"}, "summary": {"en": "Quests on the map, action bars and nameplates", "zh-Hans": "任务标记、动作条和姓名板"}, "addons": ["questie", "bartender4", "plater"]},
     {"id": "full", "name": {"en": "Full interface", "zh-Hans": "全套界面"}, "summary": {"en": "A new look for the whole interface, with quests and boss timers", "zh-Hans": "全新的整套界面，附带任务标记和首领计时"}, "addons": ["ellesmereui", "questie", "bigwigs", "littlewigs"]},
     {"id": "elvui-pack", "name": {"en": "ElvUI", "zh-Hans": "ElvUI"}, "summary": {"en": "The best known full interface, with quests and boss timers", "zh-Hans": "最知名的整套界面，附带任务标记和首领计时"}, "addons": ["elvui", "questie", "bigwigs", "littlewigs"]},
-    {"id": "bigfoot-pack", "name": {"en": "BigFoot", "zh-Hans": "大脚"}, "summary": {"en": "The Chinese all-in-one collection, as the BigFoot team publishes it", "zh-Hans": "大脚团队发布的整合包，一次装齐常用插件"}, "addons": ["bigfoot"]},
+    {"id": "bigfoot-pack", "name": {"en": "BigFoot", "zh-Hans": "大脚"}, "summary": {"en": "The Chinese all-in-one collection, with the raid frames, nameplates and more that it lacks", "zh-Hans": "大脚整合包，补上它没有的团队框架、姓名板等插件"}, "addons": ["bigfoot", "cell", "plater", "skada", "gathermate2"], "versions": {
+      "retail": ["bigfoot", "cell", "plater", "skada", "gathermate2", "silverdragon"],
+      "classic": ["bigfoot", "grid2", "plater", "gathermate2"],
+      "anniversary": ["bigfoot", "grid2", "plater", "gathermate2"],
+      "era": ["bigfoot", "grid2", "plater", "gathermate2"],
+      "titan": ["bigfoot", "betterblizzplates"]
+    }},
     {"id": "blizzard", "name": {"en": "Enhanced default", "zh-Hans": "原版增强"}, "summary": {"en": "The game's own interface, made better", "zh-Hans": "保留游戏自带的界面，补上不足"}, "addons": ["betterblizzframes", "betterblizzplates", "tullarange", "editmodeexpanded", "blizzmove", "basicchatmods"]},
     {"id": "leveling", "name": {"en": "Leveling", "zh-Hans": "升级"}, "summary": {"en": "Quests, routes, rare monsters and gear on the way up", "zh-Hans": "任务、赶路、稀有怪物和装备比较"}, "addons": ["questie", "quickquest", "shortest-path-forever", "silverdragon", "whats-training", "pawn", "gathermate2", "vendorpriceplus", "betterforeverxp"]},
     {"id": "dungeon", "name": {"en": "Dungeons", "zh-Hans": "地下城"}, "summary": {"en": "Boss timers, threat, a dungeon guide and a better group finder", "zh-Hans": "首领计时、仇恨、地下城手册和组队查找"}, "addons": ["bigwigs", "littlewigs", "threatclassic2", "adventure-guide-forever", "betterlfg", "skada"]},

@@ -43,7 +43,8 @@ func TestLivePacks(t *testing.T) {
 				}
 				start := time.Now()
 				queries := map[string]source.Query{}
-				for _, a := range cat.AddonsOf(p) {
+				for _, id := range p.For(v) {
+					a, _ := cat.Addon(id)
 					if _, ok := index[v.ID][a.ID]; ok {
 						queries[a.ID] = QueryOf(v, a)
 					}
@@ -63,7 +64,7 @@ func TestLivePacks(t *testing.T) {
 				if len(failed) > 0 {
 					t.Fatal(failed)
 				}
-				change := Switch(client.State{}, p.ID, p.Addons)
+				change := Switch(client.State{}, p.ID, p.For(v))
 				change.Put = items
 				if _, err := c.Apply(change); err != nil {
 					t.Fatal(err)
