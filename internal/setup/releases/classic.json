@@ -2072,8 +2072,8 @@
   "Release": {
    "Repo": "frozn/TipTac",
    "Version": "v26.11.11-release",
-   "Asset": "TipTac-v26.11.11-release-Forever.zip",
-   "URL": "https://github.com/frozn/TipTac/releases/download/v26.11.11-release/TipTac-v26.11.11-release-Forever.zip",
+   "Asset": "TipTac-v26.11.11-release-Mists.zip",
+   "URL": "https://github.com/frozn/TipTac/releases/download/v26.11.11-release/TipTac-v26.11.11-release-Mists.zip",
    "Size": 1853554,
    "SHA256": "e76b32db476eac8f11017882559a914b247628f29639deaa62830bdad2eeba8f",
    "Published": "2026-11-11T20:36:19Z",
@@ -2081,7 +2081,7 @@
    "Notes": ""
   },
   "Tag": "v26.11.11-release",
-  "At": "2026-12-27T01:18:28.547383+08:00"
+  "At": "2026-12-27T20:29:10.176399+09:00"
  },
  "total-rp-3": {
   "Release": {
@@ -2231,7 +2231,7 @@
    "Notes": ""
   },
   "Tag": "20261224",
-  "At": "2026-12-27T01:18:23.565265+08:00"
+  "At": "2026-12-27T20:29:10.176619+09:00"
  },
  "wowsims-exporter": {
   "Release": {
