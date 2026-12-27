@@ -287,3 +287,7 @@ fontReset: 已恢复游戏自带的字体
 fontRestart: 重启游戏后生效。
 errNotFont: 这个文件不是可用的字体。
 errFontLacks: 这个字体缺少游戏所用语言的文字，换上后会显示成方块。
+checkAppUpdates: "检查 Packsmith 更新…"
+appVersion: "版本 {version}"
+appVersionNew: "版本 {version} · {latest} 可用"
+autoCheck: "自动检查 Packsmith 新版本"

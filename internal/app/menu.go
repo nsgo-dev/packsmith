@@ -5,6 +5,7 @@ import (
 
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/desktop"
+	"github.com/nsgo-dev/nsgo/updater"
 
 	"github.com/nsgo-dev/packsmith/locales"
 )
@@ -30,7 +31,8 @@ func (m *model) menu(cx *core.Scope) []desktop.MenuItem {
 		desktop.MenuItem{Label: locales.Back(cx), Shortcut: "mod+[", Disabled: !m.canGoBack(), OnSelect: m.back})
 	return []desktop.MenuItem{
 		{Label: "Packsmith", Items: []desktop.MenuItem{
-			{Role: desktop.MenuAbout}, {Separator: true},
+			{Role: desktop.MenuAbout},
+			{Label: locales.CheckAppUpdates(cx), OnSelect: func() { updater.Check(m.cx) }}, {Separator: true},
 			{Label: locales.SettingsMenu(cx), Shortcut: "mod+,", OnSelect: func() { m.show(pageSettings) }}, {Separator: true},
 			{Role: desktop.MenuHide}, {Role: desktop.MenuHideOthers}, {Role: desktop.MenuShowAll}, {Separator: true},
 			{Role: desktop.MenuQuit},

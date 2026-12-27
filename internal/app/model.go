@@ -59,8 +59,9 @@ type deps struct {
 	detectBattleNet func() (client.BattleNet, bool)
 	index           map[string]map[string]setup.Found // The releases known when the app was built, by the ids of the version of the game and the addon.
 	cache           string
-	packs           string        // Where the player's own packs are kept.
-	every           time.Duration // How often to look for updates.
+	packs           string                 // Where the player's own packs are kept.
+	every           time.Duration          // How often to look for updates.
+	installing      func(*core.Scope) bool // Whether a new version of the app is being put into place.
 }
 
 // task is an addon on its way into the game.
@@ -198,6 +199,8 @@ func newModel(cx *core.Scope, d deps) *model {
 	m.offers = core.NewMemoFunc(cx, m.supported, maps.Equal)
 	link := m.link.GetUntracked()
 	m.source = d.connect(link.Config, link.Prefix)
+	m.setMirror(link.Prefix)
+	m.finishBeforeUpdate(d.installing)
 	// Without a choice of its own the app leaves both to the system.
 	if l := m.locale.GetUntracked(); l != "" {
 		cx.SetLocale(l)

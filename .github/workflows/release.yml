@@ -46,13 +46,17 @@ jobs:
       - name: Test
         run: go tool nsgo test ./...
 
+      # Each build adds its installer to nsgo-update.yaml, the signed manifest that installed copies read.
       - name: Build the Windows installer
+        env:
+          NSGO_UPDATES_KEY: ${{ secrets.NSGO_UPDATES_KEY }}
         run: |
           brew install makensis
-          go tool nsgo build -target windows_x64
+          go tool nsgo build -target windows_x64 -release-notes notes.md
 
       - name: Sign and notarize the universal Mac app and disk image
         env:
+          NSGO_UPDATES_KEY: ${{ secrets.NSGO_UPDATES_KEY }}
           MACOS_CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE }}
           MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
           APPSTORE_API_KEY_P8: ${{ secrets.APPSTORE_API_KEY_P8 }}
@@ -61,8 +65,9 @@ jobs:
         run: bash .github/scripts/sign-macos.sh
 
       - name: Check the release files
-        working-directory: dist/releases
         run: |
+          go tool nsgo publish preflight updates -target macos_universal,windows_x64 -channel direct -installers -version "$VERSION"
+          cd dist/releases
           shasum -a 256 -c "packsmith-$VERSION-macos-universal.dmg.sha256" "packsmith-$VERSION-windows-x64-setup.exe.sha256"
           mv ../../notes.md .
 
@@ -83,7 +88,7 @@ jobs:
         with:
           name: packsmith
 
-      - name: Publish installers, checksums and install scripts
+      - name: Publish installers, checksums, install scripts and the update manifest
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -91,6 +96,8 @@ jobs:
           dmg="packsmith-$version-macos-universal.dmg"
           exe="packsmith-$version-windows-x64-setup.exe"
           sha256sum -c "$dmg.sha256" "$exe.sha256"
+          # Long notes are in files of their own, which the manifest names.
+          shopt -s nullglob
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
             --title "Packsmith $GITHUB_REF_NAME" --notes-file notes.md \
-            "$dmg" "$exe" "$dmg.sha256" "$exe.sha256" install.sh install.ps1
+            "$dmg" "$exe" "$dmg.sha256" "$exe.sha256" install.sh install.ps1 nsgo-update.yaml nsgo-update-notes-*.md

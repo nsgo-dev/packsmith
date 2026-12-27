@@ -47,6 +47,8 @@ Packsmith is a desktop app built with [NSGo](https://github.com/nsgo-dev/nsgo). 
 
 **Checking for updates.** GitHub allows 60 anonymous API requests an hour, fewer than the catalog has addons. The app therefore starts from a release index built into it, one file for each version of the game, and asks for the newest tag, which does not count towards the limit. It reads the releases again only when the tag changed or the last look is a day old.
 
+**Updating the app.** NSGo's updater reads the signed manifest of the latest GitHub release over the player's proxy and mirror. The key in `nsgo.yaml` belongs to the organization, and copies accept only what it signed, so replacing it cuts them off. A restart into the new version waits for a running change to the addons.
+
 **Backing up settings.** Settings are copied before every change that moves files, and when the game quits. Automatic copies are thinned out over time; manual ones stay.
 
 ### Changing the catalog

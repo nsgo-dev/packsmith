@@ -287,3 +287,7 @@ fontReset: The game’s own font is back
 fontRestart: Restart the game to see it.
 errNotFont: That file is not a font the game can use.
 errFontLacks: That font lacks characters of the game’s language, which would show as boxes.
+checkAppUpdates: "Check for Packsmith Updates…"
+appVersion: "Version {version}"
+appVersionNew: "Version {version} · {latest} is available"
+autoCheck: "Check for new versions of Packsmith"

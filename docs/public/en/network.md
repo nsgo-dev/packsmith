@@ -25,6 +25,7 @@ A proxy address needs a port, such as `http://127.0.0.1:7890` or `socks5://127.0
 
 If only the downloads are slow, enter the address of a mirror, starting with `https://`, under **Download address prefix**. Packsmith puts it in front of the address of every file it downloads from GitHub.
 
-- Looking for updates still goes to GitHub itself.
+- Looking for updates of addons still goes to GitHub itself.
+- New versions of Packsmith are found and downloaded through the mirror first, and from GitHub if that fails. Their signature is checked.
 - ElvUI and BigFoot do not use the mirror.
 - Every file is checked against the checksum GitHub lists, so a mirror cannot slip in another file.

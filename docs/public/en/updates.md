@@ -15,6 +15,8 @@ While it is open, Packsmith looks for new versions every half hour. **Installed*
 
 To see what changed, open the addon and choose **Release Notes**.
 
+New versions of Packsmith itself are [separate](install.md#get-a-newer-version).
+
 ## Stay on a version
 
 Open the addon and press **Lock This Version**. Packsmith stops offering updates for it until you press **Unlock**.

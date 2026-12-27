@@ -16,3 +16,9 @@ build:
   output: dist
   open: false
   targets: [macos_universal, windows_x64]
+
+updates:
+  # The secret key is the organization's NSGO_UPDATES_KEY, which signs every release.
+  key: 8+lMn9ixDn7sbqoWxwRKQDGiZ6wwtfjRXos/4GQNURk=
+  # No copy was ever built with NSGo 0.6, the only one that reads them.
+  legacy_appcasts: false

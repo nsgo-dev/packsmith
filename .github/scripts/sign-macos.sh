@@ -2,7 +2,7 @@
 set -euo pipefail
 
 : "${MACOS_CERTIFICATE:?}" "${MACOS_CERTIFICATE_PASSWORD:?}" "${APPSTORE_API_KEY_P8:?}"
-: "${NSGO_NOTARY_KEY_ID:?}" "${NSGO_NOTARY_ISSUER:?}" "${VERSION:?}"
+: "${NSGO_NOTARY_KEY_ID:?}" "${NSGO_NOTARY_ISSUER:?}" "${NSGO_UPDATES_KEY:?}" "${VERSION:?}"
 
 credentials=$(mktemp -d "$RUNNER_TEMP/packsmith.XXXXXXXX")
 keychain="$credentials/signing.keychain-db"
@@ -28,7 +28,7 @@ security find-identity -v -p codesigning "$keychain" | grep -F "$identity"
 printf '%s' "$APPSTORE_API_KEY_P8" | base64 --decode > "$NSGO_NOTARY_KEY"
 unset MACOS_CERTIFICATE MACOS_CERTIFICATE_PASSWORD APPSTORE_API_KEY_P8 password
 
-go tool nsgo build -target macos_universal -sign "$identity"
+go tool nsgo build -target macos_universal -sign "$identity" -release-notes notes.md
 app="dist/Packsmith-$VERSION-macos_universal/Packsmith.app"
 dmg="dist/releases/packsmith-$VERSION-macos-universal.dmg"
 archs=$(lipo -archs "$app/Contents/MacOS/Packsmith")
