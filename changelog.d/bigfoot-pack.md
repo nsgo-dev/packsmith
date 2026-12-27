@@ -1,6 +1,6 @@
 ### Added
 
-- Install the BigFoot collection (大脚) for all six versions of the game, as a pack or a single addon. (@houko)
+- Install the BigFoot collection (大脚) for all six versions of the game, as a single addon or as a pack that adds the raid frames, nameplates and more it lacks. (@houko)
 - Search for 老农整合包 and 网易有爱 to see why they cannot be installed here. (@houko)
 
 ### Changed

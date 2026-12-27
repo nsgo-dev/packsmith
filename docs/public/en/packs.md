@@ -14,7 +14,7 @@ A pack is a set of addons that go together. The **Packs** page shows the ready-m
 | Light | Quests on the map, action bars and nameplates |
 | Full interface | A new look for the whole interface, with quests and boss timers |
 | ElvUI | The best known full interface, with quests and boss timers |
-| BigFoot | The Chinese all-in-one collection, as the BigFoot team publishes it |
+| BigFoot | The Chinese all-in-one collection, with the raid frames, nameplates and more that it lacks |
 | Enhanced default | The game's own interface, made better |
 | Leveling | Quests, routes, rare monsters and gear on the way up |
 | Dungeons | Boss timers, threat, a dungeon guide and a better group finder |
@@ -37,6 +37,17 @@ The packs are put together for Forever. Under [another version of the game](firs
 ### BigFoot
 
 BigFoot (大脚) is one large collection with addons of its own and of other authors. Packsmith downloads it from the [BigFoot team's releases on Gitee](https://gitee.com/bigfoot-wow), and installs, updates and removes it as a whole. What it holds differs with the version of the game.
+
+The pack adds addons for what BigFoot lacks:
+
+| Version of the game | Added |
+| --- | --- |
+| Forever | Cell for raid frames, Plater for nameplates, Skada for damage, GatherMate2 for herbs and ore |
+| Retail | The same, and SilverDragon for rare monsters |
+| Mists of Pandaria Classic, Anniversary, Classic Era | Grid2 for raid frames, Plater and GatherMate2 |
+| Titan Reforged | BetterBlizzPlates for nameplates |
+
+To install BigFoot alone, get it from the library.
 
 It brings some addons that are in the library too, such as DBM. The game can hold only one copy, so Packsmith lists what BigFoot would replace and uninstalls it once you agree. Settings stay, and you can [undo](undo-and-backups.md#undo-the-last-change) it. The same happens the other way round: adding DBM on its own replaces all of BigFoot.
 

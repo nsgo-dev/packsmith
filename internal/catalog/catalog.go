@@ -82,6 +82,16 @@ type Pack struct {
 	Name    Text     `json:"name"`
 	Summary Text     `json:"summary"`
 	Addons  []string `json:"addons"`
+	// Versions holds other lists by the id of a version of the game, for a pack whose addons bring different things there.
+	Versions map[string][]string `json:"versions,omitempty"`
+}
+
+// For returns the ids of the pack's addons for v.
+func (p Pack) For(v game.Version) []string {
+	if ids, ok := p.Versions[v.ID]; ok {
+		return ids
+	}
+	return p.Addons
 }
 
 // Unavailable is a well-known addon that cannot be installed, so a search for it gets an answer.
@@ -285,20 +295,38 @@ func (c Catalog) checkPacks() error {
 			return fmt.Errorf("pack %q needs an English name, an English summary and addons", p.ID)
 		}
 		packs[p.ID] = true
-		for i, id := range p.Addons {
-			if _, ok := c.Addon(id); !ok || slices.Contains(p.Addons[:i], id) {
-				return fmt.Errorf("pack %q lists unknown or repeated addon %q", p.ID, id)
+		for id, ids := range p.Versions {
+			if len(ids) == 0 || !slices.ContainsFunc(game.All, func(v game.Version) bool { return v.ID == id }) {
+				return fmt.Errorf("pack %q has no addons for %q or it is no version of the game", p.ID, id)
 			}
 		}
-		// A pack shows what it installs, so nothing may come along unseen.
-		for _, id := range c.WithRequires(p.Addons) {
-			if !slices.Contains(p.Addons, id) {
-				return fmt.Errorf("pack %q is missing required addon %q", p.ID, id)
+		for _, v := range game.All {
+			if err := c.checkMembers(p.ID, p.For(v)); err != nil {
+				return err
 			}
 		}
-		if x, y, found := c.clash(p.Addons); found {
-			return fmt.Errorf("pack %q has %q and %q, which conflict", p.ID, x, y)
+		// Every version may have a list of its own.
+		if err := c.checkMembers(p.ID, p.Addons); err != nil {
+			return err
 		}
+	}
+	return nil
+}
+
+func (c Catalog) checkMembers(pack string, ids []string) error {
+	for i, id := range ids {
+		if _, ok := c.Addon(id); !ok || slices.Contains(ids[:i], id) {
+			return fmt.Errorf("pack %q lists unknown or repeated addon %q", pack, id)
+		}
+	}
+	// A pack shows what it installs, so nothing may come along unseen.
+	for _, id := range c.WithRequires(ids) {
+		if !slices.Contains(ids, id) {
+			return fmt.Errorf("pack %q is missing required addon %q", pack, id)
+		}
+	}
+	if x, y, found := c.clash(ids); found {
+		return fmt.Errorf("pack %q has %q and %q, which conflict", pack, x, y)
 	}
 	return nil
 }

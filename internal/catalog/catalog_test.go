@@ -161,15 +161,18 @@ func TestParseRejects(t *testing.T) {
 		"circle": func(c *Catalog) {
 			c.Addons[0].Requires, c.Addons[1].Requires, c.Addons[2].Requires = []string{"b"}, []string{"c"}, []string{"a"}
 		},
-		"unknown conflict":  func(c *Catalog) { c.Addons[0].Conflicts = []string{"x"} },
-		"own conflict":      func(c *Catalog) { c.Addons[0].Conflicts = []string{"a"} },
-		"required conflict": func(c *Catalog) { c.Addons[0].Requires, c.Addons[1].Conflicts = []string{"b"}, []string{"a"} },
-		"conflicting needs": func(c *Catalog) { c.Addons[0].Requires, c.Addons[1].Conflicts = []string{"b", "c"}, []string{"c"} },
-		"pack summary":      func(c *Catalog) { c.Packs[0].Summary = nil },
-		"pack addon":        func(c *Catalog) { c.Packs[0].Addons = []string{"x"} },
-		"pack repeat":       func(c *Catalog) { c.Packs[0].Addons = []string{"a", "a"} },
-		"pack require":      func(c *Catalog) { c.Addons[0].Requires = []string{"b"} },
-		"pack conflict":     func(c *Catalog) { c.Packs[0].Addons, c.Addons[1].Conflicts = []string{"a", "b"}, []string{"a"} },
+		"unknown conflict":   func(c *Catalog) { c.Addons[0].Conflicts = []string{"x"} },
+		"own conflict":       func(c *Catalog) { c.Addons[0].Conflicts = []string{"a"} },
+		"required conflict":  func(c *Catalog) { c.Addons[0].Requires, c.Addons[1].Conflicts = []string{"b"}, []string{"a"} },
+		"conflicting needs":  func(c *Catalog) { c.Addons[0].Requires, c.Addons[1].Conflicts = []string{"b", "c"}, []string{"c"} },
+		"pack summary":       func(c *Catalog) { c.Packs[0].Summary = nil },
+		"pack addon":         func(c *Catalog) { c.Packs[0].Addons = []string{"x"} },
+		"pack repeat":        func(c *Catalog) { c.Packs[0].Addons = []string{"a", "a"} },
+		"pack require":       func(c *Catalog) { c.Addons[0].Requires = []string{"b"} },
+		"pack version":       func(c *Catalog) { c.Packs[0].Versions = map[string][]string{"x": {"a"}} },
+		"pack version none":  func(c *Catalog) { c.Packs[0].Versions = map[string][]string{"retail": {}} },
+		"pack version addon": func(c *Catalog) { c.Packs[0].Versions = map[string][]string{"retail": {"x"}} },
+		"pack conflict":      func(c *Catalog) { c.Packs[0].Addons, c.Addons[1].Conflicts = []string{"a", "b"}, []string{"a"} },
 		"alternative": func(c *Catalog) {
 			c.Unavailable = []Unavailable{{Name: "X", Reason: Text{"en": "x"}, Use: []string{"x"}}}
 		},

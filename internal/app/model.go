@@ -685,9 +685,10 @@ func (m *model) allPacks() []pack {
 	lang := language(m.cx)
 	var out []pack
 	for _, p := range m.catalog.Packs {
-		members := slices.DeleteFunc(slices.Clone(p.Addons), func(id string) bool { return !m.offered(id) })
-		if 2*len(members) >= len(p.Addons) {
-			out = append(out, pack{id: p.ID, name: p.Name.In(lang), summary: p.Summary.In(lang), members: members, all: p.Addons})
+		all := p.For(m.version())
+		members := slices.DeleteFunc(slices.Clone(all), func(id string) bool { return !m.offered(id) })
+		if 2*len(members) >= len(all) {
+			out = append(out, pack{id: p.ID, name: p.Name.In(lang), summary: p.Summary.In(lang), members: members, all: all})
 		}
 	}
 	for _, p := range m.mine.Get() {

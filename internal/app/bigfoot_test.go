@@ -82,7 +82,7 @@ func TestCollectionPack(t *testing.T) {
 		app.WaitFor("id:current-"+to, wait)
 		want := before
 		if to == "bigfoot-pack" {
-			want = "bigfoot"
+			want = "bigfoot cell gathermate2 plater skada"
 		}
 		if got := on(t, game); got != want {
 			t.Fatalf("%s: got %q, want %q", to, got, want)

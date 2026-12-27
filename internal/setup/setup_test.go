@@ -184,6 +184,24 @@ func TestIndexCoversCatalog(t *testing.T) {
 				t.Errorf("%s, %s: the pattern does not match %q, %v", v.ID, a.ID, file, err)
 			}
 		}
+		// What a pack lists for one version has to be there, and none of it may be in a collection beside it.
+		for _, p := range cat.Packs {
+			if len(p.Versions) == 0 {
+				continue
+			}
+			for _, id := range p.For(v) {
+				a, _ := cat.Addon(id)
+				if index[v.ID][id].Release.URL == "" {
+					t.Errorf("%s: %s has no release of %s", v.ID, p.ID, id)
+				}
+				for _, other := range p.For(v) {
+					brought := index[v.ID][other].Release.Folders
+					if other != id && slices.ContainsFunc(a.Folders, func(f string) bool { return has(brought, f) }) {
+						t.Errorf("%s: %s already brings %s", v.ID, other, id)
+					}
+				}
+			}
+		}
 		for id, f := range index[v.ID] {
 			if a, ok := cat.Addon(id); !ok || !complete(v, a, f.Release) {
 				t.Errorf("%s, %s: %+v", v.ID, id, f)
