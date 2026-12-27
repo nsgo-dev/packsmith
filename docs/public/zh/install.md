@@ -1,11 +1,14 @@
 ---
 title: 获取 Packsmith
-description: 从源码构建 Packsmith。在正式版本发布之前，这是唯一的获取方式。
+description: 下载 macOS 或 Windows 版 Packsmith，或从源码构建。
 group: 开始使用
 order: 2
 ---
 
-目前还没有正式版本，需要自己构建应用。你会用到终端和几条命令。
+打开 [GitHub Releases](https://github.com/nsgo-dev/packsmith/releases)，找到最新版本。
+
+- **macOS** — 下载并打开以 `-macos-universal.dmg` 结尾的文件，将 Packsmith 拖到“应用程序”文件夹。Apple 芯片和 Intel 处理器的 Mac 使用同一个文件。
+- **Windows x64** — 下载并运行以 `-windows-x64-setup.exe` 结尾的安装程序。该程序未签名。
 
 ## 构建
 
@@ -31,7 +34,7 @@ Windows 版还从来没有在 Windows 上运行过。如果你试了，请[告�
 
 ## 获取更新的版本
 
-在同一个文件夹里拉取改动，然后重新构建：
+按上面的步骤下载并安装最新版本。如果你从源码构建，请在同一个文件夹里拉取改动，然后重新构建：
 
 ```sh
 git pull

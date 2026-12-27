@@ -48,7 +48,9 @@
 
 ## 安装
 
-目前还没有正式版本，需要用 Go 1.27.5 或更高版本从源码构建。在存储库根目录运行：
+从 [GitHub Releases](https://github.com/nsgo-dev/packsmith/releases) 下载 macOS 通用版 `.dmg` 或 Windows x64 版 `-setup.exe`。
+
+如需从源码构建，请使用 Go 1.27.5 或更高版本，在存储库根目录运行：
 
 ```sh
 go tool nsgo build -target macos_universal   # or windows_x64

@@ -1,11 +1,14 @@
 ---
 title: Get Packsmith
-description: Build Packsmith from source, the only way to get it until there is a release.
+description: Download Packsmith for macOS or Windows, or build it from source.
 group: Getting started
 order: 2
 ---
 
-There is no release yet, so you build the app yourself. It takes a terminal and a few commands.
+Open [GitHub Releases](https://github.com/nsgo-dev/packsmith/releases) and find the latest release.
+
+- **macOS** — Open the `-macos-universal.dmg` file and drag Packsmith to Applications. The same file works on Apple silicon and Intel Macs.
+- **Windows x64** — Download and run the `-windows-x64-setup.exe` installer. It is unsigned.
 
 ## Build it
 
@@ -31,7 +34,7 @@ The Windows version has never been run on Windows. If you try it, please [report
 
 ## Get a newer version
 
-In the same folder, fetch the changes, then build again:
+Download and install the latest release as above. If you built from source, fetch the changes in the same folder, then build again:
 
 ```sh
 git pull

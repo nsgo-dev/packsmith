@@ -48,7 +48,9 @@
 
 ## Install
 
-There is no release yet, so build Packsmith from source with Go 1.27.5 or later. From the root of the repository:
+Download the universal macOS `.dmg` or the Windows x64 `-setup.exe` from [GitHub Releases](https://github.com/nsgo-dev/packsmith/releases).
+
+To build from source with Go 1.27.5 or later, run this from the root of the repository:
 
 ```sh
 go tool nsgo build -target macos_universal   # or windows_x64
