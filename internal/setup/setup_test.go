@@ -188,6 +188,11 @@ func TestIndexCoversCatalog(t *testing.T) {
 			if a, ok := cat.Addon(id); !ok || !complete(v, a, f.Release) {
 				t.Errorf("%s, %s: %+v", v.ID, id, f)
 			}
+			// These authors publish one file for all versions. Where there are others, assets has to name them.
+			only := []string{"auctioneer", "dbm-raids"}
+			if v != game.Forever && strings.Contains(strings.ToLower(f.Release.Asset), "forever") && !slices.Contains(only, id) {
+				t.Errorf("%s, %s: %s is the file for Forever", v.ID, id, f.Release.Asset)
+			}
 		}
 	}
 }

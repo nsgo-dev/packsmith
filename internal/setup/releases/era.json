@@ -2169,8 +2169,8 @@
   "Release": {
    "Repo": "frozn/TipTac",
    "Version": "v26.11.11-release",
-   "Asset": "TipTac-v26.11.11-release-Forever.zip",
-   "URL": "https://github.com/frozn/TipTac/releases/download/v26.11.11-release/TipTac-v26.11.11-release-Forever.zip",
+   "Asset": "TipTac-v26.11.11-release-Vanilla.zip",
+   "URL": "https://github.com/frozn/TipTac/releases/download/v26.11.11-release/TipTac-v26.11.11-release-Vanilla.zip",
    "Size": 1853554,
    "SHA256": "e76b32db476eac8f11017882559a914b247628f29639deaa62830bdad2eeba8f",
    "Published": "2026-11-11T20:36:19Z",
@@ -2178,7 +2178,7 @@
    "Notes": ""
   },
   "Tag": "v26.11.11-release",
-  "At": "2026-12-27T01:18:55.860397+08:00"
+  "At": "2026-12-27T20:29:10.189204+09:00"
  },
  "total-rp-3": {
   "Release": {
@@ -2364,8 +2364,8 @@
   "Release": {
    "Repo": "Ludovicus-Maior/WoW-Pro-Guides",
    "Version": "20261224",
-   "Asset": "WoWPro.v2026.12.24.A-cata.zip",
-   "URL": "https://github.com/Ludovicus-Maior/WoW-Pro-Guides/releases/download/20261224/WoWPro.v2026.12.24.A-cata.zip",
+   "Asset": "WoWPro.v2026.12.24.A-vanilla.zip",
+   "URL": "https://github.com/Ludovicus-Maior/WoW-Pro-Guides/releases/download/20261224/WoWPro.v2026.12.24.A-vanilla.zip",
    "Size": 6951374,
    "SHA256": "83510dcdcdacde21914c7ab68df321a6eff6f6905aded7dbe40d3a9a72e03c71",
    "Published": "2026-12-24T17:02:30Z",
@@ -2373,7 +2373,7 @@
    "Notes": ""
   },
   "Tag": "20261224",
-  "At": "2026-12-27T01:18:55.841015+08:00"
+  "At": "2026-12-27T20:29:10.189242+09:00"
  },
  "wowsims-exporter": {
   "Release": {
