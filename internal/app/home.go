@@ -131,12 +131,12 @@ func (m *model) carouselOverlay(p pack, current, total int, jump func(int)) core
 		leftBody := []core.Node{
 			core.Show{When: func() bool { return m.state.Get().ActivePack == p.id }, Then: func(cx *core.Scope) core.Node {
 				return core.View{TestID: "current-" + p.id, Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 6, Margin: core.Edges{Bottom: 4}}, Children: []core.Node{
-					glyph(lucide.Check, 14, colors.Text), text(locales.InUse(cx), buttonText, colors.Text)}}
+					glyph(lucide.Check, 14, core.ColorText), text(locales.InUse(cx), buttonText, core.ColorText)}}
 			}},
 			heroTitle(cx, p.name),
 		}
 		if p.summary != "" {
-			leftBody = append(leftBody, core.Text{Content: p.summary, MaxLines: 2, Style: typeLead.Merge(core.Style{Margin: core.Edges{Top: 6}}), StyleFunc: ui.Colored(colors.Muted)})
+			leftBody = append(leftBody, core.Text{Content: p.summary, MaxLines: 2, Style: typeLead.Merge(core.Style{Margin: core.Edges{Top: 6}, Color: core.ColorTextMuted})})
 		}
 		viewBtn := hero(ui.Button{
 			TestID:   "open-pack",
@@ -165,7 +165,7 @@ func (m *model) carouselOverlay(p pack, current, total int, jump func(int)) core
 						Hover:       &core.Style{Background: either(cx, core.RGBA(0xFFFFFF, .92), core.RGBA(0x2E2F34, .85))},
 					}
 				},
-				Children: []core.Node{glyph(icon, 15, colors.Text)},
+				Children: []core.Node{glyph(icon, 15, core.ColorText)},
 			})
 		}
 		var dots []core.Node
@@ -308,7 +308,7 @@ func (m *model) startPage(cx *core.Scope) core.Node {
 			return core.Style{Background: ownGround(cx), Padding: core.Edges{Top: m.room(), Left: sidebarWidth(cx)}}
 		}, Children: []core.Node{
 			core.Image{Source: core.ImageSource{Data: look.Logo}, ElementsHidden: true, Style: core.Style{Width: core.Pt(128), Height: core.Pt(128)}},
-			core.Text{TestID: "missing", Content: locales.GameMissing(cx), Style: core.Style{FontSize: 28, LineHeight: 38, FontWeight: ui.Bold, Margin: core.Edges{Top: 14, Bottom: 20}}, StyleFunc: ui.Colored(ui.ColorsOf(cx).Text)},
+			core.Text{TestID: "missing", Content: locales.GameMissing(cx), Style: core.Style{FontSize: 28, LineHeight: 38, FontWeight: ui.Bold, Margin: core.Edges{Top: 14, Bottom: 20}, Color: core.ColorText}},
 			hero(ui.Button{TestID: "choose", Text: locales.ChooseFolder(cx), Icon: lucide.FolderOpen, OnPress: m.choose}),
 		}}
 	}), m.shelf(cx))

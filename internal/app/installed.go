@@ -35,7 +35,7 @@ func (m *model) installedPage(cx *core.Scope) core.Node {
 				return locales.CheckedAt(cx, at.Local())
 			}
 			return ""
-		}, typeMeta.Merge(core.Style{FlexShrink: core.NoShrink, Margin: core.Edges{Right: 4}}), colors.Faint),
+		}, typeMeta.Merge(core.Style{FlexShrink: core.NoShrink, Margin: core.Edges{Right: 4}}), ui.ColorFaint),
 		big(ui.Button{
 			TestID:   "check-updates",
 			Text:     locales.CheckUpdates(cx),
@@ -95,10 +95,10 @@ func (m *model) installedPage(cx *core.Scope) core.Node {
 									core.Show{When: selected, Then: func(*core.Scope) core.Node {
 										return core.View{
 											Style:     core.Style{Position: core.Absolute, Left: core.Pt(0), Top: core.Pt(10), Bottom: core.Pt(10), Width: core.Pt(3), CornerRadius: 2, PointerEvents: core.PointerEventsNone},
-											StyleFunc: ui.Filled(func() core.Color { return accentMark(cx) }),
+											StyleFunc: func() core.Style { return core.Style{Background: accentMark(cx)} },
 										}
 									}},
-									glyph(lucide.Gamepad2, 17, iconColor),
+									glyphFunc(lucide.Gamepad2, 17, iconColor),
 									vstack(grow,
 										core.Text{
 											Content:  title,
@@ -111,7 +111,7 @@ func (m *model) installedPage(cx *core.Scope) core.Node {
 												return core.Style{Color: colors.Muted()}
 											},
 										},
-										textFunc(func() string { return locales.CountAddons(cx, m.total(c)) }, typeMeta, colors.Faint),
+										textFunc(func() string { return locales.CountAddons(cx, m.total(c)) }, typeMeta, ui.ColorFaint),
 									),
 									core.Show{When: func() bool { return selected() && len(m.updates()) > 0 }, Then: func(*core.Scope) core.Node {
 										return pill("version-updates-"+id, func() int { return len(m.updates()) }, false)
@@ -173,7 +173,6 @@ func (m *model) installedPage(cx *core.Scope) core.Node {
 
 // versionHeader shows the title and folder of a version of the game, and what can be done with it.
 func (m *model) versionHeader(cx *core.Scope, c *client.Client) core.Node {
-	colors := ui.ColorsOf(cx)
 	return core.View{
 		TestID:    "version-header-" + c.Game.ID,
 		Style:     core.Style{Padding: core.Symmetric(14, 16), Gap: 12, Margin: core.Edges{Bottom: 14}},
@@ -181,8 +180,8 @@ func (m *model) versionHeader(cx *core.Scope, c *client.Client) core.Node {
 		Children: []core.Node{
 			hstack(core.Style{Gap: 10},
 				vstack(grow,
-					core.Text{Content: gameName(cx, c.Game), Role: core.RoleHeader, MaxLines: 1, Style: typeSection, StyleFunc: ui.Colored(colors.Text)},
-					core.Text{Content: c.Dir, MaxLines: 1, Style: typeMeta, StyleFunc: ui.Colored(colors.Faint)},
+					core.Text{Content: gameName(cx, c.Game), Role: core.RoleHeader, MaxLines: 1, Style: typeSection.Merge(core.Style{Color: core.ColorText})},
+					core.Text{Content: c.Dir, MaxLines: 1, Style: typeMeta.Merge(core.Style{Color: ui.ColorFaint})},
 				),
 				more(cx, "installed-menu",
 					ui.MenuItem{TestID: "new-pack", Text: locales.NewPack(cx), Icon: lucide.PackagePlus, Disabled: func() bool { return len(m.state.Get().Addons) == 0 }, OnSelect: m.newPackSheet},
@@ -250,7 +249,7 @@ func (m *model) filters(cx *core.Scope) core.Node {
 						}
 						return core.Style{Color: colors.Muted()}
 					}},
-					textFunc(func() string { return strconv.Itoa(count(value)) }, typeMeta, colors.Faint),
+					textFunc(func() string { return strconv.Itoa(count(value)) }, typeMeta, ui.ColorFaint),
 				}})
 		}}
 	}
@@ -360,8 +359,8 @@ func (m *model) installedLists(cx *core.Scope) core.Node {
 				})))
 	}, Else: func(cx *core.Scope) core.Node {
 		return core.Show{When: func() bool { return len(m.state.Get().Addons)+len(m.others.Get()) == 0 }, Then: func(cx *core.Scope) core.Node {
-			return empty(cx, locales.NoAddons(cx), big(ui.Button{TestID: "go-browse", Text: locales.OpenLibrary(cx), OnPress: func() { m.show(pageBrowse) }}))
-		}, Else: func(cx *core.Scope) core.Node { return empty(cx, locales.NothingHere(cx)) }}
+			return empty(locales.NoAddons(cx), big(ui.Button{TestID: "go-browse", Text: locales.OpenLibrary(cx), OnPress: func() { m.show(pageBrowse) }}))
+		}, Else: func(cx *core.Scope) core.Node { return empty(locales.NothingHere(cx)) }}
 	}}
 }
 
@@ -377,11 +376,11 @@ func (m *model) installedRow(cx *core.Scope, id string) core.Node {
 			return core.Style{Color: colors.Text()}
 		}}, m.line(cx, id, func(cx *core.Scope) core.Node {
 			return core.Show{When: func() bool { return m.broken(id) }, Then: func(cx *core.Scope) core.Node {
-				return trouble(cx, func() string { return locales.FilesChanged(cx) })
+				return trouble(func() string { return locales.FilesChanged(cx) })
 			}, Else: func(cx *core.Scope) core.Node { return m.versionLine(cx, id) }}
 		})),
 		core.Show{When: func() bool { _, ok := m.tasks.Get()[id]; return ok }, Then: func(cx *core.Scope) core.Node {
-			return textFunc(func() string { return strconv.Itoa(int(m.tasks.Get()[id].share*100)) + "%" }, typeMeta.Merge(core.Style{FontWeight: ui.Semibold}), colors.Text)
+			return textFunc(func() string { return strconv.Itoa(int(m.tasks.Get()[id].share*100)) + "%" }, typeMeta.Merge(core.Style{FontWeight: ui.Semibold}), core.ColorText)
 		}},
 		core.Show{When: func() bool { return m.next(id) != actionInstalled }, Then: func(cx *core.Scope) core.Node { return m.action(cx, id) }},
 		m.switchOf(cx, id))
@@ -394,13 +393,13 @@ func stranger(title string) catalog.Addon {
 
 // foundRow is an addon this app does not manage.
 func (m *model) foundRow(cx *core.Scope, f client.Found) core.Node {
-	a, colors := stranger(f.Title), ui.ColorsOf(cx)
+	a := stranger(f.Title)
 	if known := m.adoption(f); known.Repo != "" {
 		a.ID, a.Category = known.ID, m.about(known.ID).Category
 	}
 	return core.View{TestID: "found-" + f.Name, Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Height: core.Pt(cardHeight), MinWidth: core.Pt(0), Gap: 12, Padding: core.Edges{Right: 14}}, StyleFunc: surface(cx), Children: []core.Node{
 		m.plinth(plinth{addon: a, height: cardHeight, style: core.Style{Width: core.Pt(cardHeight), Height: core.Pt(cardHeight), CornerRadii: cardCorners}}),
-		name(cx, f.Title, text(version(f.Version), typeSmall, colors.Faint)),
+		name(f.Title, text(version(f.Version), typeSmall, ui.ColorFaint)),
 		more(cx, "found-menu-"+f.Name,
 			ui.MenuItem{Text: locales.ShowFolder(cx), Icon: lucide.FolderOpen, OnSelect: func() { m.revealPath(cx, m.game.GetUntracked().AddonDir(f.Name)) }},
 			ui.MenuItem{TestID: "found-off", Text: locales.TurnOff(cx), Icon: lucide.PowerOff, Disabled: m.busy, OnSelect: func() { m.turnOffFound(f) }},

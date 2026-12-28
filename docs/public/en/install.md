@@ -23,7 +23,7 @@ Open [GitHub Releases](https://github.com/nsgo-dev/packsmith/releases) and find 
 3. Build the app for your system:
 
    ```sh
-   go tool nsgo build -target macos_universal   # on Windows: windows_x64
+   go tool nsgo build -target macos_universal -sign -   # on Windows: windows_x64
    ```
 
 4. Open the `.dmg` file in `dist/releases` and copy Packsmith to your Applications folder. For Windows, look for the setup program in the same place.

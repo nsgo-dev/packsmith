@@ -671,45 +671,479 @@ var keyOfText = [numTexts]string{
 	"autoCheck",
 }
 
-// textsEn are the messages without arguments in en.
-var textsEn = i18n.NewTexts("FileEditWindowPacksManageInstalledHistoryWoW: ForeverWoW: RetailWoW: Mists of Pandaria ClassicWoW: AnniversaryWoW: Classic EraWoW: Titan ReforgedWorld of WarcraftWorld of Warcraft was not foundChoose Folder…Check for UpdatesInstalledLatestSizeInstallUpdateSwitch to This PackAdd to CurrentInstalling…CancelOther AddonsNo addons installedNothing changed yetUndoneUndo…Undo the last change?Your addons go back to how they were before it. Settings can go back too, losing changes made in the game since then.Addons OnlyAddons and SettingsAn interrupted install was undone.Quit the game first: it writes over the settings when it closes.That folder has no World of Warcraft that Packsmith supports.The download site is limiting requests. Try again in an hour.This version is no longer published.It has no release for this version of the game.A download was damaged. Try again.ViewOpen Battle.netBattle.net is not installedYour earlier addons are backEverything is up to dateType /reload in the game to load the changeDetailsRelease NotesShow in FolderAuthorReleasedSearchNo matching addonsLoadingDismiss, SettingsSettings…GeneralLanguageAppearanceFollow SystemLightDarkGameGame folderChange…StorageDownload cacheClearBackups and originalsLibraryCheckupSettings BackupsUse instead:Add Addon…InstalledUpdate AllAllUpdatesOffProblemsNothing hereOpen LibraryShowFiles changedRepairReinstallUninstall…Turn OffMoreIn UseInstall PackVersionsNeedsLock This VersionKeep BothReplaceTurn Off AllYou can undo this in History.Addon and Its SettingsUninstallEvery copy is deleted, backups included. This cannot be undone.Delete for Good…Quit and reopen the game to load the changeType /reload in the game. If the addon does not appear, restart the game.Choose…Manage existing addonsNothing in the game changes now. An update replaces the files and keeps your copy.ManageSettings backed upSettings restoredSavedSettings imported. Restore them from the list.Settings copiedDelete this backup?DeleteDelete…No settings backups yetBack Up NowRestoreRestore…What to restoreEverythingKey bindingsMacrosInterface layoutsOne addonOne characterThe settings of now are backed up first. The game may load its own copy of key bindings, macros and layouts from the server.Copy Settings to a Character…FromToKey bindings and macros tooAddon settings of the second character are replaced, after a backup. Addons that keep named profiles may still need the profile picked in the game.CopyThis needs two characters that have logged in.Import Settings…Before addons changedBefore a restoreBefore copying to a characterImportedAfter playingMade by youCheck AgainNo problems foundFixFiles are missing or were changedThe folder is in the wrong place or has the wrong name, so the game does not see itBoth do the same job and can get in each other’s wayGitHub addressFindChoose Zip…Choose File…Install these addons?From a zip file. Later versions must be added by hand.Not from the Packsmith library. Install only what you trust.Save as a Pack…NameSaveImport a Pack…Pack codeContinueRename…Delete Pack…Its addons stay in the game.Copy Share CodeShare code copiedSave to File…NetworkProxyManualNoneProxy addressDownload address prefixOptional. Files are still checked against GitHub.Test ConnectionGitHub can be reachedThe file holds no addon.Another Packsmith window is changing the game. Try again when it is done.This addon is not allowed on Chinese servers.GitHub lists no checksum for the file, so it cannot be checked.Nothing was found at that address.Enter an address such as github.com/owner/addon.That address is not valid.The proxy does not answer.The server cannot be reached. Check the network settings.This pack was made by a newer Packsmith.The pack code or file is damaged.HomeBackSwitching turns offGame runningBannedFilesDependenciesFoldersGame versionOverlapsSettings filesAllClear searchView PackWelcomeBattle.netBattle.net DetectionInstalledNot foundDetect AgainChecking for updates…DescriptionNo release notes availableOpen Game FolderSync to CharacterGame & StoragePreviousNextIncluded in PacksFoldersLicenseCategoryGame FontBuilt-inUseChoose Font File…The game’s own font is backRestart the game to see it.That file is not a font the game can use.That font lacks characters of the game’s language, which would show as boxes.Check for Packsmith Updates…Check for new versions of Packsmith",
-	[]uint16{
-		4, 4, 6, 5, 6, 9, 7, 12, 11, 30, 16, 16, 19, 17, 31, 16,
-		17, 9, 6, 4, 7, 6, 19, 14, 13, 6, 12, 19, 19, 6, 7, 21,
-		117, 11, 19, 34, 64, 61, 61, 36, 47, 34, 4, 15, 27, 28, 24, 43,
-		7, 13, 14, 6, 8, 6, 18, 7, 7, 2, 8, 11, 7, 8, 10, 13,
-		5, 4, 4, 11, 9, 7, 14, 5, 21, 7, 7, 16, 12, 12, 9, 10,
-		3, 7, 3, 8, 12, 12, 4, 13, 6, 9, 12, 8, 4, 6, 12, 8,
-		5, 17, 9, 7, 12, 29, 22, 9, 63, 18, 43, 73, 9, 22, 82, 6,
-		18, 17, 5, 46, 15, 19, 6, 9, 23, 11, 7, 10, 15, 10, 12, 6,
-		17, 9, 13, 124, 31, 4, 2, 27, 147, 4, 46, 18, 21, 16, 29, 8,
-		13, 11, 11, 17, 3, 33, 83, 54, 14, 4, 13, 14, 21, 54, 60, 17,
-		4, 4, 16, 9, 8, 9, 14, 28, 15, 17, 15, 7, 5, 6, 4, 13,
-		23, 49, 15, 21, 24, 73, 45, 63, 34, 48, 26, 26, 57, 40, 33, 4,
-		4, 19, 12, 6, 5, 12, 7, 12, 8, 14, 3, 12, 9, 7, 10, 20,
-		9, 9, 12, 23, 11, 26, 16, 17, 14, 8, 4, 17, 7, 7, 8, 9,
-		8, 3, 19, 29, 27, 41, 79, 30, 35,
-	})
+// textsEn are the messages without arguments in en, one a line.
+var textsEn = i18n.NewTextLines(`
+File
+Edit
+Window
+Packs
+Manage
+Installed
+History
+WoW: Forever
+WoW: Retail
+WoW: Mists of Pandaria Classic
+WoW: Anniversary
+WoW: Classic Era
+WoW: Titan Reforged
+World of Warcraft
+World of Warcraft was not found
+Choose Folder…
+Check for Updates
+Installed
+Latest
+Size
+Install
+Update
+Switch to This Pack
+Add to Current
+Installing…
+Cancel
+Other Addons
+No addons installed
+Nothing changed yet
+Undone
+Undo…
+Undo the last change?
+Your addons go back to how they were before it. Settings can go back too, losing changes made in the game since then.
+Addons Only
+Addons and Settings
+An interrupted install was undone.
+Quit the game first: it writes over the settings when it closes.
+That folder has no World of Warcraft that Packsmith supports.
+The download site is limiting requests. Try again in an hour.
+This version is no longer published.
+It has no release for this version of the game.
+A download was damaged. Try again.
+View
+Open Battle.net
+Battle.net is not installed
+Your earlier addons are back
+Everything is up to date
+Type /reload in the game to load the change
+Details
+Release Notes
+Show in Folder
+Author
+Released
+Search
+No matching addons
+Loading
+Dismiss
+", "
+Settings
+Settings…
+General
+Language
+Appearance
+Follow System
+Light
+Dark
+Game
+Game folder
+Change…
+Storage
+Download cache
+Clear
+Backups and originals
+Library
+Checkup
+Settings Backups
+Use instead:
+Add Addon…
+Installed
+Update All
+All
+Updates
+Off
+Problems
+Nothing here
+Open Library
+Show
+Files changed
+Repair
+Reinstall
+Uninstall…
+Turn Off
+More
+In Use
+Install Pack
+Versions
+Needs
+Lock This Version
+Keep Both
+Replace
+Turn Off All
+You can undo this in History.
+Addon and Its Settings
+Uninstall
+Every copy is deleted, backups included. This cannot be undone.
+Delete for Good…
+Quit and reopen the game to load the change
+Type /reload in the game. If the addon does not appear, restart the game.
+Choose…
+Manage existing addons
+Nothing in the game changes now. An update replaces the files and keeps your copy.
+Manage
+Settings backed up
+Settings restored
+Saved
+Settings imported. Restore them from the list.
+Settings copied
+Delete this backup?
+Delete
+Delete…
+No settings backups yet
+Back Up Now
+Restore
+Restore…
+What to restore
+Everything
+Key bindings
+Macros
+Interface layouts
+One addon
+One character
+The settings of now are backed up first. The game may load its own copy of key bindings, macros and layouts from the server.
+Copy Settings to a Character…
+From
+To
+Key bindings and macros too
+Addon settings of the second character are replaced, after a backup. Addons that keep named profiles may still need the profile picked in the game.
+Copy
+This needs two characters that have logged in.
+Import Settings…
+Before addons changed
+Before a restore
+Before copying to a character
+Imported
+After playing
+Made by you
+Check Again
+No problems found
+Fix
+Files are missing or were changed
+The folder is in the wrong place or has the wrong name, so the game does not see it
+Both do the same job and can get in each other’s way
+GitHub address
+Find
+Choose Zip…
+Choose File…
+Install these addons?
+From a zip file. Later versions must be added by hand.
+Not from the Packsmith library. Install only what you trust.
+Save as a Pack…
+Name
+Save
+Import a Pack…
+Pack code
+Continue
+Rename…
+Delete Pack…
+Its addons stay in the game.
+Copy Share Code
+Share code copied
+Save to File…
+Network
+Proxy
+Manual
+None
+Proxy address
+Download address prefix
+Optional. Files are still checked against GitHub.
+Test Connection
+GitHub can be reached
+The file holds no addon.
+Another Packsmith window is changing the game. Try again when it is done.
+This addon is not allowed on Chinese servers.
+GitHub lists no checksum for the file, so it cannot be checked.
+Nothing was found at that address.
+Enter an address such as github.com/owner/addon.
+That address is not valid.
+The proxy does not answer.
+The server cannot be reached. Check the network settings.
+This pack was made by a newer Packsmith.
+The pack code or file is damaged.
+Home
+Back
+Switching turns off
+Game running
+Banned
+Files
+Dependencies
+Folders
+Game version
+Overlaps
+Settings files
+All
+Clear search
+View Pack
+Welcome
+Battle.net
+Battle.net Detection
+Installed
+Not found
+Detect Again
+Checking for updates…
+Description
+No release notes available
+Open Game Folder
+Sync to Character
+Game & Storage
+Previous
+Next
+Included in Packs
+Folders
+License
+Category
+Game Font
+Built-in
+Use
+Choose Font File…
+The game’s own font is back
+Restart the game to see it.
+That file is not a font the game can use.
+That font lacks characters of the game’s language, which would show as boxes.
+Check for Packsmith Updates…
+Check for new versions of Packsmith
+`)
 
-// textsZhHans are the messages without arguments in zh-Hans.
-var textsZhHans = i18n.NewTexts("文件编辑窗口整合包管理已安装安装记录魔兽世界：无限魔兽世界：正式服魔兽世界：熊猫人之谜怀旧服魔兽世界：周年服魔兽世界：经典旧世魔兽世界：泰坦重铸魔兽世界没有找到《魔兽世界》选择文件夹…检查更新已装版本最新版本大小安装更新换成这套加到现有插件正在安装…取消其他插件还没有安装插件还没有记录已撤销撤销…撤销上一次改动？插件会恢复到安装之前的样子。界面设置也可以一起恢复，但之后在游戏里改过的设置会丢失。只恢复插件插件和设置上次安装中断了，已恢复原样。请先退出游戏，否则游戏退出时会覆盖设置。这个文件夹里没有 Packsmith 支持的《魔兽世界》。下载网站限制了请求次数，请一小时后再试。作者已经不再提供这个版本。没有适用于当前游戏版本的发布。下载的文件已损坏，请重试。显示打开战网没有找到战网客户端已恢复到安装之前全部都是最新版本在游戏里输入 /reload 生效查看详情更新说明在文件夹中显示作者发布日期搜索没有匹配的插件正在加载关闭、设置设置…通用语言外观跟随系统浅色深色游戏游戏位置更改…存储空间下载缓存清除备份和原始文件插件库体检设置备份可以换用：添加插件…已安装全部更新全部有更新已关闭有问题这里没有插件打开插件库查看文件有改动修复重新安装卸载…关闭更多使用中安装整套历史版本依赖锁定当前版本两个都要替换一起关闭之后可以在“安装记录”里撤销。连同设置一起删除卸载会删除所有副本，包括备份里的，无法撤销。永久删除…退出并重新打开游戏后生效在游戏里输入 /reload 生效；如果没有出现，请重启游戏选择…接管已有插件现在不会改动游戏里的文件。更新时才会替换，并保留你原来的那份。接管设置已备份设置已恢复已保存已导入，可以在列表里恢复设置已复制删除这份备份？删除删除…还没有设置备份立即备份恢复恢复…恢复哪些内容全部设置按键绑定宏界面布局单个插件单个角色会先备份当前设置。按键、宏和布局，游戏登录时可能会用服务器上的那份覆盖。把设置复制到另一个角色…从复制到同时复制按键绑定和宏会替换目标角色的插件设置，并先做备份。使用配置文件的插件，可能还要在游戏里选一次配置。复制需要至少两个登录过游戏的角色。导入设置…插件变动前自动备份恢复设置前自动备份复制到角色前自动备份导入退出游戏后自动备份手动备份重新检查没有发现问题修正文件缺失或被改动过文件夹位置或名字不对，游戏读不到两个插件功能重复，可能互相干扰GitHub 地址查找选择 zip 文件…选择文件…安装这些插件？来自 zip 文件，以后需要手动更新不在 Packsmith 插件库里，请只安装你信任的来源。保存为整合包…名称保存导入整合包…整合包分享码继续重命名…删除整合包…里面的插件会留在游戏里。复制分享码分享码已复制保存为文件…网络代理手动设置不使用代理地址下载加速前缀可选。文件仍会按 GitHub 的校验值检查。测试连接可以连接 GitHub文件里没有插件。另一个 Packsmith 窗口正在改动游戏，请稍后再试。国服禁止使用这个插件。GitHub 没有提供这个文件的校验值，无法确认是否完整。没有找到这个地址。请输入 github.com/作者/插件 这样的地址。地址格式不正确。代理没有响应。连接不上服务器，请检查网络设置。这个整合包来自更新版本的 Packsmith。整合包分享码或文件已损坏。首页返回换成这套会关闭游戏运行中禁用名单文件完整依赖文件夹位置游戏版本功能重复设置文件全部清除搜索查看欢迎战网客户端战网检测已安装未检测到重新检测正在检查更新…插件说明暂无更新说明打开游戏目录同步配置到其他角色游戏与存储上一页下一页所属整合包插件目录许可证分类游戏字体游戏自带使用选择字体文件…已恢复游戏自带的字体重启游戏后生效。这个文件不是可用的字体。这个字体缺少游戏所用语言的文字，换上后会显示成方块。检查 Packsmith 更新…自动检查 Packsmith 新版本",
-	[]uint16{
-		6, 6, 6, 9, 6, 9, 12, 21, 24, 39, 24, 27, 27, 12, 30, 18,
-		12, 12, 12, 6, 6, 6, 12, 18, 15, 6, 12, 21, 15, 9, 9, 24,
-		126, 15, 15, 42, 60, 65, 60, 39, 45, 39, 6, 12, 27, 24, 24, 33,
-		12, 12, 21, 6, 12, 6, 21, 12, 6, 3, 6, 9, 6, 6, 6, 12,
-		6, 6, 6, 12, 9, 12, 12, 6, 21, 9, 6, 12, 15, 15, 9, 12,
-		6, 9, 9, 9, 18, 15, 6, 15, 6, 12, 9, 6, 6, 9, 12, 12,
-		6, 18, 12, 6, 12, 45, 24, 6, 60, 15, 36, 72, 9, 18, 93, 6,
-		15, 15, 9, 36, 15, 21, 6, 9, 21, 12, 6, 9, 18, 12, 12, 3,
-		12, 12, 12, 108, 36, 3, 9, 30, 129, 6, 45, 15, 27, 27, 30, 6,
-		27, 12, 12, 18, 6, 27, 48, 45, 13, 6, 20, 15, 21, 44, 65, 21,
-		6, 6, 18, 18, 6, 12, 18, 36, 15, 18, 18, 6, 6, 12, 9, 12,
-		18, 53, 12, 19, 24, 65, 33, 73, 27, 53, 24, 21, 48, 49, 39, 6,
-		6, 21, 15, 12, 12, 6, 15, 12, 12, 12, 6, 12, 6, 6, 15, 12,
-		9, 12, 12, 21, 12, 18, 18, 27, 15, 9, 9, 15, 12, 9, 6, 12,
-		12, 6, 21, 30, 24, 36, 78, 26, 32,
-	})
+// textsZhHans are the messages without arguments in zh-Hans, one a line.
+var textsZhHans = i18n.NewTextLines(`
+文件
+编辑
+窗口
+整合包
+管理
+已安装
+安装记录
+魔兽世界：无限
+魔兽世界：正式服
+魔兽世界：熊猫人之谜怀旧服
+魔兽世界：周年服
+魔兽世界：经典旧世
+魔兽世界：泰坦重铸
+魔兽世界
+没有找到《魔兽世界》
+选择文件夹…
+检查更新
+已装版本
+最新版本
+大小
+安装
+更新
+换成这套
+加到现有插件
+正在安装…
+取消
+其他插件
+还没有安装插件
+还没有记录
+已撤销
+撤销…
+撤销上一次改动？
+插件会恢复到安装之前的样子。界面设置也可以一起恢复，但之后在游戏里改过的设置会丢失。
+只恢复插件
+插件和设置
+上次安装中断了，已恢复原样。
+请先退出游戏，否则游戏退出时会覆盖设置。
+这个文件夹里没有 Packsmith 支持的《魔兽世界》。
+下载网站限制了请求次数，请一小时后再试。
+作者已经不再提供这个版本。
+没有适用于当前游戏版本的发布。
+下载的文件已损坏，请重试。
+显示
+打开战网
+没有找到战网客户端
+已恢复到安装之前
+全部都是最新版本
+在游戏里输入 /reload 生效
+查看详情
+更新说明
+在文件夹中显示
+作者
+发布日期
+搜索
+没有匹配的插件
+正在加载
+关闭
+、
+设置
+设置…
+通用
+语言
+外观
+跟随系统
+浅色
+深色
+游戏
+游戏位置
+更改…
+存储空间
+下载缓存
+清除
+备份和原始文件
+插件库
+体检
+设置备份
+可以换用：
+添加插件…
+已安装
+全部更新
+全部
+有更新
+已关闭
+有问题
+这里没有插件
+打开插件库
+查看
+文件有改动
+修复
+重新安装
+卸载…
+关闭
+更多
+使用中
+安装整套
+历史版本
+依赖
+锁定当前版本
+两个都要
+替换
+一起关闭
+之后可以在“安装记录”里撤销。
+连同设置一起删除
+卸载
+会删除所有副本，包括备份里的，无法撤销。
+永久删除…
+退出并重新打开游戏后生效
+在游戏里输入 /reload 生效；如果没有出现，请重启游戏
+选择…
+接管已有插件
+现在不会改动游戏里的文件。更新时才会替换，并保留你原来的那份。
+接管
+设置已备份
+设置已恢复
+已保存
+已导入，可以在列表里恢复
+设置已复制
+删除这份备份？
+删除
+删除…
+还没有设置备份
+立即备份
+恢复
+恢复…
+恢复哪些内容
+全部设置
+按键绑定
+宏
+界面布局
+单个插件
+单个角色
+会先备份当前设置。按键、宏和布局，游戏登录时可能会用服务器上的那份覆盖。
+把设置复制到另一个角色…
+从
+复制到
+同时复制按键绑定和宏
+会替换目标角色的插件设置，并先做备份。使用配置文件的插件，可能还要在游戏里选一次配置。
+复制
+需要至少两个登录过游戏的角色。
+导入设置…
+插件变动前自动备份
+恢复设置前自动备份
+复制到角色前自动备份
+导入
+退出游戏后自动备份
+手动备份
+重新检查
+没有发现问题
+修正
+文件缺失或被改动过
+文件夹位置或名字不对，游戏读不到
+两个插件功能重复，可能互相干扰
+GitHub 地址
+查找
+选择 zip 文件…
+选择文件…
+安装这些插件？
+来自 zip 文件，以后需要手动更新
+不在 Packsmith 插件库里，请只安装你信任的来源。
+保存为整合包…
+名称
+保存
+导入整合包…
+整合包分享码
+继续
+重命名…
+删除整合包…
+里面的插件会留在游戏里。
+复制分享码
+分享码已复制
+保存为文件…
+网络
+代理
+手动设置
+不使用
+代理地址
+下载加速前缀
+可选。文件仍会按 GitHub 的校验值检查。
+测试连接
+可以连接 GitHub
+文件里没有插件。
+另一个 Packsmith 窗口正在改动游戏，请稍后再试。
+国服禁止使用这个插件。
+GitHub 没有提供这个文件的校验值，无法确认是否完整。
+没有找到这个地址。
+请输入 github.com/作者/插件 这样的地址。
+地址格式不正确。
+代理没有响应。
+连接不上服务器，请检查网络设置。
+这个整合包来自更新版本的 Packsmith。
+整合包分享码或文件已损坏。
+首页
+返回
+换成这套会关闭
+游戏运行中
+禁用名单
+文件完整
+依赖
+文件夹位置
+游戏版本
+功能重复
+设置文件
+全部
+清除搜索
+查看
+欢迎
+战网客户端
+战网检测
+已安装
+未检测到
+重新检测
+正在检查更新…
+插件说明
+暂无更新说明
+打开游戏目录
+同步配置到其他角色
+游戏与存储
+上一页
+下一页
+所属整合包
+插件目录
+许可证
+分类
+游戏字体
+游戏自带
+使用
+选择字体文件…
+已恢复游戏自带的字体
+重启游戏后生效。
+这个文件不是可用的字体。
+这个字体缺少游戏所用语言的文字，换上后会显示成方块。
+检查 Packsmith 更新…
+自动检查 Packsmith 新版本
+`)
 
 // texts returns the messages without arguments in lang, nil for a
 // language the catalog lacks.

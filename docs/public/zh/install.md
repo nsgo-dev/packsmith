@@ -23,7 +23,7 @@ order: 2
 3. 构建适合你系统的应用：
 
    ```sh
-   go tool nsgo build -target macos_universal   # Windows 上用 windows_x64
+   go tool nsgo build -target macos_universal -sign -   # Windows 上用 windows_x64
    ```
 
 4. 打开 `dist/releases` 里的 `.dmg` 文件，把 Packsmith 拷贝到“应用程序”文件夹。Windows 的安装程序也在这个位置。

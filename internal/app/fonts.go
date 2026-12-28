@@ -132,20 +132,19 @@ func (m *model) toldFont(title string) {
 
 // fontsPage offers fonts for the game, each written in itself.
 func (m *model) fontsPage(cx *core.Scope) []core.Node {
-	colors := ui.ColorsOf(cx)
 	blocked := func() bool { return m.game.Get() == nil || m.busy() }
 	inUse := func(id string) core.Node {
 		return core.View{TestID: "font-current-" + id, Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 6, Height: core.Pt(28), Padding: core.Symmetric(0, 6)}, Children: []core.Node{
-			glyph(lucide.Check, 14, colors.Text), text(locales.InUse(cx), buttonText, colors.Text)}}
+			glyph(lucide.Check, 14, core.ColorText), text(locales.InUse(cx), buttonText, core.ColorText)}}
 	}
 	use := func(id, label string, press func()) core.Node {
 		return little(ui.Button{TestID: "font-use-" + id, Text: label, Variant: ui.ButtonSecondary, Disabled: blocked, OnPress: press})
 	}
 	line := func(title string, sample core.Node, end func(*core.Scope) core.Node) core.Node {
-		return row(76, vstack(grow.Merge(core.Style{Gap: 4}), text(title, typeSmall, colors.Muted), sample), core.Dynamic(end))
+		return row(76, vstack(grow.Merge(core.Style{Gap: 4}), text(title, typeSmall, core.ColorTextMuted), sample), core.Dynamic(end))
 	}
 	// Its own font is inside the game's archives, so there is nothing to show it with.
-	rows := []core.Node{row(56, name(cx, locales.GameFont(cx)), core.Dynamic(func(cx *core.Scope) core.Node {
+	rows := []core.Node{row(56, name(locales.GameFont(cx)), core.Dynamic(func(cx *core.Scope) core.Node {
 		if m.font.Get() == (client.Font{}) {
 			return inUse("default")
 		}
@@ -183,7 +182,7 @@ func (m *model) fontsPage(cx *core.Scope) []core.Node {
 				style.FontFamily = families[0]
 			}
 		}
-		return core.View{Style: core.Style{Margin: core.Edges{Bottom: 12}}, Children: []core.Node{list(cx, row(76, vstack(grow.Merge(core.Style{Gap: 4}), text(f.Name, typeSmall, colors.Muted), core.Text{Content: "艾泽拉斯的冒险 Azeroth 0123", MaxLines: 1, Style: style}), inUse("own")))}}
+		return core.View{Style: core.Style{Margin: core.Edges{Bottom: 12}}, Children: []core.Node{list(cx, row(76, vstack(grow.Merge(core.Style{Gap: 4}), text(f.Name, typeSmall, core.ColorTextMuted), core.Text{Content: "艾泽拉斯的冒险 Azeroth 0123", MaxLines: 1, Style: style}), inUse("own")))}}
 	})
 	return []core.Node{
 		header(spacer(), big(ui.Button{TestID: "pick-font", Text: locales.PickFont(cx), Icon: lucide.FolderOpen, Variant: ui.ButtonSecondary, Disabled: blocked, OnPress: m.pickFont})),

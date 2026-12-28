@@ -34,7 +34,6 @@ func (m *model) libraryPage(cx *core.Scope) core.Node {
 }
 
 func (m *model) libraryHeader(cx *core.Scope) core.Node {
-	colors := ui.ColorsOf(cx)
 	query, category := m.query.Get(), m.category.Get()
 	title := locales.Library(cx)
 	head := []core.Node{}
@@ -42,7 +41,7 @@ func (m *model) libraryHeader(cx *core.Scope) core.Node {
 		found := m.offer(m.catalog.Search(query, category, language(cx)))
 		title = "“" + query + "”"
 		head = append(head, pageTitle(func() string { return title }),
-			text(strconv.Itoa(len(found)), typeText.Merge(core.Style{FontVariant: core.FontTabularNums}), colors.Faint))
+			text(strconv.Itoa(len(found)), typeText.Merge(core.Style{FontVariant: core.FontTabularNums}), ui.ColorFaint))
 	} else {
 		head = append(head, pageTitle(func() string { return title }))
 	}
@@ -87,7 +86,7 @@ func (m *model) categoryFilters(cx *core.Scope) core.Node {
 				}
 			},
 			Children: []core.Node{
-				glyph(icon, 14, ink),
+				glyphFunc(icon, 14, ink),
 				core.Text{
 					Content:  title,
 					MaxLines: 1,
@@ -152,7 +151,7 @@ func (m *model) results(cx *core.Scope) core.Node {
 	}
 	if len(found) == 0 {
 		if len(gone) == 0 {
-			gone = append(gone, empty(cx, locales.NoMatches(cx)))
+			gone = append(gone, empty(locales.NoMatches(cx)))
 		}
 		return core.Scroll{Style: ui.FillRest, Children: []core.Node{vstack(core.Style{Padding: core.Edges{Left: left, Right: right, Top: 2, Bottom: 28}}, gone...)}}
 	}
@@ -172,9 +171,9 @@ func (m *model) results(cx *core.Scope) core.Node {
 // unavailableRow says why a well-known addon is not on offer, and what does its job.
 func (m *model) unavailableRow(cx *core.Scope, u catalog.Unavailable) core.Node {
 	colors := ui.ColorsOf(cx)
-	cells := []core.Node{vstack(core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), FlexBasis: core.Pt(180)}, text(u.Name, typeName, colors.Text), core.Text{Content: u.Reason.In(language(cx)), Style: typeSmall, StyleFunc: ui.Colored(colors.Muted)})}
+	cells := []core.Node{vstack(core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), FlexBasis: core.Pt(180)}, text(u.Name, typeName, core.ColorText), core.Text{Content: u.Reason.In(language(cx)), Style: typeSmall.Merge(core.Style{Color: core.ColorTextMuted})})}
 	if len(u.Use) > 0 {
-		links := []core.Node{text(locales.UseInstead(cx), typeText, colors.Muted)}
+		links := []core.Node{text(locales.UseInstead(cx), typeText, core.ColorTextMuted)}
 		for _, id := range u.Use {
 			links = append(links, little(ui.Button{TestID: "use-" + id, Text: m.about(id).Name, Variant: ui.ButtonSecondary, OnPress: func() { m.showAddon(id) }}))
 		}

@@ -86,9 +86,8 @@ func (m *model) buttons(cx *core.Scope, actions ...core.Node) core.Node {
 		Children: append([]core.Node{ui.Button{TestID: "sheet-cancel", Text: locales.Cancel(cx), Variant: ui.ButtonSecondary, OnPress: m.closeSheet}}, actions...)}
 }
 
-func field(cx *core.Scope, label string, control core.Node) core.Node {
-	colors := ui.ColorsOf(cx)
-	return vstack(core.Style{Gap: 6}, core.Text{Content: label, Style: ui.TypeCaption, StyleFunc: ui.Colored(colors.Muted)}, control)
+func field(label string, control core.Node) core.Node {
+	return vstack(core.Style{Gap: 6}, core.Text{Content: label, Style: ui.TypeCaption.Merge(core.Style{Color: core.ColorTextMuted})}, control)
 }
 
 // scrollBox keeps a long list inside a sheet.
@@ -120,7 +119,6 @@ func (m *model) addSheet() {
 		return
 	}
 	m.openSheet(strings.TrimSuffix(locales.AddAddon(m.cx), "…"), func(cx *core.Scope) []core.Node {
-		colors := ui.ColorsOf(cx)
 		address, problem := core.NewSignal(cx, ""), core.NewSignal(cx, "")
 		finding := core.NewSignal(cx, false)
 		files := core.NewSignalFunc[[]source.Release](cx, nil, nil)
@@ -165,11 +163,11 @@ func (m *model) addSheet() {
 			})
 		}
 		return []core.Node{
-			field(cx, locales.RepoAddress(cx), hstack(core.Style{Gap: 8},
+			field(locales.RepoAddress(cx), hstack(core.Style{Gap: 8},
 				entry(cx, ui.Input{TestID: "address", Value: address.Get, OnChange: address.Set, OnSubmit: func(string) { find() }, Placeholder: "https://github.com/…", Label: locales.RepoAddress(cx), AutoFocus: true, Style: core.Style{FlexGrow: 1, FlexBasis: core.Pt(0)}}),
 				ui.Button{TestID: "find", Text: locales.Find(cx), Busy: finding.Get, Disabled: func() bool { return strings.TrimSpace(address.Get()) == "" }, OnPress: find})),
 			core.Show{When: func() bool { return problem.Get() != "" }, Then: func(cx *core.Scope) core.Node {
-				return core.Text{TestID: "sheet-error", ContentFunc: problem.Get, Style: ui.TypeCaption, StyleFunc: ui.Colored(colors.Danger)}
+				return core.Text{TestID: "sheet-error", ContentFunc: problem.Get, Style: ui.TypeCaption.Merge(core.Style{Color: core.ColorDanger})}
 			}},
 			core.Dynamic(func(cx *core.Scope) core.Node {
 				if len(files.Get()) == 0 {
@@ -179,7 +177,7 @@ func (m *model) addSheet() {
 				for _, r := range files.Get() {
 					rows = append(rows, ui.Button{TestID: "file-" + r.Asset, Text: r.Asset, Variant: ui.ButtonGhost, Disabled: finding.Get, OnPress: func() { finding.Set(true); m.fetchForReview(r, patternOf(r.Asset), fail) }})
 				}
-				return field(cx, locales.PickAsset(cx, gameName(cx, m.version())), scrollBox(cx, len(rows), rows...))
+				return field(locales.PickAsset(cx, gameName(cx, m.version())), scrollBox(cx, len(rows), rows...))
 			}),
 			m.buttons(cx, ui.Button{TestID: "pick-zip", Text: locales.PickZip(cx), Icon: lucide.FolderOpen, Variant: ui.ButtonSecondary, OnPress: func() { m.pickFile(".zip", m.reviewZip) }}),
 		}
@@ -277,25 +275,24 @@ func containsFold(list []string, name string) bool {
 // review shows what is in an archive, and which installed addons it replaces.
 func (m *model) review(in client.Inspection, repo string, replaces []string, install func()) {
 	m.openSheet(locales.ReviewTitle(m.cx), func(cx *core.Scope) []core.Node {
-		colors := ui.ColorsOf(cx)
 		from := locales.FromZip(cx)
 		if repo != "" {
 			from = "github.com/" + repo
 		}
 		var rows []core.Node
 		for _, f := range in.Folders {
-			rows = append(rows, hstack(core.Style{Height: core.Pt(34), Gap: 12}, core.Text{Content: f.Title, MaxLines: 1, Style: ui.TypeBody.Merge(core.Style{FlexGrow: 1, FlexBasis: core.Pt(0)})}, text(version(f.Version), typeMeta, colors.Muted)))
+			rows = append(rows, hstack(core.Style{Height: core.Pt(34), Gap: 12}, core.Text{Content: f.Title, MaxLines: 1, Style: ui.TypeBody.Merge(core.Style{FlexGrow: 1, FlexBasis: core.Pt(0)})}, text(version(f.Version), typeMeta, core.ColorTextMuted)))
 		}
 		body := []core.Node{
-			core.Text{TestID: "review-from", Content: from, Style: ui.TypeBody, StyleFunc: ui.Colored(colors.Muted)},
+			core.Text{TestID: "review-from", Content: from, Style: ui.TypeBody.Merge(core.Style{Color: core.ColorTextMuted})},
 			scrollBox(cx, len(rows), rows...),
-			core.Text{Content: locales.NotReviewed(cx), Style: ui.TypeCaption, StyleFunc: ui.Colored(colors.Muted)},
+			core.Text{Content: locales.NotReviewed(cx), Style: ui.TypeCaption.Merge(core.Style{Color: core.ColorTextMuted})},
 		}
 		if len(replaces) > 0 {
-			body = append(body, core.Text{TestID: "review-replaces", Content: locales.ReviewReplaces(cx, m.list(replaces)), Style: ui.TypeCaption, StyleFunc: ui.Colored(colors.Warn)})
+			body = append(body, core.Text{TestID: "review-replaces", Content: locales.ReviewReplaces(cx, m.list(replaces)), Style: ui.TypeCaption.Merge(core.Style{Color: core.ColorWarning})})
 		}
 		if len(in.Skipped) > 0 {
-			body = append(body, core.Text{TestID: "review-skipped", Content: locales.SkippedFiles(cx, m.list(in.Skipped[:min(3, len(in.Skipped))])), Style: ui.TypeCaption, StyleFunc: ui.Colored(colors.Warn)})
+			body = append(body, core.Text{TestID: "review-skipped", Content: locales.SkippedFiles(cx, m.list(in.Skipped[:min(3, len(in.Skipped))])), Style: ui.TypeCaption.Merge(core.Style{Color: core.ColorWarning})})
 		}
 		return append(body, m.buttons(cx, ui.Button{TestID: "review-install", Text: locales.Install(cx), OnPress: func() { m.closeSheet(); m.show(pageInstalled); install() }}))
 	})
@@ -317,8 +314,8 @@ func (m *model) newPackSheet() {
 		slices.Sort(ids)
 		on, list := ticks(cx, ids, func(id string) string { return m.info(id).Name })
 		body := []core.Node{
-			field(cx, locales.PackName(cx), entry(cx, ui.Input{TestID: "pack-name", Value: title.Get, OnChange: title.Set, Label: locales.PackName(cx), AutoFocus: true, MaxLength: 80})),
-			field(cx, locales.InstalledAddons(cx), list),
+			field(locales.PackName(cx), entry(cx, ui.Input{TestID: "pack-name", Value: title.Get, OnChange: title.Set, Label: locales.PackName(cx), AutoFocus: true, MaxLength: 80})),
+			field(locales.InstalledAddons(cx), list),
 		}
 		if left > 0 {
 			body = append(body, core.Text{Content: locales.ZipLeftOut(cx, left), Style: ui.TypeCaption})
@@ -333,7 +330,6 @@ func (m *model) newPackSheet() {
 // importSheet reads a pack from a code or a file.
 func (m *model) importSheet() {
 	m.openSheet(strings.TrimSuffix(locales.ImportPack(m.cx), "…"), func(cx *core.Scope) []core.Node {
-		colors := ui.ColorsOf(cx)
 		code, problem := core.NewSignal(cx, ""), core.NewSignal(cx, "")
 		show := func(p packs.Pack, err error) {
 			if err != nil {
@@ -343,9 +339,9 @@ func (m *model) importSheet() {
 			m.reviewPack(p)
 		}
 		return []core.Node{
-			field(cx, locales.PackCode(cx), entry(cx, ui.Input{TestID: "pack-code", Value: code.Get, OnChange: code.Set, Placeholder: "PSM1:…", Label: locales.PackCode(cx), Multiline: true, AutoFocus: true, Style: core.Style{Height: core.Pt(96)}})),
+			field(locales.PackCode(cx), entry(cx, ui.Input{TestID: "pack-code", Value: code.Get, OnChange: code.Set, Placeholder: "PSM1:…", Label: locales.PackCode(cx), Multiline: true, AutoFocus: true, Style: core.Style{Height: core.Pt(96)}})),
 			core.Show{When: func() bool { return problem.Get() != "" }, Then: func(cx *core.Scope) core.Node {
-				return core.Text{TestID: "sheet-error", ContentFunc: problem.Get, Style: ui.TypeCaption, StyleFunc: ui.Colored(colors.Danger)}
+				return core.Text{TestID: "sheet-error", ContentFunc: problem.Get, Style: ui.TypeCaption.Merge(core.Style{Color: core.ColorDanger})}
 			}},
 			m.buttons(cx,
 				ui.Button{TestID: "pack-file", Text: locales.ChooseFile(cx), Icon: lucide.FolderOpen, Variant: ui.ButtonSecondary, OnPress: func() { m.pickFile(packs.Ext, func(path string) { show(packs.ReadFile(path)) }) }},
@@ -357,7 +353,6 @@ func (m *model) importSheet() {
 // reviewPack lets the player pick what to take from a pack somebody shared.
 func (m *model) reviewPack(p packs.Pack) {
 	m.openSheet(p.Name, func(cx *core.Scope) []core.Node {
-		colors := ui.ColorsOf(cx)
 		var ids []string
 		unknown, outside := 0, false
 		for _, e := range p.Entries {
@@ -377,14 +372,14 @@ func (m *model) reviewPack(p packs.Pack) {
 		})
 		var body []core.Node
 		if p.Author != "" || p.Notes != "" {
-			body = append(body, core.Text{Content: strings.TrimSpace(p.Author + "  " + p.Notes), Style: ui.TypeBody, StyleFunc: ui.Colored(colors.Muted)})
+			body = append(body, core.Text{Content: strings.TrimSpace(p.Author + "  " + p.Notes), Style: ui.TypeBody.Merge(core.Style{Color: core.ColorTextMuted})})
 		}
 		body = append(body, list)
 		if outside {
-			body = append(body, core.Text{Content: locales.NotReviewed(cx), Style: ui.TypeCaption, StyleFunc: ui.Colored(colors.Muted)})
+			body = append(body, core.Text{Content: locales.NotReviewed(cx), Style: ui.TypeCaption.Merge(core.Style{Color: core.ColorTextMuted})})
 		}
 		if unknown > 0 {
-			body = append(body, core.Text{Content: locales.UnknownAddons(cx, unknown), Style: ui.TypeCaption, StyleFunc: ui.Colored(colors.Warn)})
+			body = append(body, core.Text{Content: locales.UnknownAddons(cx, unknown), Style: ui.TypeCaption.Merge(core.Style{Color: core.ColorWarning})})
 		}
 		return append(body, m.buttons(cx, ui.Button{TestID: "save-pack", Text: locales.Save(cx), Disabled: func() bool { return len(ticked(ids, on)) == 0 }, OnPress: func() {
 			m.closeSheet()
@@ -399,7 +394,7 @@ func (m *model) renameSheet(p pack) {
 	m.openSheet(strings.TrimSuffix(locales.RenamePack(m.cx), "…"), func(cx *core.Scope) []core.Node {
 		title := core.NewSignal(cx, p.name)
 		return []core.Node{
-			field(cx, locales.PackName(cx), entry(cx, ui.Input{TestID: "pack-name", Value: title.Get, OnChange: title.Set, Label: locales.PackName(cx), AutoFocus: true, MaxLength: 80})),
+			field(locales.PackName(cx), entry(cx, ui.Input{TestID: "pack-name", Value: title.Get, OnChange: title.Set, Label: locales.PackName(cx), AutoFocus: true, MaxLength: 80})),
 			m.buttons(cx, ui.Button{TestID: "save-pack", Text: locales.Save(cx), Disabled: func() bool { return strings.TrimSpace(title.Get()) == "" }, OnPress: func() {
 				m.closeSheet()
 				if err := m.store().Rename(p.id, strings.TrimSpace(title.GetUntracked())); err != nil {
@@ -414,7 +409,6 @@ func (m *model) renameSheet(p pack) {
 // adoptSheet lists the addons that were in the game before and can be updated from now on.
 func (m *model) adoptSheet() {
 	m.openSheet(locales.AdoptTitle(m.cx), func(cx *core.Scope) []core.Node {
-		colors := ui.ColorsOf(cx)
 		list := m.adoptable()
 		var ids []string
 		byID := map[string]client.Adoption{}
@@ -425,7 +419,7 @@ func (m *model) adoptSheet() {
 		on, rows := ticks(cx, ids, func(id string) string { return strings.TrimSpace(byID[id].Name + "  " + version(byID[id].Version)) })
 		return []core.Node{
 			rows,
-			core.Text{Content: locales.AdoptBody(cx), Style: ui.TypeCaption, StyleFunc: ui.Colored(colors.Muted)},
+			core.Text{Content: locales.AdoptBody(cx), Style: ui.TypeCaption.Merge(core.Style{Color: core.ColorTextMuted})},
 			m.buttons(cx, ui.Button{TestID: "adopt-now", Text: locales.Adopt(cx), Disabled: func() bool { return len(ticked(ids, on)) == 0 }, OnPress: func() {
 				m.closeSheet()
 				var take []client.Adoption
@@ -448,7 +442,6 @@ func (m *model) restoreSheet(s client.Snapshot) {
 		return
 	}
 	m.openSheet(locales.RestoreTitle(m.cx, s.Time.Local()), func(cx *core.Scope) []core.Node {
-		colors := ui.ColorsOf(cx)
 		kind := core.NewSignal(cx, client.PartAll)
 		addon, character := core.NewSignal(cx, first(addons)), core.NewSignal(cx, first(characters))
 		options := []ui.Option[client.PartKind]{
@@ -463,14 +456,14 @@ func (m *model) restoreSheet(s client.Snapshot) {
 		}
 		wide := core.Style{Width: core.Pct(100)}
 		return []core.Node{
-			field(cx, locales.WhatToRestore(cx), ui.Select[client.PartKind]{TestID: "part", Label: locales.WhatToRestore(cx), Style: wide, Value: kind.Get, OnChange: kind.Set, Options: options}),
+			field(locales.WhatToRestore(cx), ui.Select[client.PartKind]{TestID: "part", Label: locales.WhatToRestore(cx), Style: wide, Value: kind.Get, OnChange: kind.Set, Options: options}),
 			core.Show{When: func() bool { return kind.Get() == client.PartAddon }, Then: func(cx *core.Scope) core.Node {
 				return ui.Select[string]{TestID: "part-which-addon", Label: locales.PartAddon(cx), Style: wide, Searchable: true, Value: addon.Get, OnChange: addon.Set, Options: names(addons, func(s string) string { return s })}
 			}},
 			core.Show{When: func() bool { return kind.Get() == client.PartCharacter }, Then: func(cx *core.Scope) core.Node {
 				return ui.Select[client.Character]{TestID: "part-which-character", Label: locales.PartCharacter(cx), Style: wide, Value: character.Get, OnChange: character.Set, Options: names(characters, characterName)}
 			}},
-			core.Text{Content: locales.RestoreHint(cx), Style: ui.TypeCaption, StyleFunc: ui.Colored(colors.Muted)},
+			core.Text{Content: locales.RestoreHint(cx), Style: ui.TypeCaption.Merge(core.Style{Color: core.ColorTextMuted})},
 			m.gameOpenNote(cx),
 			m.buttons(cx, ui.Button{TestID: "restore-now", Text: locales.Restore(cx), Disabled: m.running.Get, OnPress: func() {
 				m.closeSheet()
@@ -489,17 +482,16 @@ func (m *model) copySheet() {
 		return
 	}
 	m.openSheet(strings.TrimSuffix(locales.CopySettings(m.cx), "…"), func(cx *core.Scope) []core.Node {
-		colors := ui.ColorsOf(cx)
 		if len(characters) < 2 {
 			return []core.Node{core.Text{TestID: "copy-few", Content: locales.CopyNeedsTwo(cx), Style: ui.TypeBody}, m.buttons(cx)}
 		}
 		from, to, keys := core.NewSignal(cx, characters[0]), core.NewSignal(cx, characters[1]), core.NewSignal(cx, false)
 		wide := core.Style{Width: core.Pct(100)}
 		return []core.Node{
-			field(cx, locales.CopyFrom(cx), ui.Select[client.Character]{TestID: "copy-from", Label: locales.CopyFrom(cx), Style: wide, Value: from.Get, OnChange: from.Set, Options: names(characters, characterName)}),
-			field(cx, locales.CopyTo(cx), ui.Select[client.Character]{TestID: "copy-to", Label: locales.CopyTo(cx), Style: wide, Value: to.Get, OnChange: to.Set, Options: names(characters, characterName)}),
+			field(locales.CopyFrom(cx), ui.Select[client.Character]{TestID: "copy-from", Label: locales.CopyFrom(cx), Style: wide, Value: from.Get, OnChange: from.Set, Options: names(characters, characterName)}),
+			field(locales.CopyTo(cx), ui.Select[client.Character]{TestID: "copy-to", Label: locales.CopyTo(cx), Style: wide, Value: to.Get, OnChange: to.Set, Options: names(characters, characterName)}),
 			ui.Checkbox{TestID: "copy-keys", Text: locales.CopyKeys(cx), Checked: keys.Get, OnChange: keys.Set},
-			core.Text{Content: locales.CopyHint(cx), Style: ui.TypeCaption, StyleFunc: ui.Colored(colors.Muted)},
+			core.Text{Content: locales.CopyHint(cx), Style: ui.TypeCaption.Merge(core.Style{Color: core.ColorTextMuted})},
 			m.gameOpenNote(cx),
 			m.buttons(cx, ui.Button{TestID: "copy-now", Text: locales.Copy(cx), Disabled: func() bool { return m.running.Get() || from.Get() == to.Get() }, OnPress: func() {
 				m.closeSheet()
@@ -512,9 +504,8 @@ func (m *model) copySheet() {
 
 // gameOpenNote says why settings cannot change while the game is open.
 func (m *model) gameOpenNote(cx *core.Scope) core.Node {
-	colors := ui.ColorsOf(cx)
 	return core.Show{When: m.running.Get, Then: func(cx *core.Scope) core.Node {
-		return core.Text{TestID: "game-open", Content: locales.ErrGameRunning(cx), Style: ui.TypeCaption, StyleFunc: ui.Colored(colors.Warn)}
+		return core.Text{TestID: "game-open", Content: locales.ErrGameRunning(cx), Style: ui.TypeCaption.Merge(core.Style{Color: core.ColorWarning})}
 	}}
 }
 

@@ -78,7 +78,6 @@ func (m *model) welcomeHero(cx *core.Scope) core.Node {
 		}}
 	})
 	foreground := themed(sceneTheme, func(cx *core.Scope) core.Node {
-		colors := ui.ColorsOf(cx)
 		return core.View{
 			Style: core.Style{Position: core.Absolute, Left: core.Pt(0), Right: core.Pt(0), Top: core.Pt(0), Bottom: core.Pt(0), JustifyContent: core.JustifyStart},
 			StyleFunc: func() core.Style {
@@ -92,7 +91,7 @@ func (m *model) welcomeHero(cx *core.Scope) core.Node {
 				hstack(core.Style{JustifyContent: core.JustifySpaceBetween, Gap: 16},
 					hstack(core.Style{Gap: 14, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)},
 						core.Image{Source: core.ImageSource{Data: look.Logo}, ElementsHidden: true, Style: core.Style{Width: core.Pt(44), Height: core.Pt(44), FlexShrink: core.NoShrink}},
-						core.Text{TestID: "page-title", Content: "Packsmith", Role: core.RoleHeader, MaxLines: 1, Style: core.Style{FontSize: 28, LineHeight: 36, FontWeight: ui.Bold, LetterSpacingEm: -0.015}, StyleFunc: ui.Colored(colors.Text)},
+						core.Text{TestID: "page-title", Content: "Packsmith", Role: core.RoleHeader, MaxLines: 1, Style: core.Style{FontSize: 28, LineHeight: 36, FontWeight: ui.Bold, LetterSpacingEm: -0.015, Color: core.ColorText}},
 					),
 					m.playButton(cx),
 				),
@@ -119,37 +118,34 @@ func (m *model) welcomePanels(cx *core.Scope) core.Node {
 	}
 }
 
-func cardIconBadge(cx *core.Scope, icon func() *core.SVG) core.Node {
-	colors := ui.ColorsOf(cx)
+func cardIconBadge(icon func() *core.SVG) core.Node {
 	return core.View{
-		Style:     center.Merge(core.Style{Width: core.Pt(34), Height: core.Pt(34), CornerRadius: 10, BorderCurve: core.BorderCurveContinuous, FlexShrink: core.NoShrink}),
-		StyleFunc: ui.Filled(colors.Hover),
-		Children:  []core.Node{glyph(icon, 17, colors.Text)},
+		Style:    center.Merge(core.Style{Width: core.Pt(34), Height: core.Pt(34), CornerRadius: 10, BorderCurve: core.BorderCurveContinuous, FlexShrink: core.NoShrink, Background: core.ColorSurfaceHover}),
+		Children: []core.Node{glyph(icon, 17, core.ColorText)},
 	}
 }
 
 func (m *model) detectCard(cx *core.Scope) core.Node {
-	colors := ui.ColorsOf(cx)
 	battleNetRow := core.Dynamic(func(cx *core.Scope) core.Node {
 		ok := m.hasBattleNet.Get()
 		b := m.battleNet.Get()
 		var icon, sub core.Node
 		var trailing []core.Node
 		if ok {
-			icon = glyph(lucide.Check, 16, colors.Up)
-			sub = text(b.Path, typeMeta, colors.Faint)
-			trailing = append(trailing, text(locales.BattleNetFound(cx), typeSmall.Merge(core.Style{FontWeight: ui.Semibold, FlexShrink: core.NoShrink}), colors.Up))
+			icon = glyph(lucide.Check, 16, core.ColorSuccess)
+			sub = text(b.Path, typeMeta, ui.ColorFaint)
+			trailing = append(trailing, text(locales.BattleNetFound(cx), typeSmall.Merge(core.Style{FontWeight: ui.Semibold, FlexShrink: core.NoShrink}), core.ColorSuccess))
 			if b.Path != "" {
 				trailing = append(trailing, ui.IconButton{TestID: "reveal-battlenet", Icon: lucide.FolderOpen, Label: locales.ShowFolder(cx), Size: 28, IconSize: 15, OnPress: func() { m.revealPath(cx, b.Path) }})
 			}
 		} else {
-			icon = glyph(lucide.TriangleAlert, 16, colors.Danger)
-			sub = text(locales.BattleNetMissing(cx), typeMeta, colors.Danger)
+			icon = glyph(lucide.TriangleAlert, 16, core.ColorDanger)
+			sub = text(locales.BattleNetMissing(cx), typeMeta, core.ColorDanger)
 		}
 		return core.View{
 			TestID:   "battlenet-status",
 			Style:    core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 10, MinHeight: core.Pt(48), Padding: core.Symmetric(8, 0)},
-			Children: append([]core.Node{icon, name(cx, locales.BattleNet(cx), sub)}, trailing...),
+			Children: append([]core.Node{icon, name(locales.BattleNet(cx), sub)}, trailing...),
 		}
 	})
 	gameRow := core.Dynamic(func(cx *core.Scope) core.Node {
@@ -159,12 +155,12 @@ func (m *model) detectCard(cx *core.Scope) core.Node {
 			if c == m.game.Get() {
 				continue
 			}
-			others = append(others, divider(cx), core.View{
+			others = append(others, divider(), core.View{
 				TestID: "game-status-" + c.Game.ID,
 				Style:  core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 10, MinHeight: core.Pt(48), Padding: core.Symmetric(8, 0)},
 				Children: []core.Node{
-					glyph(lucide.Check, 16, colors.Up),
-					name(cx, gameName(cx, c.Game), text(c.Dir, typeMeta, colors.Faint)),
+					glyph(lucide.Check, 16, core.ColorSuccess),
+					name(gameName(cx, c.Game), text(c.Dir, typeMeta, ui.ColorFaint)),
 					ui.IconButton{TestID: "reveal-game-" + c.Game.ID, Icon: lucide.FolderOpen, Label: locales.ShowFolder(cx), Size: 28, IconSize: 15, OnPress: func() { m.revealPath(cx, c.Dir) }},
 				},
 			})
@@ -175,8 +171,8 @@ func (m *model) detectCard(cx *core.Scope) core.Node {
 				TestID: "game-status",
 				Style:  core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 10, MinHeight: core.Pt(48), Padding: core.Symmetric(8, 0)},
 				Children: []core.Node{
-					glyph(lucide.Check, 16, colors.Up),
-					name(cx, gameName(cx, c.Game), text(c.Dir, typeMeta, colors.Faint)),
+					glyph(lucide.Check, 16, core.ColorSuccess),
+					name(gameName(cx, c.Game), text(c.Dir, typeMeta, ui.ColorFaint)),
 					ui.IconButton{TestID: "reveal-game", Icon: lucide.FolderOpen, Label: locales.ShowFolder(cx), Size: 28, IconSize: 15, OnPress: func() { m.revealPath(cx, c.Dir) }},
 					little(ui.Button{TestID: "change-folder", Text: locales.Change(cx), Variant: ui.ButtonSecondary, Disabled: m.busy, OnPress: m.choose}),
 				},
@@ -186,8 +182,8 @@ func (m *model) detectCard(cx *core.Scope) core.Node {
 			TestID: "game-status",
 			Style:  core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 10, MinHeight: core.Pt(48), Padding: core.Symmetric(8, 0)},
 			Children: []core.Node{
-				glyph(lucide.TriangleAlert, 16, colors.Danger),
-				name(cx, locales.GameAny(cx), core.Text{TestID: "missing", Content: locales.GameMissing(cx), MaxLines: 1, Style: typeMeta, StyleFunc: ui.Colored(colors.Danger)}),
+				glyph(lucide.TriangleAlert, 16, core.ColorDanger),
+				name(locales.GameAny(cx), core.Text{TestID: "missing", Content: locales.GameMissing(cx), MaxLines: 1, Style: typeMeta.Merge(core.Style{Color: core.ColorDanger})}),
 				little(ui.Button{TestID: "choose", Text: locales.ChooseFolder(cx), Icon: lucide.FolderOpen, Variant: ui.ButtonSecondary, Disabled: m.busy, OnPress: m.choose}),
 			},
 		}
@@ -197,34 +193,33 @@ func (m *model) detectCard(cx *core.Scope) core.Node {
 		StyleFunc: surface(cx),
 		Children: []core.Node{
 			hstack(core.Style{Gap: 10, MinHeight: core.Pt(34)},
-				cardIconBadge(cx, lucide.Radar),
+				cardIconBadge(lucide.Radar),
 				core.Text{Content: locales.BattleNetCheck(cx), Role: core.RoleHeader, MaxLines: 1, Style: typeSection.Merge(grow)},
 				little(ui.Button{TestID: "detect-battlenet", Text: locales.DetectAgain(cx), Icon: lucide.RefreshCw, Variant: ui.ButtonSecondary, Disabled: m.busy, OnPress: m.detectEnvironment}),
 			),
-			divider(cx),
-			vstack(core.Style{}, battleNetRow, divider(cx), gameRow),
+			divider(),
+			vstack(core.Style{}, battleNetRow, divider(), gameRow),
 		},
 	}
 }
 
 func (m *model) updatesCard(cx *core.Scope) core.Node {
-	colors := ui.ColorsOf(cx)
 	return core.View{
 		Style:     core.Style{Padding: core.Edges{Top: 16, Left: 18, Right: 18, Bottom: 16}, Gap: 12, MinWidth: core.Pt(0), JustifyContent: core.JustifySpaceBetween},
 		StyleFunc: surface(cx),
 		Children: []core.Node{
 			vstack(core.Style{Gap: 12},
 				hstack(core.Style{Gap: 10, MinHeight: core.Pt(34)},
-					cardIconBadge(cx, lucide.RefreshCw),
+					cardIconBadge(lucide.RefreshCw),
 					core.Text{Content: locales.CheckUpdates(cx), Role: core.RoleHeader, MaxLines: 1, Style: typeSection.Merge(grow)},
 					textFunc(func() string {
 						if at := m.checkedAt(); !at.IsZero() {
 							return locales.CheckedAt(cx, at.Local())
 						}
 						return ""
-					}, typeMeta.Merge(core.Style{FlexShrink: core.NoShrink}), colors.Faint),
+					}, typeMeta.Merge(core.Style{FlexShrink: core.NoShrink}), ui.ColorFaint),
 				),
-				divider(cx),
+				divider(),
 				core.Dynamic(func(cx *core.Scope) core.Node {
 					checking := m.checking.Get()
 					updates := m.updates()
@@ -235,7 +230,7 @@ func (m *model) updatesCard(cx *core.Scope) core.Node {
 							Style:  core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 10, MinHeight: core.Pt(44)},
 							Children: []core.Node{
 								ui.Spinner{Size: 18, Label: locales.Loading(cx)},
-								text(locales.CheckingUpdates(cx), typeLead.Merge(core.Style{FontWeight: ui.Semibold}), colors.Text),
+								text(locales.CheckingUpdates(cx), typeLead.Merge(core.Style{FontWeight: ui.Semibold}), core.ColorText),
 							},
 						}
 					case len(updates) > 0:
@@ -251,8 +246,8 @@ func (m *model) updatesCard(cx *core.Scope) core.Node {
 							Style:  core.Style{Gap: 10, Padding: core.Symmetric(4, 0)},
 							Children: []core.Node{
 								hstack(core.Style{Gap: 8},
-									glyph(lucide.ArrowUp, 17, func() core.Color { return accentMark(cx) }),
-									text(locales.Updates(cx, len(updates)), typeLead.Merge(core.Style{FontWeight: ui.Semibold}), colors.Text),
+									glyphFunc(lucide.ArrowUp, 17, func() core.Color { return accentMark(cx) }),
+									text(locales.Updates(cx, len(updates)), typeLead.Merge(core.Style{FontWeight: ui.Semibold}), core.ColorText),
 								),
 								hstack(core.Style{Gap: 6}, icons...),
 							},
@@ -262,8 +257,8 @@ func (m *model) updatesCard(cx *core.Scope) core.Node {
 							TestID: "updates-status",
 							Style:  core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 10, MinHeight: core.Pt(44)},
 							Children: []core.Node{
-								glyph(lucide.Check, 18, colors.Up),
-								text(locales.AllCurrent(cx), typeLead.Merge(core.Style{FontWeight: ui.Semibold}), colors.Text),
+								glyph(lucide.Check, 18, core.ColorSuccess),
+								text(locales.AllCurrent(cx), typeLead.Merge(core.Style{FontWeight: ui.Semibold}), core.ColorText),
 							},
 						}
 					}

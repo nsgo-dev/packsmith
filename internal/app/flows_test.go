@@ -185,6 +185,24 @@ func TestShelf(t *testing.T) {
 	}
 }
 
+// TestPagesStartAtTop goes from a scrolled page to others, which must not take over how far it was scrolled.
+func TestPagesStartAtTop(t *testing.T) {
+	app := start(t, newSource("v1"), newGame(t), "en", nsgotest.Size(860, 560))
+	visit(app, "full")
+	for _, next := range []string{"nav-packs", "nav-welcome", "nav-packs", "nav-leveling"} {
+		settle(app)
+		app.Scroll("id:page", 100)
+		if app.Find("id:page").Offset.Y == 0 {
+			t.Fatalf("the page before %s did not scroll", next)
+		}
+		app.Press("id:" + next)
+		settle(app)
+		if y := app.Find("id:page").Offset.Y; y != 0 {
+			t.Errorf("%s opened scrolled by %v", next, y)
+		}
+	}
+}
+
 // TestKeepsPlace goes to an addon and back, turns one off by keyboard and resizes the window, none of which may lose the place.
 func TestKeepsPlace(t *testing.T) {
 	game := newGame(t)

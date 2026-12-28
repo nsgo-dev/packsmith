@@ -55,8 +55,8 @@ func (m *model) backLink(cx *core.Scope, title string) core.Node {
 			}
 		},
 		Children: []core.Node{
-			glyph(lucide.ArrowLeft, 15, colors.Text),
-			text(title, buttonText, colors.Text),
+			glyph(lucide.ArrowLeft, 15, core.ColorText),
+			text(title, buttonText, core.ColorText),
 		},
 	})
 }
@@ -85,7 +85,7 @@ func (m *model) addonPage(cx *core.Scope, id string) core.Node {
 	a := m.about(id)
 	tab := core.NewSignal(cx, "overview")
 	colors := ui.ColorsOf(cx)
-	return ground(cx, core.Scroll{TestID: "details", Style: ui.FillRest, Children: []core.Node{
+	return ground(core.Scroll{TestID: "details", Style: ui.FillRest, Children: []core.Node{
 		m.addonHead(cx, a),
 		core.Dynamic(func(cx *core.Scope) core.Node { return m.addonErrors(cx, a) }),
 		core.View{
@@ -153,7 +153,7 @@ func (m *model) categoryName(cx *core.Scope, id string) string {
 func (m *model) addonHead(cx *core.Scope, a catalog.Addon) core.Node {
 	colors := ui.ColorsOf(cx)
 	metaItem := func(icon func() *core.SVG, value string) core.Node {
-		return hstack(core.Style{Gap: 5}, glyph(icon, 13, colors.Faint), text(value, typeMeta, colors.Muted))
+		return hstack(core.Style{Gap: 5}, glyph(icon, 13, ui.ColorFaint), text(value, typeMeta, core.ColorTextMuted))
 	}
 	return core.View{
 		Style: core.Style{FlexShrink: core.NoShrink, Borders: core.Edges{Bottom: 1}},
@@ -172,9 +172,9 @@ func (m *model) addonHead(cx *core.Scope, a catalog.Addon) core.Node {
 					m.plinth(plinth{addon: a, height: 92, size: 64, style: core.Style{Width: core.Pt(92), Height: core.Pt(92), CornerRadius: 20, BorderCurve: core.BorderCurveContinuous}}),
 					vstack(core.Style{FlexGrow: 1, FlexBasis: core.Pt(260), MinWidth: core.Pt(0), Gap: 4},
 						core.View{Tooltip: hint(a.Name, 16), Children: []core.Node{
-							core.Text{TestID: "addon-title", ContentFunc: func() string { return m.info(a.ID).Name }, MaxLines: 1, Role: core.RoleHeader, Style: core.Style{FontSize: 28, LineHeight: 34, FontWeight: ui.Bold, LetterSpacingEm: -0.015}, StyleFunc: ui.Colored(colors.Text)},
+							core.Text{TestID: "addon-title", ContentFunc: func() string { return m.info(a.ID).Name }, MaxLines: 1, Role: core.RoleHeader, Style: core.Style{FontSize: 28, LineHeight: 34, FontWeight: ui.Bold, LetterSpacingEm: -0.015, Color: core.ColorText}},
 						}},
-						core.Text{Content: summary(cx, a), MaxLines: 2, Style: typeLead, StyleFunc: ui.Colored(colors.Muted)},
+						core.Text{Content: summary(cx, a), MaxLines: 2, Style: typeLead.Merge(core.Style{Color: core.ColorTextMuted})},
 						core.Dynamic(func(cx *core.Scope) core.Node {
 							in, have := m.state.Get().Addons[a.ID]
 							r := m.latest(a.ID)
@@ -248,14 +248,12 @@ func (m *model) addonTools(cx *core.Scope, a catalog.Addon) core.Node {
 }
 
 func (m *model) addonErrors(cx *core.Scope, a catalog.Addon) core.Node {
-	colors := ui.ColorsOf(cx)
 	r := m.latest(a.ID)
 	var rows []core.Node
 	boxed := func(id string, content string) core.Node {
 		return core.View{
-			Style:     core.Style{Direction: core.Row, Gap: 10, AlignItems: core.AlignCenter, Padding: core.Symmetric(11, 14), CornerRadius: 10},
-			StyleFunc: ui.Filled(colors.Hover),
-			Children:  []core.Node{glyph(lucide.TriangleAlert, 16, colors.Danger), core.Text{TestID: id, Content: content, Style: typeText.Merge(core.Style{FlexShrink: core.Shrink(1)})}},
+			Style:    core.Style{Direction: core.Row, Gap: 10, AlignItems: core.AlignCenter, Padding: core.Symmetric(11, 14), CornerRadius: 10, Background: core.ColorSurfaceHover},
+			Children: []core.Node{glyph(lucide.TriangleAlert, 16, core.ColorDanger), core.Text{TestID: id, Content: content, Style: typeText.Merge(core.Style{FlexShrink: core.Shrink(1)})}},
 		}
 	}
 	if err := m.failed.Get()[a.ID]; err != nil {
@@ -283,7 +281,6 @@ func (m *model) switchOf(cx *core.Scope, id string) core.Node {
 
 // addonAction is the main button of an addon's page.
 func (m *model) addonAction(cx *core.Scope, id string) core.Node {
-	colors := ui.ColorsOf(cx)
 	kind := core.NewMemo(cx, func() actionKind { return m.next(id) })
 	return core.Dynamic(func(cx *core.Scope) core.Node {
 		latest := func() string { return version(m.known()[id].Release.Version) }
@@ -295,21 +292,19 @@ func (m *model) addonAction(cx *core.Scope, id string) core.Node {
 		case actionUpdate:
 			return hero(ui.Button{TestID: "update-" + id, TextFunc: func() string { return locales.UpdateTo(cx, latest()) }, Icon: lucide.ArrowUp, OnPress: func() { m.updateAddons([]string{id}) }})
 		case actionRepair:
-			return hstack(core.Style{Gap: 12}, hero(ui.Button{TestID: "repair-" + id, Text: locales.Repair(cx), Icon: lucide.Wrench, Disabled: func() bool { return m.queryOf(id).Repo == "" }, OnPress: func() { m.repair(id) }}), trouble(cx, func() string { return locales.FilesChanged(cx) }))
+			return hstack(core.Style{Gap: 12}, hero(ui.Button{TestID: "repair-" + id, Text: locales.Repair(cx), Icon: lucide.Wrench, Disabled: func() bool { return m.queryOf(id).Repo == "" }, OnPress: func() { m.repair(id) }}), trouble(func() string { return locales.FilesChanged(cx) }))
 		}
-		return hstack(core.Style{Gap: 6}, glyph(lucide.Check, 16, colors.Muted), text(locales.Installed(cx), heroText, colors.Muted))
+		return hstack(core.Style{Gap: 6}, glyph(lucide.Check, 16, core.ColorTextMuted), text(locales.Installed(cx), heroText, core.ColorTextMuted))
 	})
 }
 
 // addonOverview is the Description tab: author note, summary, extra technical details, and related packs.
 func (m *model) addonOverview(cx *core.Scope, a catalog.Addon) core.Node {
-	colors := ui.ColorsOf(cx)
 	var children []core.Node
 	if note := a.Note.In(language(cx)); note != "" {
 		children = append(children, core.View{
-			Style:     core.Style{Direction: core.Row, Gap: 10, AlignItems: core.AlignCenter, Padding: core.Symmetric(12, 16), CornerRadius: 12},
-			StyleFunc: ui.Filled(colors.Hover),
-			Children:  []core.Node{glyph(lucide.Info, 16, colors.Muted), core.Text{TestID: "note", Content: note, Style: typeText.Merge(core.Style{FlexShrink: core.Shrink(1)})}},
+			Style:    core.Style{Direction: core.Row, Gap: 10, AlignItems: core.AlignCenter, Padding: core.Symmetric(12, 16), CornerRadius: 12, Background: core.ColorSurfaceHover},
+			Children: []core.Node{glyph(lucide.Info, 16, core.ColorTextMuted), core.Text{TestID: "note", Content: note, Style: typeText.Merge(core.Style{FlexShrink: core.Shrink(1)})}},
 		})
 	}
 	if desc := summary(cx, a); desc != "" {
@@ -318,7 +313,7 @@ func (m *model) addonOverview(cx *core.Scope, a catalog.Addon) core.Node {
 			Style:     core.Style{Padding: core.Symmetric(16, 18), Gap: 6},
 			StyleFunc: surface(cx),
 			Children: []core.Node{
-				core.Text{Content: desc, Style: typeLead, StyleFunc: ui.Colored(colors.Text)},
+				core.Text{Content: desc, Style: typeLead.Merge(core.Style{Color: core.ColorText})},
 			},
 		})
 	}
@@ -328,8 +323,8 @@ func (m *model) addonOverview(cx *core.Scope, a catalog.Addon) core.Node {
 			return
 		}
 		detailRows = append(detailRows, hstack(core.Style{Gap: 16, MinHeight: core.Pt(42), Padding: core.Symmetric(8, 16)},
-			text(label, typeText.Merge(core.Style{Width: core.Pt(100), FlexShrink: core.NoShrink}), colors.Muted),
-			core.Text{Content: value, Style: buttonText.Merge(core.Style{FontVariant: core.FontTabularNums, FlexGrow: 1, FlexShrink: core.Shrink(1)}), StyleFunc: ui.Colored(colors.Text)},
+			text(label, typeText.Merge(core.Style{Width: core.Pt(100), FlexShrink: core.NoShrink}), core.ColorTextMuted),
+			core.Text{Content: value, Style: buttonText.Merge(core.Style{FontVariant: core.FontTabularNums, FlexGrow: 1, FlexShrink: core.Shrink(1), Color: core.ColorText})},
 		))
 	}
 	var needs []string
@@ -361,17 +356,16 @@ func (m *model) addonOverview(cx *core.Scope, a catalog.Addon) core.Node {
 
 // addonReleaseNotes is the Release Notes tab: latest release changelog and version history.
 func (m *model) addonReleaseNotes(cx *core.Scope, a catalog.Addon) core.Node {
-	colors := ui.ColorsOf(cx)
 	releases := m.versions.Get()[a.ID]
 	r := m.latest(a.ID)
 	var children []core.Node
 	if r.Notes != "" {
 		head := []core.Node{sectionTitle(locales.ReleaseNotes(cx))}
 		if r.Version != "" {
-			head = append(head, text(version(r.Version), typeText.Merge(core.Style{FontVariant: core.FontTabularNums}), colors.Faint))
+			head = append(head, text(version(r.Version), typeText.Merge(core.Style{FontVariant: core.FontTabularNums}), ui.ColorFaint))
 		}
 		if !r.Published.IsZero() {
-			head = append(head, text(locales.Day(cx, r.Published.Local()), typeText, colors.Faint))
+			head = append(head, text(locales.Day(cx, r.Published.Local()), typeText, ui.ColorFaint))
 		}
 		children = append(children, core.View{
 			Style:     core.Style{Padding: core.Symmetric(16, 18), Gap: 12},
@@ -382,7 +376,7 @@ func (m *model) addonReleaseNotes(cx *core.Scope, a catalog.Addon) core.Node {
 			},
 		})
 	} else {
-		children = append(children, empty(cx, locales.NoReleaseNotes(cx)))
+		children = append(children, empty(locales.NoReleaseNotes(cx)))
 	}
 	if len(releases) > 1 {
 		in := m.state.Get().Addons[a.ID]
@@ -418,14 +412,13 @@ func (m *model) latest(id string) source.Release {
 }
 
 func (m *model) versionRow(cx *core.Scope, id string, r source.Release, current bool) core.Node {
-	colors := ui.ColorsOf(cx)
 	var end core.Node = little(ui.Button{TestID: "version-" + r.Version, Text: locales.Install(cx), Variant: ui.ButtonSecondary, Disabled: func() bool { return m.busy() || m.game.Get() == nil }, OnPress: func() { m.goTo(id, r) }})
 	if current {
-		end = core.View{Style: core.Style{Padding: core.Edges{Right: 12}}, Children: []core.Node{text(locales.Installed(cx), buttonText, colors.Muted)}}
+		end = core.View{Style: core.Style{Padding: core.Edges{Right: 12}}, Children: []core.Node{text(locales.Installed(cx), buttonText, core.ColorTextMuted)}}
 	}
 	return hstack(core.Style{Gap: 14, Height: core.Pt(44), Padding: core.Symmetric(0, 16)},
-		core.View{Style: core.Style{Width: core.Pt(110)}, Children: []core.Node{text(version(r.Version), buttonText.Merge(core.Style{FontVariant: core.FontTabularNums}), colors.Text)}},
-		core.Text{Content: locales.Day(cx, r.Published.Local()), MaxLines: 1, Style: grow.Merge(typeText), StyleFunc: ui.Colored(colors.Muted)},
+		core.View{Style: core.Style{Width: core.Pt(110)}, Children: []core.Node{text(version(r.Version), buttonText.Merge(core.Style{FontVariant: core.FontTabularNums}), core.ColorText)}},
+		core.Text{Content: locales.Day(cx, r.Published.Local()), MaxLines: 1, Style: grow.Merge(typeText).Merge(core.Style{Color: core.ColorTextMuted})},
 		end,
 	)
 }
