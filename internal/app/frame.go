@@ -127,7 +127,7 @@ func (m *model) sidebar(cx *core.Scope) core.Node {
 			return colors.Muted()
 		}
 		cells := []core.Node{
-			glyph(icon, 17, iconColor),
+			glyphFunc(icon, 17, iconColor),
 			core.Text{
 				ContentFunc: func() string { return label(cx) },
 				MaxLines:    1,
@@ -165,7 +165,7 @@ func (m *model) sidebar(cx *core.Scope) core.Node {
 				core.Show{When: selected, Then: func(*core.Scope) core.Node {
 					return core.View{
 						Style:     core.Style{Position: core.Absolute, Left: core.Pt(0), Top: core.Pt(10), Bottom: core.Pt(10), Width: core.Pt(3), CornerRadius: 2, PointerEvents: core.PointerEventsNone},
-						StyleFunc: ui.Filled(func() core.Color { return accentMark(cx) }),
+						StyleFunc: func() core.Style { return core.Style{Background: accentMark(cx)} },
 					}
 				}},
 			}, cells...),
@@ -269,13 +269,13 @@ func (m *model) stage(cx *core.Scope) core.Node {
 					return core.Style{Visibility: core.VisibilityHidden}
 				}
 				return core.Style{}
-			}, Children: []core.Node{core.Dynamic(m.content)}},
+			}, Children: []core.Node{core.Dynamic(m.shown)}},
 			core.Dynamic(func(cx *core.Scope) core.Node {
 				id := m.addon.Get()
 				if id == "" {
 					return core.View{}
 				}
-				return core.View{Style: core.Style{Position: core.Absolute, Left: core.Pt(0), Top: core.Pt(0), Right: core.Pt(0), Bottom: core.Pt(0)}, Children: []core.Node{m.addonPage(cx, id)}}
+				return core.View{TestID: "addon-page-" + id, Style: core.Style{Position: core.Absolute, Left: core.Pt(0), Top: core.Pt(0), Right: core.Pt(0), Bottom: core.Pt(0)}, Children: []core.Node{m.addonPage(cx, id)}}
 			}),
 			// Top edge drag handle for moving the frameless window without obstructing page controls.
 			core.View{
@@ -289,8 +289,13 @@ func (m *model) stage(cx *core.Scope) core.Node {
 
 func (m *model) isPack(page string) bool { return page != "" && page[0] != '/' }
 
-func ground(cx *core.Scope, children ...core.Node) core.Node {
-	return core.View{Style: ui.FillRest, StyleFunc: ui.Filled(ui.ColorsOf(cx).Background), Children: children}
+func ground(children ...core.Node) core.Node {
+	return core.View{Style: ui.FillRest.Merge(core.Style{Background: core.ColorBackground}), Children: children}
+}
+
+// shown is the page in a view named after it and the version of the game. A Dynamic hands a view on to the one of the same name, so without its own name a page would open as far down as the one before it was scrolled.
+func (m *model) shown(cx *core.Scope) core.Node {
+	return core.View{TestID: "shown-" + m.page.Get() + "-" + m.versionNow().ID, Style: ui.FillRest, Children: []core.Node{m.content(cx)}}
 }
 
 func (m *model) content(cx *core.Scope) core.Node {
@@ -344,7 +349,6 @@ func pill(id string, count func() int, problem bool) core.Node {
 
 // searchField searches the library from the sidebar.
 func (m *model) searchField(cx *core.Scope) core.Node {
-	colors := ui.ColorsOf(cx)
 	return core.View{Style: core.Style{Height: core.Pt(32), Width: core.Pct(100), JustifyContent: core.JustifyCenter}, Children: []core.Node{
 		entry(cx, ui.Input{Ref: m.field, TestID: "search", Value: m.query.Get, OnChange: m.search, PlaceholderFunc: func() string {
 			if cx.Env().Window().Width < narrowWindow {
@@ -353,7 +357,7 @@ func (m *model) searchField(cx *core.Scope) core.Node {
 			return locales.SearchLibrary(cx, strconv.Itoa(len(m.offer(m.catalog.Addons))))
 		}, Label: locales.Search(cx),
 			Style: core.Style{Height: core.Pt(32), Width: core.Pct(100), CornerRadius: 9, BorderWidth: 1, Padding: core.Edges{Left: 30, Right: 28}}}),
-		core.View{Style: at(9, 8, 16, 16).Merge(core.Style{PointerEvents: core.PointerEventsNone}), Children: []core.Node{glyph(lucide.Search, 14, colors.Faint)}},
+		core.View{Style: at(9, 8, 16, 16).Merge(core.Style{PointerEvents: core.PointerEventsNone}), Children: []core.Node{glyph(lucide.Search, 14, ui.ColorFaint)}},
 		core.Show{When: func() bool { return m.query.Get() != "" }, Then: func(cx *core.Scope) core.Node {
 			return core.View{Style: core.Style{Position: core.Absolute, Right: core.Pt(3), Top: core.Pt(3)}, Children: []core.Node{ui.IconButton{TestID: "clear-search", Icon: lucide.X, Label: locales.ClearSearch(cx), Size: 26, IconSize: 14, OnPress: func() { m.query.Set("") }}}}
 		}},
@@ -383,8 +387,8 @@ func (m *model) playButton(cx *core.Scope) core.Node {
 					return core.Style{Background: colors.Surface().Faded(.75), BorderColor: colors.Line()}
 				},
 				Children: []core.Node{
-					core.View{Style: core.Style{Width: core.Pt(8), Height: core.Pt(8), CornerRadius: 4}, StyleFunc: ui.Filled(colors.Up)},
-					text(locales.GameRunning(cx), heroText, colors.Text),
+					core.View{Style: core.Style{Width: core.Pt(8), Height: core.Pt(8), CornerRadius: 4, Background: core.ColorSuccess}},
+					text(locales.GameRunning(cx), heroText, core.ColorText),
 				},
 			}
 		}

@@ -53,7 +53,7 @@
 如需从源码构建，请使用 Go 1.27.5 或更高版本，在存储库根目录运行：
 
 ```sh
-go tool nsgo build -target macos_universal   # or windows_x64
+go tool nsgo build -target macos_universal -sign -   # or windows_x64
 ```
 
 构建好的应用在 `dist/releases/` 里。Packsmith 在 macOS 上开发和测试。Windows 版可以构建，但还没有在 Windows 上运行过；整合包也还没有进游戏试用。

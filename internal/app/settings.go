@@ -83,38 +83,37 @@ func dirSize(dir string) int64 {
 }
 
 func (m *model) settingsPage(cx *core.Scope) []core.Node {
-	colors := ui.ColorsOf(cx)
 	noGame := func() bool { return m.game.Get() == nil }
 	number := func(value func() int64) core.Node {
-		return textFunc(func() string { return megabytes(value()) }, typeText.Merge(core.Style{FontVariant: core.FontTabularNums}), colors.Faint)
+		return textFunc(func() string { return megabytes(value()) }, typeText.Merge(core.Style{FontVariant: core.FontTabularNums}), ui.ColorFaint)
 	}
 	reveal := func(id string, dir func() string, disabled func() bool) core.Node {
 		return ui.IconButton{TestID: id, Icon: lucide.FolderOpen, Label: locales.ShowFolder(cx), Size: 32, IconSize: 16, Disabled: disabled, OnPress: func() { m.revealPath(cx, dir()) }}
 	}
 	general := list(cx, append([]core.Node{
-		setting(name(cx, locales.Language(cx)), ui.Select[string]{TestID: "language", Label: locales.Language(cx), Style: selectStyle, Value: m.locale.Get, OnChange: m.setLocale,
+		setting(name(locales.Language(cx)), ui.Select[string]{TestID: "language", Label: locales.Language(cx), Style: selectStyle, Value: m.locale.Get, OnChange: m.setLocale,
 			Options: []ui.Option[string]{{Value: "", Label: locales.FollowSystem(cx)}, {Value: "zh-Hans", Label: "简体中文"}, {Value: "en", Label: "English"}}}),
 		m.lookChoice(cx),
 	}, m.updateLines(cx)...)...)
 	gameAndStorage := list(cx,
 		setting(
-			name(cx, locales.GameFolder(cx), textFunc(func() string {
+			name(locales.GameFolder(cx), textFunc(func() string {
 				if c := m.game.Get(); c != nil {
 					return c.Dir
 				}
 				return locales.GameMissing(cx)
-			}, typeMeta, colors.Faint)),
+			}, typeMeta, ui.ColorFaint)),
 			reveal("reveal-game", func() string { return m.game.GetUntracked().Dir }, noGame),
 			little(ui.Button{TestID: "change-folder", Text: locales.Change(cx), Variant: ui.ButtonSecondary, Disabled: m.busy, OnPress: m.choose}),
 		),
-		setting(name(cx, locales.Downloads(cx)), number(func() int64 { return m.sizes.Get().downloads }),
+		setting(name(locales.Downloads(cx)), number(func() int64 { return m.sizes.Get().downloads }),
 			little(ui.Button{TestID: "clear", Text: locales.Clear(cx), Variant: ui.ButtonSecondary, Disabled: func() bool { return m.busy() || m.sizes.Get().downloads == 0 }, OnPress: m.clearDownloads})),
-		setting(name(cx, locales.Backups(cx)), number(func() int64 { return m.sizes.Get().backups }),
+		setting(name(locales.Backups(cx)), number(func() int64 { return m.sizes.Get().backups }),
 			reveal("reveal-backups", func() string { return filepath.Dir(m.game.GetUntracked().Backups()) }, func() bool { return noGame() || m.sizes.Get().backups == 0 })),
 	)
 	section := func(title string, body core.Node) core.Node {
 		return vstack(core.Style{Gap: 8},
-			core.Text{Content: title, Role: core.RoleHeader, Style: typeSmall.Merge(core.Style{FontWeight: ui.Semibold, Padding: core.Edges{Left: 4}}), StyleFunc: ui.Colored(colors.Muted)},
+			core.Text{Content: title, Role: core.RoleHeader, Style: typeSmall.Merge(core.Style{FontWeight: ui.Semibold, Padding: core.Edges{Left: 4}, Color: core.ColorTextMuted})},
 			body,
 		)
 	}
@@ -168,7 +167,7 @@ func (m *model) lookChoice(cx *core.Scope) core.Node {
 		}
 		return core.Style{Direction: core.Row, Gap: 8, Padding: core.Edges{Left: 16, Right: 10, Top: 12, Bottom: 12}}
 	}, Children: []core.Node{
-		name(cx, locales.Appearance(cx)),
+		name(locales.Appearance(cx)),
 		hstack(core.Style{Gap: 8},
 			option("system", "", locales.FollowSystem(cx), light, dark),
 			option("light", "light", locales.Light(cx), light, light),
@@ -227,11 +226,11 @@ func (m *model) networkCard(cx *core.Scope) core.Node {
 		return entry(cx, ui.Input{TestID: id, Value: value.Get, OnChange: value.Set, OnBlur: func() { apply() }, OnSubmit: func(string) { apply() }, Placeholder: hint, Label: label, Style: core.Style{Width: core.Pt(240), Height: core.Pt(32), CornerRadius: 8, AlignSelf: core.AlignCenter}})
 	}
 	return list(cx,
-		core.Group{setting(name(cx, locales.Proxy(cx)), ui.Select[network.Mode]{TestID: "proxy-mode", Label: locales.Proxy(cx), Style: selectStyle, Value: mode.Get, OnChange: func(v network.Mode) { mode.Set(v); apply() },
+		core.Group{setting(name(locales.Proxy(cx)), ui.Select[network.Mode]{TestID: "proxy-mode", Label: locales.Proxy(cx), Style: selectStyle, Value: mode.Get, OnChange: func(v network.Mode) { mode.Set(v); apply() },
 			Options: []ui.Option[network.Mode]{{Value: network.System, Label: locales.FollowSystem(cx)}, {Value: network.Manual, Label: locales.ProxyManual(cx)}, {Value: network.None, Label: locales.ProxyNone(cx)}}}), core.Show{When: func() bool { return mode.Get() == network.Manual }, Then: func(cx *core.Scope) core.Node {
-			return core.Group{divider(cx), setting(name(cx, locales.ProxyAddress(cx)), field("proxy", locales.ProxyAddress(cx), "http://127.0.0.1:7890", proxy))}
+			return core.Group{divider(), setting(name(locales.ProxyAddress(cx)), field("proxy", locales.ProxyAddress(cx), "http://127.0.0.1:7890", proxy))}
 		}}},
-		setting(name(cx, locales.Prefix(cx)), field("prefix", locales.Prefix(cx), "https://", prefix)),
+		setting(name(locales.Prefix(cx)), field("prefix", locales.Prefix(cx), "https://", prefix)),
 		setting(core.Text{TestID: "network-result", ContentFunc: func() string { return cmp.Or(problem.Get(), result.Get()) }, Style: grow.Merge(buttonText), StyleFunc: func() core.Style {
 			if problem.Get() != "" {
 				return core.Style{Color: colors.Danger()}

@@ -44,17 +44,22 @@ func radial(x, y float32, in, out core.Color) core.Gradient {
 	return core.Gradient{Kind: core.GradientRadial, Center: core.ObjectPosition{X: core.PositionAxis{Offset: core.Pct(x)}, Y: core.PositionAxis{Offset: core.Pct(y)}}, Stops: []core.ColorStop{stop(in, core.Pct(0)), stop(out, core.Pct(100))}}
 }
 
-func glyph(icon func() *core.SVG, size core.Points, color func() core.Color) core.Node {
-	return core.Icon{SVG: icon(), Style: core.Style{Width: core.Pt(size), Height: core.Pt(size), FlexShrink: core.NoShrink}, StyleFunc: ui.Colored(color)}
+func glyph(icon func() *core.SVG, size core.Points, color core.Color) core.Node {
+	return core.Icon{SVG: icon(), Style: core.Style{Width: core.Pt(size), Height: core.Pt(size), FlexShrink: core.NoShrink, Color: color}}
+}
+
+// glyphFunc is a glyph whose color follows what color reads.
+func glyphFunc(icon func() *core.SVG, size core.Points, color func() core.Color) core.Node {
+	return core.Icon{SVG: icon(), Style: core.Style{Width: core.Pt(size), Height: core.Pt(size), FlexShrink: core.NoShrink}, StyleFunc: func() core.Style { return core.Style{Color: color()} }}
 }
 
 // text is one line in the given type and color.
-func text(content string, style core.Style, color func() core.Color) core.Node {
-	return core.Text{Content: content, MaxLines: 1, Style: style, StyleFunc: ui.Colored(color)}
+func text(content string, style core.Style, color core.Color) core.Node {
+	return core.Text{Content: content, MaxLines: 1, Style: style.Merge(core.Style{Color: color})}
 }
 
-func textFunc(content func() string, style core.Style, color func() core.Color) core.Node {
-	return core.Text{ContentFunc: content, MaxLines: 1, Style: style, StyleFunc: ui.Colored(color)}
+func textFunc(content func() string, style core.Style, color core.Color) core.Node {
+	return core.Text{ContentFunc: content, MaxLines: 1, Style: style.Merge(core.Style{Color: color})}
 }
 
 // plinth is the ground every addon's picture stands on. Without a picture the addon's first letter stands there.

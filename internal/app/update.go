@@ -65,11 +65,11 @@ func (m *model) updateLines(cx *core.Scope) []core.Node {
 	}
 	return []core.Node{
 		setting(
-			name(cx, "Packsmith", core.Text{TestID: "app-version", ContentFunc: version, MaxLines: 1, Style: typeMeta.Merge(core.Style{FontVariant: core.FontTabularNums}), StyleFunc: ui.Colored(ui.ColorsOf(cx).Faint)}),
+			name("Packsmith", core.Text{TestID: "app-version", ContentFunc: version, MaxLines: 1, Style: typeMeta.Merge(core.Style{FontVariant: core.FontTabularNums, Color: ui.ColorFaint})}),
 			little(ui.Button{TestID: "check-app", Text: locales.CheckUpdates(cx), Variant: ui.ButtonSecondary, Disabled: working, OnPress: func() { updater.Check(cx) }}),
 		),
 		setting(
-			name(cx, locales.AutoCheck(cx)),
+			name(locales.AutoCheck(cx)),
 			toggle(cx, "auto-check", locales.AutoCheck(cx), fixed, func() bool { return updater.Status(cx).AutomaticChecks }, func(on bool) { updater.SetAutomaticChecks(cx, on) }),
 		),
 	}

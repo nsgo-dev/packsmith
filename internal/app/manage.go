@@ -33,13 +33,13 @@ func (m *model) managePage(cx *core.Scope, page string) core.Node {
 	for _, s := range sections {
 		sec := s
 		on := sec.page == page
-		color := colors.Muted
+		color := core.ColorTextMuted
 		if on {
-			color = colors.Text
+			color = core.ColorText
 		}
 		cells := []core.Node{
 			glyph(sec.icon, 15, color),
-			core.Text{Content: sec.title, MaxLines: 1, Style: buttonText, StyleFunc: ui.Colored(color)},
+			core.Text{Content: sec.title, MaxLines: 1, Style: buttonText.Merge(core.Style{Color: color})},
 		}
 		if sec.page == pageCheckup {
 			cells = append(cells, core.Show{When: func() bool { return len(m.findings()) > 0 }, Then: func(*core.Scope) core.Node {
@@ -72,7 +72,7 @@ func (m *model) managePage(cx *core.Scope, page string) core.Node {
 	case page == pageSettings:
 		body = m.settingsPage(cx)
 	case m.game.Get() == nil:
-		body = []core.Node{empty(cx, locales.GameMissing(cx), big(ui.Button{TestID: "choose", Text: locales.ChooseFolder(cx), Icon: lucide.FolderOpen, OnPress: m.choose}))}
+		body = []core.Node{empty(locales.GameMissing(cx), big(ui.Button{TestID: "choose", Text: locales.ChooseFolder(cx), Icon: lucide.FolderOpen, OnPress: m.choose}))}
 	case page == pageCheckup:
 		body = m.checkupPage(cx)
 	case page == pageBackups:
@@ -155,11 +155,11 @@ func (m *model) checkupPage(cx *core.Scope) []core.Node {
 				return s
 			}, Children: []core.Node{
 				core.Show{When: bad, Then: func(*core.Scope) core.Node {
-					return hstack(core.Style{JustifyContent: core.JustifySpaceBetween}, glyph(c.icon, 18, colors.Danger), textFunc(func() string { return strconv.Itoa(count(c.check)) }, heroText.Merge(core.Style{FontWeight: ui.Bold}), colors.Danger))
+					return hstack(core.Style{JustifyContent: core.JustifySpaceBetween}, glyph(c.icon, 18, core.ColorDanger), textFunc(func() string { return strconv.Itoa(count(c.check)) }, heroText.Merge(core.Style{FontWeight: ui.Bold}), core.ColorDanger))
 				}, Else: func(*core.Scope) core.Node {
-					return hstack(core.Style{JustifyContent: core.JustifySpaceBetween}, glyph(c.icon, 18, colors.Muted), glyph(lucide.Check, 15, colors.Faint))
+					return hstack(core.Style{JustifyContent: core.JustifySpaceBetween}, glyph(c.icon, 18, core.ColorTextMuted), glyph(lucide.Check, 15, ui.ColorFaint))
 				}},
-				text(c.title, buttonText, colors.Text),
+				text(c.title, buttonText, core.ColorText),
 			}}))
 	}
 	return []core.Node{
@@ -176,7 +176,7 @@ func (m *model) checkupPage(cx *core.Scope) []core.Node {
 					return locales.CheckedAt(cx, at.Local())
 				}
 				return ""
-			}, typeText.Merge(core.Style{FontVariant: core.FontTabularNums, Margin: core.Edges{Right: 4}}), colors.Faint),
+			}, typeText.Merge(core.Style{FontVariant: core.FontTabularNums, Margin: core.Edges{Right: 4}}), ui.ColorFaint),
 			big(ui.Button{TestID: "recheck", Text: locales.CheckAgain(cx), Icon: lucide.RefreshCw, Variant: ui.ButtonSecondary, Disabled: m.busy, OnPress: func() {
 				m.do(func(context.Context) error { return nil }, func() {
 					if len(m.findings()) == 0 {
@@ -209,14 +209,13 @@ func (m *model) checkupPage(cx *core.Scope) []core.Node {
 
 func (m *model) findingRow(cx *core.Scope, f finding) core.Node {
 	const high = 84
-	colors := ui.ColorsOf(cx)
 	a := stranger(f.title)
 	if f.addon != "" {
 		a = m.info(f.addon)
 	}
 	cells := []core.Node{
 		m.plinth(plinth{addon: a, height: high, style: core.Style{Width: core.Pt(high), Height: core.Pt(high), CornerRadii: cardCorners}}),
-		name(cx, f.title, core.Text{Content: f.text, MaxLines: 2, Style: typeSmall, StyleFunc: ui.Colored(colors.Muted)}),
+		name(f.title, core.Text{Content: f.text, MaxLines: 2, Style: typeSmall.Merge(core.Style{Color: core.ColorTextMuted})}),
 	}
 	if f.fix != "" {
 		b := ui.Button{TestID: "fix-" + f.id, Text: f.fix, Variant: ui.ButtonSecondary, Disabled: m.busy, OnPress: f.run}
@@ -245,10 +244,9 @@ func (m *model) backupsPage(cx *core.Scope) []core.Node {
 				ui.MenuItem{TestID: "import-settings", Text: locales.ImportSettings(cx), Icon: lucide.Upload, Disabled: m.busy, OnSelect: m.importSettings}),
 			big(ui.Button{TestID: "back-up", Text: locales.BackUpNow(cx), Icon: lucide.Archive, Disabled: m.busy, OnPress: m.backUpNow})),
 		core.Dynamic(func(cx *core.Scope) core.Node {
-			colors := ui.ColorsOf(cx)
 			all := m.snapshots.Get()
 			if len(all) == 0 {
-				return empty(cx, locales.NoBackups(cx))
+				return empty(locales.NoBackups(cx))
 			}
 			var rows []core.Node
 			for i, s := range all {
@@ -257,8 +255,8 @@ func (m *model) backupsPage(cx *core.Scope) []core.Node {
 					why = reasons[""]
 				}
 				n := strconv.Itoa(i)
-				rows = append(rows, row(62, glyph(why.icon, 18, colors.Muted), name(cx, locales.InstallTime(cx, s.Time.Local()), text(why.text, typeSmall, colors.Muted)),
-					text(megabytes(s.Bytes), typeText.Merge(core.Style{FontVariant: core.FontTabularNums}), colors.Faint),
+				rows = append(rows, row(62, glyph(why.icon, 18, core.ColorTextMuted), name(locales.InstallTime(cx, s.Time.Local()), text(why.text, typeSmall, core.ColorTextMuted)),
+					text(megabytes(s.Bytes), typeText.Merge(core.Style{FontVariant: core.FontTabularNums}), ui.ColorFaint),
 					little(ui.Button{TestID: "restore-" + n, Text: locales.RestoreMore(cx), Variant: ui.ButtonSecondary, Disabled: m.busy, OnPress: func() { m.restoreSheet(s) }}),
 					more(cx, "backup-menu-"+n,
 						ui.MenuItem{TestID: "export-settings", Text: locales.SaveToFile(cx), Icon: lucide.Download, OnSelect: func() { m.exportSettings(s.ID) }},
@@ -275,18 +273,17 @@ func (m *model) historyPage(cx *core.Scope) []core.Node {
 	confirm := core.NewSignal(cx, false)
 	return []core.Node{
 		core.Dynamic(func(cx *core.Scope) core.Node {
-			colors := ui.ColorsOf(cx)
 			entries := m.history.Get()
 			if len(entries) == 0 {
-				return empty(cx, locales.NoHistory(cx))
+				return empty(locales.NoHistory(cx))
 			}
 			last := slices.IndexFunc(entries, func(e client.Entry) bool { return !e.Undone })
 			var rows []core.Node
 			for i, e := range entries {
-				cells := []core.Node{m.historyPicture(cx, e), name(cx, m.kindTitle(e.Kind, e.Label), text(locales.InstallTime(cx, e.Time.Local()), typeSmall, colors.Muted))}
+				cells := []core.Node{m.historyPicture(e), name(m.kindTitle(e.Kind, e.Label), text(locales.InstallTime(cx, e.Time.Local()), typeSmall, core.ColorTextMuted))}
 				switch {
 				case e.Undone:
-					cells = append(cells, text(locales.Undone(cx), typeText, colors.Faint))
+					cells = append(cells, text(locales.Undone(cx), typeText, ui.ColorFaint))
 				case i == last:
 					cells = append(cells, little(ui.Button{TestID: "undo", Text: locales.Undo(cx), Icon: lucide.Undo2, IconSize: 15, Variant: ui.ButtonSecondary, Disabled: m.busy, OnPress: func() { confirm.Set(true) }}))
 				}
@@ -299,7 +296,7 @@ func (m *model) historyPage(cx *core.Scope) []core.Node {
 }
 
 // historyPicture is what a change was about: an addon, a pack, or several addons at once.
-func (m *model) historyPicture(cx *core.Scope, e client.Entry) core.Node {
+func (m *model) historyPicture(e client.Entry) core.Node {
 	const size = 40
 	box := core.Style{Width: core.Pt(size), Height: core.Pt(size), CornerRadius: 10, BorderCurve: core.BorderCurveContinuous}
 	if e.Kind == client.KindPack {
@@ -316,6 +313,5 @@ func (m *model) historyPicture(cx *core.Scope, e client.Entry) core.Node {
 	if e.Kind == client.KindPack {
 		icon = lucide.Package
 	}
-	colors := ui.ColorsOf(cx)
-	return core.View{Style: box.Merge(center), StyleFunc: ui.Filled(colors.Hover), Children: []core.Node{glyph(icon, 18, colors.Muted)}}
+	return core.View{Style: box.Merge(center).Merge(core.Style{Background: core.ColorSurfaceHover}), Children: []core.Node{glyph(icon, 18, core.ColorTextMuted)}}
 }

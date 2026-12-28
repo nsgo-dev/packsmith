@@ -53,7 +53,7 @@ Download the universal macOS `.dmg` or the Windows x64 `-setup.exe` from [GitHub
 To build from source with Go 1.27.5 or later, run this from the root of the repository:
 
 ```sh
-go tool nsgo build -target macos_universal   # or windows_x64
+go tool nsgo build -target macos_universal -sign -   # or windows_x64
 ```
 
 The app is in `dist/releases/`. Packsmith is developed and tested on macOS. The Windows version builds but has not been run on Windows, and the packs have not been tried in the game yet.

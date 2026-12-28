@@ -56,7 +56,6 @@ func (m *model) packPage(cx *core.Scope, id string) core.Node {
 
 func (m *model) packCopy(p pack) core.Node {
 	return themed(sceneTheme, func(cx *core.Scope) core.Node {
-		colors := ui.ColorsOf(cx)
 		round := func(b ui.Button) ui.Button {
 			b.Variant, b.IconSize = ui.ButtonSecondary, 17
 			b.Style = core.Style{Width: core.Pt(40), Height: core.Pt(40), CornerRadius: 10}
@@ -71,7 +70,7 @@ func (m *model) packCopy(p pack) core.Node {
 		}
 		info := []core.Node{heroTitle(cx, p.name)}
 		if p.summary != "" {
-			info = append(info, core.Text{Content: p.summary, MaxLines: 2, Style: typeLead.Merge(core.Style{Margin: core.Edges{Top: 6}}), StyleFunc: ui.Colored(colors.Muted)})
+			info = append(info, core.Text{Content: p.summary, MaxLines: 2, Style: typeLead.Merge(core.Style{Margin: core.Edges{Top: 6}, Color: core.ColorTextMuted})})
 		}
 		info = append(info, core.Text{TestID: "pack-info", ContentFunc: func() string {
 			var size int64
@@ -83,7 +82,7 @@ func (m *model) packCopy(p pack) core.Node {
 				size += r.Size
 			}
 			return locales.PackInfo(cx, len(p.members), megabytes(size))
-		}, MaxLines: 1, Style: buttonText.Merge(core.Style{FontVariant: core.FontTabularNums, Margin: core.Edges{Top: 10}}), StyleFunc: ui.Colored(colors.Text)})
+		}, MaxLines: 1, Style: buttonText.Merge(core.Style{FontVariant: core.FontTabularNums, Margin: core.Edges{Top: 10}, Color: core.ColorText})})
 
 		actions := hstack(core.Style{Gap: 8, FlexShrink: core.NoShrink},
 			m.packAction(cx, p),
@@ -93,7 +92,7 @@ func (m *model) packCopy(p pack) core.Node {
 				b := round(ui.Button{Icon: lucide.Ellipsis, Label: locales.More(cx)})
 				b.Tint = ui.ColorsOf(cx).Text
 				b.Variant = ui.ButtonGhost
-				return core.View{Style: core.Style{CornerRadius: 10}, StyleFunc: ui.Filled(ui.ColorsOf(cx).Hover), Children: []core.Node{ui.Menu{TestID: "pack-menu", Trigger: b, Children: menu}}}
+				return core.View{Style: core.Style{CornerRadius: 10, Background: core.ColorSurfaceHover}, Children: []core.Node{ui.Menu{TestID: "pack-menu", Trigger: b, Children: menu}}}
 			}),
 		)
 
@@ -124,14 +123,13 @@ func (m *model) packCopy(p pack) core.Node {
 func (m *model) packAction(cx *core.Scope, p pack) core.Node {
 	status := core.NewMemo(cx, func() packStatus { return m.status(p) })
 	return core.Dynamic(func(cx *core.Scope) core.Node {
-		colors := ui.ColorsOf(cx)
 		busy := func() bool {
 			return slices.ContainsFunc(p.members, func(id string) bool { _, ok := m.tasks.Get()[id]; return ok })
 		}
 		switch status.Get() {
 		case current:
 			return core.View{TestID: "current-" + p.id, Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 7, Height: core.Pt(40), Margin: core.Edges{Right: 8}}, Children: []core.Node{
-				glyph(lucide.Check, 16, colors.Text), text(locales.InUse(cx), heroText, colors.Text)}}
+				glyph(lucide.Check, 16, core.ColorText), text(locales.InUse(cx), heroText, core.ColorText)}}
 		case outdated:
 			return hero(ui.Button{TestID: "pack-" + p.id, Text: locales.Update(cx), Icon: lucide.ArrowUp, Style: core.Style{MinWidth: core.Pt(96)}, Busy: busy, OnPress: func() {
 				var newer []string
@@ -161,7 +159,7 @@ func (m *model) packAction(cx *core.Scope, p pack) core.Node {
 
 // memberCard is an addon of a small pack.
 func (m *model) memberCard(cx *core.Scope, id string) core.Node {
-	a, colors := m.about(id), ui.ColorsOf(cx)
+	a := m.about(id)
 	const high = 146
 	// Only Chinese says it in one line.
 	lines := core.Points(34)
@@ -171,17 +169,17 @@ func (m *model) memberCard(cx *core.Scope, id string) core.Node {
 	return ui.ContextMenu{Trigger: ringed(cx, 2, core.View{TestID: "addon-" + id, Role: core.RoleButton, Label: a.Name, Tooltip: hint(a.Name, 14), OnPress: func(core.PressEvent) { m.showAddon(id) }, Style: core.Style{MinWidth: core.Pt(0), Cursor: core.CursorPointer}, StyleFunc: pressable(cx), Children: []core.Node{
 		m.plinth(plinth{addon: a, height: 112, size: 72, style: core.Style{Height: core.Pt(high), CornerRadii: core.Corners{TopLeft: 12, TopRight: 12}}}),
 		vstack(core.Style{Padding: core.Edges{Top: 13, Left: 14, Right: 14, Bottom: 12}},
-			text(a.Name, typeName.Merge(core.Style{FontSize: 14}), colors.Text),
+			text(a.Name, typeName.Merge(core.Style{FontSize: 14}), core.ColorText),
 			core.View{Style: core.Style{MinHeight: core.Pt(lines), Margin: core.Edges{Top: 2}}, Children: []core.Node{m.line(cx, id, func(cx *core.Scope) core.Node {
-				return core.Text{Content: summary(cx, a), MaxLines: 2, Style: typeSmall.Merge(core.Style{LineHeight: 17}), StyleFunc: ui.Colored(colors.Muted)}
+				return core.Text{Content: summary(cx, a), MaxLines: 2, Style: typeSmall.Merge(core.Style{LineHeight: 17, Color: core.ColorTextMuted})}
 			})}},
 			hstack(core.Style{Gap: 8, Margin: core.Edges{Top: 12}},
 				core.Show{When: func() bool { _, ok := m.state.Get().Addons[id]; return ok }, Then: func(cx *core.Scope) core.Node {
 					return core.Show{When: func() bool { _, ok := m.update(id); return ok }, Then: func(cx *core.Scope) core.Node { return m.versionLine(cx, id) }, Else: func(cx *core.Scope) core.Node {
-						return hstack(core.Style{Gap: 4}, glyph(lucide.Check, 13, colors.Faint), text(locales.Installed(cx), typeMeta, colors.Faint))
+						return hstack(core.Style{Gap: 4}, glyph(lucide.Check, 13, ui.ColorFaint), text(locales.Installed(cx), typeMeta, ui.ColorFaint))
 					}}
 				}, Else: func(*core.Scope) core.Node {
-					return textFunc(func() string { return version(m.known()[id].Release.Version) }, typeMeta.Merge(core.Style{FlexShrink: core.Shrink(1)}), colors.Faint)
+					return textFunc(func() string { return version(m.known()[id].Release.Version) }, typeMeta.Merge(core.Style{FlexShrink: core.Shrink(1)}), ui.ColorFaint)
 				}}, spacer(),
 				textFunc(func() string {
 					if t, ok := m.tasks.Get()[id]; ok {
@@ -191,13 +189,13 @@ func (m *model) memberCard(cx *core.Scope, id string) core.Node {
 						return megabytes(n)
 					}
 					return ""
-				}, typeMeta.Merge(core.Style{FlexShrink: core.NoShrink}), colors.Faint))),
+				}, typeMeta.Merge(core.Style{FlexShrink: core.NoShrink}), ui.ColorFaint))),
 		// The pack installs its addons together, so one only needs its own button while it loads, after it failed, or later on.
 		core.Show{When: func() bool {
 			next := m.next(id)
 			return next != actionInstalled && (next != actionInstall || m.failed.Get()[id] != nil)
 		}, Then: func(cx *core.Scope) core.Node {
-			return core.View{Style: core.Style{Position: core.Absolute, Top: core.Pt(10), Right: core.Pt(10), CornerRadius: 8}, StyleFunc: ui.Filled(colors.Surface), Children: []core.Node{m.action(cx, id)}}
+			return core.View{Style: core.Style{Position: core.Absolute, Top: core.Pt(10), Right: core.Pt(10), CornerRadius: 8, Background: core.ColorSurface}, Children: []core.Node{m.action(cx, id)}}
 		}},
 	}}), Children: m.addonMenu(cx, id)}
 }
@@ -208,23 +206,22 @@ func (m *model) leftOut(cx *core.Scope, p pack) core.Node {
 	if n == 0 {
 		return nil
 	}
-	return core.Text{TestID: "left-out", Content: locales.PackLeftOut(cx, n, gameName(cx, m.version())), Style: typeText, StyleFunc: ui.Colored(ui.ColorsOf(cx).Muted)}
+	return core.Text{TestID: "left-out", Content: locales.PackLeftOut(cx, n, gameName(cx, m.version())), Style: typeText.Merge(core.Style{Color: core.ColorTextMuted})}
 }
 
 // turnedOffBy lists the addons of the pack in use that this one does without.
 func (m *model) turnedOffBy(cx *core.Scope, p pack) core.Node {
-	colors := ui.ColorsOf(cx)
 	return core.Dynamic(func(cx *core.Scope) core.Node {
 		state := m.state.Get()
 		if state.ActivePack == "" || state.ActivePack == p.id {
 			return nil
 		}
 		other, _ := m.pack(state.ActivePack)
-		cells := []core.Node{text(locales.WillTurnOff(cx), buttonText, colors.Text)}
+		cells := []core.Node{text(locales.WillTurnOff(cx), buttonText, core.ColorText)}
 		for _, id := range other.members {
 			if in, ok := state.Addons[id]; ok && !in.Disabled && !slices.Contains(p.members, id) {
 				a := m.info(id)
-				cells = append(cells, hstack(core.Style{Gap: 8}, m.plinth(plinth{addon: a, height: 24, style: core.Style{Width: core.Pt(24), Height: core.Pt(24), CornerRadius: 6}}), text(a.Name, typeText, colors.Muted)))
+				cells = append(cells, hstack(core.Style{Gap: 8}, m.plinth(plinth{addon: a, height: 24, style: core.Style{Width: core.Pt(24), Height: core.Pt(24), CornerRadius: 6}}), text(a.Name, typeText, core.ColorTextMuted)))
 			}
 		}
 		if len(cells) == 1 {
